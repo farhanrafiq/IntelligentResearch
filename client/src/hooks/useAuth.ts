@@ -27,10 +27,13 @@ export function useAuth() {
 
   const { data: user, isLoading, error } = useQuery({
     queryKey: ["/api/auth/user"],
-    retry: false,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    refetchInterval: false, // Stop automatic refetching
-    refetchOnWindowFocus: false, // Stop refetching on window focus
+    retry: false, // Don't retry authentication requests
+    staleTime: Infinity, // Keep data fresh until explicitly invalidated
+    gcTime: Infinity, // Don't garbage collect
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false, // Don't auto-fetch, wait for manual trigger
+    refetchOnReconnect: false,
   });
 
   const loginMutation = useMutation({
@@ -39,7 +42,7 @@ export function useAuth() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      queryClient.refetchQueries({ queryKey: ["/api/auth/user"] });
     },
   });
 
@@ -49,7 +52,7 @@ export function useAuth() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      queryClient.refetchQueries({ queryKey: ["/api/auth/user"] });
     },
   });
 
@@ -64,13 +67,18 @@ export function useAuth() {
     },
   });
 
+  const checkAuth = () => {
+    queryClient.refetchQueries({ queryKey: ["/api/auth/user"] });
+  };
+
   return {
     user,
     isLoading,
-    isAuthenticated: !!user && !error,
+    isAuthenticated: !!user,
     login: loginMutation.mutate,
     register: registerMutation.mutate,
     logout: logoutMutation.mutate,
+    checkAuth,
     loginLoading: loginMutation.isPending,
     registerLoading: registerMutation.isPending,
     logoutLoading: logoutMutation.isPending,

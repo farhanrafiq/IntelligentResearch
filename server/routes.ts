@@ -225,10 +225,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         totalSources: searchResult.totalResults
       });
 
-    } catch (error) {
+    } catch (error: any) {
       console.error("Ask endpoint error:", error);
+      
+      // Determine user-friendly error message
+      let userMessage = "Failed to generate AI response. Please try again.";
+      if (error.message && error.message.includes('quota exceeded')) {
+        userMessage = "OpenAI API quota exceeded. Please check your billing details and add funds to your OpenAI account.";
+      } else if (error.message && error.message.includes('rate limit')) {
+        userMessage = "AI service is temporarily busy. Please try again in a moment.";
+      } else if (error.message && error.message.includes('API key')) {
+        userMessage = "AI service configuration issue. Please check your API key.";
+      }
+      
+      broadcastToRoom(sessionId || "default", {
+        type: "search_complete",
+        data: { 
+          error: userMessage,
+          details: process.env.NODE_ENV === 'development' ? error.message : undefined
+        }
+      });
+      
       res.status(500).json({ 
-        message: error instanceof Error ? error.message : "Internal server error" 
+        message: userMessage,
+        error: process.env.NODE_ENV === 'development' ? error.stack : undefined
       });
     }
   });
