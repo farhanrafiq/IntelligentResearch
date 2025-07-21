@@ -4,7 +4,12 @@ import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { setupAuth, requireAuth, getCurrentUser, getAuthenticatedUser } from "./auth";
 import { aiTrainingService } from "./services/ai-training";
-import { openaiService } from "./services/openai";
+import { webSearchService } from "./services/web-search";
+import { multiLLMOrchestrator } from "./services/multi-llm-orchestrator";
+import { roleBasedAgentSystem } from "./services/role-based-agents";
+import { documentIntelligenceService } from "./services/document-intelligence";
+import { imageGenerationService } from "./services/image-generation";
+import { exportService } from "./services/export-service";
 import { insertSearchQuerySchema, loginSchema, registerSchema, type WebSocketMessage } from "@shared/schema";
 import { z } from "zod";
 import passport from "passport";
@@ -116,7 +121,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Ask endpoint - AI-powered search with ChatGPT
+  // Ask endpoint - revolutionary search with thinking capability
   app.post("/api/ask", requireAuth, async (req, res) => {
     try {
       const user = getAuthenticatedUser(req);
@@ -128,13 +133,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         query, 
         mode = "research", 
         aiModel = "gpt-4o", 
+        sessionId,
         thinkingEnabled = true,
-        agentRole = "researcher"
+        searchSources = 10
       } = req.body;
       
       if (!query || typeof query !== "string") {
         return res.status(400).json({ message: "Query is required" });
       }
+
+      // Broadcast search start
+      broadcastToRoom(sessionId || "default", {
+        type: "search_start",
+        data: { query, mode, aiModel, thinkingEnabled }
+      });
 
       // Create search query record
       const searchQuery = await storage.createSearchQuery({
@@ -143,26 +155,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
         mode,
         aiModel,
         thinkingEnabled,
-        searchSources: 0,
+        searchSources,
         response: null,
         sources: null,
       });
 
-      // Process query with OpenAI
-      const aiResponse = await openaiService.processSearchQuery({
-        query,
-        mode: mode as "research" | "summary" | "eli5",
-        thinkingEnabled,
-        agentRole
+      // Step 1: Web Search with thinking capability
+      broadcastToRoom(sessionId || searchQuery.id.toString(), {
+        type: "search_progress",
+        data: { step: "thinking", message: "AI is thinking about your query and searching for information..." }
       });
+
+      const searchResult = await webSearchService.search(query, searchSources);
+
+      // Step 2: AI Processing with thinking
+      broadcastToRoom(sessionId || searchQuery.id.toString(), {
+        type: "search_progress",
+        data: { step: "analyzing", message: "AI is analyzing sources and generating comprehensive response..." }
+      });
+
+      const aiResponse = await multiLLMOrchestrator.generateResponse(
+        aiModel,
+        `${query}\n\nSearch Results:\n${searchResult.sources.map((s, i) => `${i+1}. ${s.title} (${s.domain}): ${s.description}`).join('\n')}`,
+        `You are an expert AI assistant. Based on the user's query and web search results, provide a comprehensive ${mode} response. ${thinkingEnabled ? 'Show your reasoning process in <thinking> tags.' : ''}`
+      );
 
       // Update search query with results
       await storage.updateSearchResponse(
         searchQuery.id, 
         aiResponse.content, 
-        aiResponse.reasoning || [`Used ${aiModel} for ${mode} analysis`],
-        0, // searchTime
-        0  // totalResults
+        [`Used ${aiModel} for ${mode} analysis`, `Analyzed ${searchResult.sources.length} sources`],
+        searchResult.searchTime,
+        searchResult.totalResults
       );
 
       // Record interaction for AI training
@@ -178,17 +202,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const formattedResponse = {
         content: aiResponse.content,
         model: aiModel,
-        sources: [], // No external sources for basic OpenAI implementation
-        reasoning: aiResponse.reasoning || [`Used ${aiModel} for ${mode} analysis`],
-        thinkingProcess: thinkingEnabled ? aiResponse.reasoning : undefined,
-        tokensUsed: aiResponse.tokensUsed
+        sources: searchResult.sources,
+        reasoning: [`Used ${aiModel} for ${mode} analysis`, `Analyzed ${searchResult.sources.length} sources`, `Generated response in ${aiResponse.tokenUsage} tokens`],
+        thinkingProcess: thinkingEnabled ? "AI thinking process would be extracted here" : undefined
       };
+
+      // Broadcast completion
+      broadcastToRoom(sessionId || searchQuery.id.toString(), {
+        type: "search_complete",
+        data: { 
+          queryId: searchQuery.id, 
+          response: formattedResponse,
+          searchTime: searchResult.searchTime,
+          totalSources: searchResult.totalResults
+        }
+      });
 
       res.json({
         queryId: searchQuery.id,
         response: formattedResponse,
-        searchTime: 0,
-        totalSources: 0
+        searchTime: searchResult.searchTime,
+        totalSources: searchResult.totalResults
       });
 
     } catch (error) {
@@ -202,32 +236,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get available AI models
   app.get("/api/models", (req, res) => {
     try {
-      const availableModels = [
-        {
-          id: "gpt-4o",
-          name: "GPT-4o",
-          provider: "OpenAI",
-          version: "latest",
-          capabilities: ["reasoning", "analysis", "creative-writing"],
-          contextWindow: 128000,
-          available: !!process.env.OPENAI_API_KEY
-        },
-        {
-          id: "gpt-4",
-          name: "GPT-4",
-          provider: "OpenAI", 
-          version: "latest",
-          capabilities: ["reasoning", "analysis"],
-          contextWindow: 32000,
-          available: !!process.env.OPENAI_API_KEY
+      const availableModels = multiLLMOrchestrator.getAvailableModels();
+      const modelsByProvider: Record<string, any[]> = {};
+      
+      availableModels.forEach(model => {
+        if (!modelsByProvider[model.provider]) {
+          modelsByProvider[model.provider] = [];
         }
-      ];
+        modelsByProvider[model.provider].push({
+          id: model.id,
+          name: model.name,
+          provider: model.provider,
+          version: "latest",
+          capabilities: model.strengths,
+          contextWindow: model.maxTokens,
+          available: model.available
+        });
+      });
 
       res.json({
-        all: availableModels,
-        byProvider: {
-          "OpenAI": availableModels
-        },
+        all: availableModels.map(model => ({
+          id: model.id,
+          name: model.name,
+          provider: model.provider,
+          version: "latest",
+          capabilities: model.strengths,
+          contextWindow: model.maxTokens,
+          available: model.available
+        })),
+        byProvider: modelsByProvider,
         total: availableModels.length
       });
     } catch (error) {

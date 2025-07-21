@@ -28,13 +28,9 @@ export function useAuth() {
   const { data: user, isLoading, error } = useQuery({
     queryKey: ["/api/auth/user"],
     retry: false,
-    staleTime: Infinity,
-    gcTime: Infinity,
-    refetchInterval: false,
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
-    refetchOnReconnect: false,
-    enabled: false, // Disable automatic fetching for now
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchInterval: false, // Stop automatic refetching
+    refetchOnWindowFocus: false, // Stop refetching on window focus
   });
 
   const loginMutation = useMutation({
@@ -70,8 +66,8 @@ export function useAuth() {
 
   return {
     user,
-    isLoading: false, // Always false since we disabled automatic fetching
-    isAuthenticated: false, // Always false for now to show landing page
+    isLoading,
+    isAuthenticated: !!user && !error,
     login: loginMutation.mutate,
     register: registerMutation.mutate,
     logout: logoutMutation.mutate,
@@ -80,6 +76,5 @@ export function useAuth() {
     logoutLoading: logoutMutation.isPending,
     loginError: loginMutation.error,
     registerError: registerMutation.error,
-    error: null
   };
 }
