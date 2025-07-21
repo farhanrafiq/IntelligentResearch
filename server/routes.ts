@@ -2,19 +2,28 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
+import { setupAuth, requireAuth, getCurrentUser, getAuthenticatedUser } from "./auth";
+import { aiTrainingService } from "./services/ai-training";
 import { webSearchService } from "./services/web-search";
 import { multiLLMOrchestrator } from "./services/multi-llm-orchestrator";
 import { roleBasedAgentSystem } from "./services/role-based-agents";
 import { documentIntelligenceService } from "./services/document-intelligence";
 import { imageGenerationService } from "./services/image-generation";
 import { exportService } from "./services/export-service";
-import { insertSearchQuerySchema, type WebSocketMessage } from "@shared/schema";
+import { insertSearchQuerySchema, loginSchema, registerSchema, type WebSocketMessage } from "@shared/schema";
 import { z } from "zod";
+import passport from "passport";
 
-const connectedClients = new Map<WebSocket, { userId?: number; roomId?: string }>();
+const connectedClients = new Map<WebSocket, { userId?: string; roomId?: string }>();
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
+  
+  // Setup authentication
+  setupAuth(app);
+  
+  // Start AI training background processor
+  aiTrainingService.startBackgroundProcessor();
   
   // WebSocket server for real-time collaboration
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
@@ -36,14 +45,94 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  // Ask endpoint - revolutionary search with thinking capability
-  app.post("/api/ask", async (req, res) => {
+  // Authentication routes
+  app.post("/api/auth/register", async (req, res) => {
     try {
+      const userData = registerSchema.parse(req.body);
+      
+      // Check if user already exists
+      const existingUser = await storage.getUserByUsername(userData.username);
+      if (existingUser) {
+        return res.status(400).json({ message: "Username already exists" });
+      }
+      
+      const existingEmail = await storage.getUserByEmail(userData.email);
+      if (existingEmail) {
+        return res.status(400).json({ message: "Email already exists" });
+      }
+      
+      // Create user
+      const user = await storage.createUser(userData);
+      
+      // Log in the user
+      req.login(user, (err) => {
+        if (err) {
+          return res.status(500).json({ message: "Login failed after registration" });
+        }
+        res.json({ 
+          message: "Registration successful", 
+          user: { 
+            id: user.id, 
+            username: user.username, 
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName 
+          } 
+        });
+      });
+    } catch (error) {
+      console.error("Registration error:", error);
+      res.status(400).json({ message: "Registration failed" });
+    }
+  });
+
+  app.post("/api/auth/login", passport.authenticate("local"), (req, res) => {
+    const user = getAuthenticatedUser(req);
+    res.json({ 
+      message: "Login successful", 
+      user: user ? { 
+        id: user.id, 
+        username: user.username, 
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName 
+      } : null 
+    });
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.logout(() => {
+      res.json({ message: "Logout successful" });
+    });
+  });
+
+  app.get("/api/auth/user", getCurrentUser, (req, res) => {
+    const user = getAuthenticatedUser(req);
+    if (user) {
+      res.json({ 
+        id: user.id, 
+        username: user.username, 
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName 
+      });
+    } else {
+      res.status(401).json({ message: "Not authenticated" });
+    }
+  });
+
+  // Ask endpoint - revolutionary search with thinking capability
+  app.post("/api/ask", requireAuth, async (req, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
       const { 
         query, 
         mode = "research", 
         aiModel = "gpt-4o", 
-        userId, 
         sessionId,
         thinkingEnabled = true,
         searchSources = 10
@@ -61,7 +150,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Create search query record
       const searchQuery = await storage.createSearchQuery({
-        userId,
+        userId: user.id,
         query,
         mode,
         aiModel,
@@ -92,10 +181,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
 
       // Update search query with results
-      await storage.updateSearchQuery(searchQuery.id, {
-        response: aiResponse.content,
-        sources: searchResult.sources,
-      });
+      await storage.updateSearchResponse(
+        searchQuery.id, 
+        aiResponse.content, 
+        [`Used ${aiModel} for ${mode} analysis`, `Analyzed ${searchResult.sources.length} sources`],
+        searchResult.searchTime,
+        searchResult.totalResults
+      );
+
+      // Record interaction for AI training
+      await aiTrainingService.recordSearchInteraction(
+        user.id,
+        searchQuery.id,
+        query,
+        aiResponse.content,
+        aiModel
+      );
 
       // Format response for frontend
       const formattedResponse = {
@@ -172,8 +273,94 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Training feedback endpoints
+  app.post("/api/training/feedback", requireAuth, async (req, res) => {
+    try {
+      const { trainingDataId, feedback, rating, suggestions } = req.body;
+      
+      if (!trainingDataId || !feedback) {
+        return res.status(400).json({ message: "Training data ID and feedback are required" });
+      }
+
+      await aiTrainingService.recordUserFeedback(trainingDataId, feedback, rating, suggestions);
+      res.json({ message: "Feedback recorded successfully" });
+    } catch (error) {
+      console.error("Training feedback error:", error);
+      res.status(500).json({ message: "Failed to record feedback" });
+    }
+  });
+
+  app.get("/api/training/insights", requireAuth, async (req, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      const insights = await aiTrainingService.getTrainingInsights(user?.id);
+      res.json(insights);
+    } catch (error) {
+      console.error("Training insights error:", error);
+      res.status(500).json({ message: "Failed to get training insights" });
+    }
+  });
+
+  // User preferences endpoints
+  app.get("/api/preferences", requireAuth, async (req, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const preferences = await storage.getUserPreferences(user.id);
+      res.json(preferences || {
+        userId: user.id,
+        defaultSearchMode: "research",
+        preferredAiModel: "gpt-4o",
+        thinkingEnabledByDefault: true,
+        defaultSearchSources: 10,
+        uiTheme: "light"
+      });
+    } catch (error) {
+      console.error("Get preferences error:", error);
+      res.status(500).json({ message: "Failed to get preferences" });
+    }
+  });
+
+  app.put("/api/preferences", requireAuth, async (req, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const preferences = await storage.upsertUserPreferences({
+        userId: user.id,
+        ...req.body
+      });
+      res.json(preferences);
+    } catch (error) {
+      console.error("Update preferences error:", error);
+      res.status(500).json({ message: "Failed to update preferences" });
+    }
+  });
+
+  // Search history endpoints
+  app.get("/api/history", requireAuth, async (req, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const limit = parseInt(req.query.limit as string) || 50;
+      const history = await storage.getSearchQueriesByUser(user.id);
+      res.json(history.slice(0, limit));
+    } catch (error) {
+      console.error("History error:", error);
+      res.status(500).json({ message: "Failed to get search history" });
+    }
+  });
+
   // Role-based agent endpoint
-  app.post("/api/agent", async (req, res) => {
+  app.post("/api/agent", requireAuth, async (req, res) => {
     try {
       const { roleId, task, context, includeWebSearch = true } = req.body;
       
