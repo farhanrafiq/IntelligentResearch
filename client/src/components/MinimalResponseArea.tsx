@@ -90,7 +90,7 @@ export default function MinimalResponseArea({
   });
 
   useEffect(() => {
-    const performSearch = () => {
+    if (currentQuery) {
       setIsLoading(true);
       searchMutation.mutate({
         query: currentQuery,
@@ -99,9 +99,7 @@ export default function MinimalResponseArea({
         thinkingEnabled,
         searchSources: 10
       });
-    };
-
-    performSearch();
+    }
   }, [currentQuery, searchMode, aiModel, thinkingEnabled]);
 
   const handleNewSearch = (e: React.FormEvent) => {
