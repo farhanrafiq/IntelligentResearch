@@ -10,6 +10,8 @@ import {
   type InsertCollaborationRoom,
   type SearchSource
 } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   // User operations
@@ -30,112 +32,89 @@ export interface IStorage {
   getUserCollaborationRooms(userId: number): Promise<CollaborationRoom[]>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private searchQueries: Map<number, SearchQuery>;
-  private collaborationRooms: Map<number, CollaborationRoom>;
-  private userIdCounter: number;
-  private queryIdCounter: number;
-  private roomIdCounter: number;
-
-  constructor() {
-    this.users = new Map();
-    this.searchQueries = new Map();
-    this.collaborationRooms = new Map();
-    this.userIdCounter = 1;
-    this.queryIdCounter = 1;
-    this.roomIdCounter = 1;
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.userIdCounter++;
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
     return user;
   }
 
   async createSearchQuery(insertQuery: InsertSearchQuery): Promise<SearchQuery> {
-    const id = this.queryIdCounter++;
-    const query: SearchQuery = { 
-      id,
-      userId: insertQuery.userId ?? null,
-      query: insertQuery.query,
-      mode: insertQuery.mode ?? "research",
-      aiModel: insertQuery.aiModel ?? "gpt-4o",
-      response: insertQuery.response ?? null,
-      sources: insertQuery.sources ?? null,
-      timestamp: new Date() 
-    };
-    this.searchQueries.set(id, query);
+    const [query] = await db
+      .insert(searchQueries)
+      .values(insertQuery)
+      .returning();
     return query;
   }
 
   async getSearchHistory(userId?: number, limit: number = 50): Promise<SearchQuery[]> {
-    const queries = Array.from(this.searchQueries.values())
-      .filter(q => !userId || q.userId === userId)
-      .sort((a, b) => (b.timestamp?.getTime() || 0) - (a.timestamp?.getTime() || 0))
-      .slice(0, limit);
-    return queries;
+    let query = db.select().from(searchQueries);
+    
+    if (userId) {
+      query = query.where(eq(searchQueries.userId, userId));
+    }
+    
+    const results = await query
+      .orderBy(searchQueries.timestamp)
+      .limit(limit);
+    
+    return results;
   }
 
   async getSearchQuery(id: number): Promise<SearchQuery | undefined> {
-    return this.searchQueries.get(id);
+    const [query] = await db.select().from(searchQueries).where(eq(searchQueries.id, id));
+    return query || undefined;
   }
 
   async updateSearchQuery(id: number, updates: Partial<SearchQuery>): Promise<SearchQuery | undefined> {
-    const existing = this.searchQueries.get(id);
-    if (!existing) return undefined;
-    
-    const updated = { ...existing, ...updates };
-    this.searchQueries.set(id, updated);
-    return updated;
+    const [updated] = await db
+      .update(searchQueries)
+      .set(updates)
+      .where(eq(searchQueries.id, id))
+      .returning();
+    return updated || undefined;
   }
 
   async createCollaborationRoom(insertRoom: InsertCollaborationRoom): Promise<CollaborationRoom> {
-    const id = this.roomIdCounter++;
-    const room: CollaborationRoom = {
-      id,
-      name: insertRoom.name,
-      createdBy: insertRoom.createdBy,
-      participants: insertRoom.participants ?? null,
-      isActive: insertRoom.isActive ?? true,
-      createdAt: new Date()
-    };
-    this.collaborationRooms.set(id, room);
+    const [room] = await db
+      .insert(collaborationRooms)
+      .values(insertRoom)
+      .returning();
     return room;
   }
 
   async getCollaborationRoom(id: number): Promise<CollaborationRoom | undefined> {
-    return this.collaborationRooms.get(id);
+    const [room] = await db.select().from(collaborationRooms).where(eq(collaborationRooms.id, id));
+    return room || undefined;
   }
 
   async updateCollaborationRoom(id: number, updates: Partial<CollaborationRoom>): Promise<CollaborationRoom | undefined> {
-    const existing = this.collaborationRooms.get(id);
-    if (!existing) return undefined;
-    
-    const updated = { ...existing, ...updates };
-    this.collaborationRooms.set(id, updated);
-    return updated;
+    const [updated] = await db
+      .update(collaborationRooms)
+      .set(updates)
+      .where(eq(collaborationRooms.id, id))
+      .returning();
+    return updated || undefined;
   }
 
   async getUserCollaborationRooms(userId: number): Promise<CollaborationRoom[]> {
-    return Array.from(this.collaborationRooms.values())
-      .filter(room => 
-        room.createdBy === userId || 
-        (room.participants && room.participants.includes(userId))
-      )
-      .filter(room => room.isActive);
+    return await db
+      .select()
+      .from(collaborationRooms)
+      .where(eq(collaborationRooms.createdBy, userId));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

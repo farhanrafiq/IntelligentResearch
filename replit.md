@@ -26,6 +26,7 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
 - **WebSocket**: Native WebSocket Server for real-time collaboration
 - **Database**: PostgreSQL with Drizzle ORM
 - **Database Provider**: Neon Database (serverless PostgreSQL)
+- **Storage**: DatabaseStorage class for persistent data management
 
 ### Key Components
 
@@ -141,3 +142,8 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
 - **Problem**: Efficient server state management and caching
 - **Solution**: TanStack Query (React Query)
 - **Rationale**: Provides powerful caching, background updates, and optimistic updates for API interactions
+
+#### Database Integration
+- **Problem**: Need for persistent data storage for users, searches, and collaboration
+- **Solution**: PostgreSQL with Drizzle ORM and DatabaseStorage implementation
+- **Rationale**: PostgreSQL provides ACID compliance and complex query support, while Drizzle ORM ensures type safety and migration management
