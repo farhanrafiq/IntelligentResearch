@@ -172,8 +172,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Ask endpoint - revolutionary search with thinking capability
-  app.post("/api/ask", requireAuth, async (req, res) => {
+  // Simple Ask endpoint - direct AI response without web search
+  app.post("/api/ask", async (req, res) => {
+    try {
+      console.log("Ask endpoint hit with body:", req.body);
+      
+      const { question, query } = req.body;
+      const userQuery = question || query;
+      
+      if (!userQuery || typeof userQuery !== "string") {
+        console.log("Invalid query received:", userQuery);
+        return res.status(400).json({ message: "Question is required" });
+      }
+
+      console.log("Processing query:", userQuery);
+
+      // Direct OpenAI call without web search
+      const aiResponse = await multiLLMOrchestrator.generateResponse(
+        "gpt-4o",
+        userQuery,
+        "You are a helpful AI assistant. Provide clear, accurate, and helpful responses to user questions."
+      );
+
+      console.log("AI response generated:", aiResponse.content.substring(0, 100) + "...");
+
+      const response = {
+        answer: aiResponse.content,
+        model: "gpt-4o",
+        usage: aiResponse.tokenUsage
+      };
+
+      res.json(response);
+
+    } catch (error: any) {
+      console.error("Ask endpoint error:", error);
+      res.status(500).json({ 
+        message: error.message || "Failed to generate AI response",
+        error: error.toString()
+      });
+    }
+  });
+
+  // Ask endpoint - revolutionary search with thinking capability (for authenticated users)
+  app.post("/api/search", requireAuth, async (req, res) => {
     let sessionId: string | undefined;
     try {
       const user = getAuthenticatedUser(req);
@@ -196,83 +237,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Query is required" });
       }
 
-      // Broadcast search start
-      broadcastToRoom(sessionId || "default", {
-        type: "search_start",
-        data: { query, mode, aiModel, thinkingEnabled }
-      });
-
-      // Create search query record
-      const searchQuery = await storage.createSearchQuery({
-        userId: user.id,
-        query,
-        mode,
-        aiModel,
-        thinkingEnabled,
-        searchSources,
-        response: null,
-        sources: null,
-      });
-
-      // Step 1: Web Search with thinking capability
-      broadcastToRoom(sessionId || searchQuery.id.toString(), {
-        type: "search_progress",
-        data: { step: "thinking", message: "AI is thinking about your query and searching for information..." }
-      });
-
-      const searchResult = await webSearchService.search(query, searchSources);
-
-      // Step 2: AI Processing with thinking
-      broadcastToRoom(sessionId || searchQuery.id.toString(), {
-        type: "search_progress",
-        data: { step: "analyzing", message: "AI is analyzing sources and generating comprehensive response..." }
-      });
-
+      // Direct AI response without web search for now (until search APIs are configured)
       const aiResponse = await multiLLMOrchestrator.generateResponse(
         aiModel,
-        `${query}\n\nSearch Results:\n${searchResult.sources.map((s, i) => `${i+1}. ${s.title} (${s.domain}): ${s.description}`).join('\n')}`,
-        `You are an expert AI assistant. Based on the user's query and web search results, provide a comprehensive ${mode} response. ${thinkingEnabled ? 'Show your reasoning process in <thinking> tags.' : ''}`
-      );
-
-      // Update search query with results
-      await storage.updateSearchResponse(
-        searchQuery.id, 
-        aiResponse.content, 
-        [`Used ${aiModel} for ${mode} analysis`, `Analyzed ${searchResult.sources.length} sources`],
-        searchResult.searchTime,
-        searchResult.totalResults
-      );
-
-      // Record interaction for AI training
-      await aiTrainingService.recordSearchInteraction(
-        user.id,
-        searchQuery.id,
         query,
-        aiResponse.content,
-        aiModel
+        `You are an expert AI assistant providing ${mode} responses. Be comprehensive and helpful.`
       );
 
-      // Format response for frontend
       const formattedResponse = {
         content: aiResponse.content,
         model: aiModel,
-        sources: searchResult.sources,
-        reasoning: [`Used ${aiModel} for ${mode} analysis`, `Analyzed ${searchResult.sources.length} sources`, `Generated response in ${aiResponse.tokenUsage} tokens`],
-        thinkingProcess: thinkingEnabled ? "AI thinking process would be extracted here" : undefined
+        sources: [],
+        reasoning: [`Used ${aiModel} for ${mode} analysis`],
+        thinkingProcess: thinkingEnabled ? "AI processed your request directly" : undefined
       };
 
-      // Broadcast completion
-      broadcastToRoom(sessionId || searchQuery.id.toString(), {
-        type: "search_complete",
-        data: { 
-          queryId: searchQuery.id, 
-          response: formattedResponse,
-          searchTime: searchResult.searchTime,
-          totalSources: searchResult.totalResults
-        }
-      });
+      res.json(formattedResponse);
 
-      res.json({
+    } catch (error: any) {
+      console.error("Search endpoint error:", error);
+      res.status(500).json({ 
+        message: error.message || "Failed to generate AI response",
+        error: error.toString()
+      });
+    }
+  });
         queryId: searchQuery.id,
         response: formattedResponse,
         searchTime: searchResult.searchTime,
