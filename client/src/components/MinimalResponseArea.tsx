@@ -1,262 +1,359 @@
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
+import { ArrowLeft, Copy, Share, BookOpen, ExternalLink, Clock, Zap, Brain } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { apiRequest } from "@/lib/queryClient";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { 
-  ArrowLeft, 
-  Copy, 
-  Download, 
-  ExternalLink, 
-  Brain, 
-  Clock,
-  CheckCircle,
-  AlertCircle,
-  Lightbulb
-} from "lucide-react";
-import logoPath from "@assets/logo qf_1753103354193.png";
-import type { AIResponse, SearchSource } from "@shared/schema";
-import type { IntentAnalysis, SearchPrediction } from "@shared/intent-schema";
+import ThinkingDisplay from "./ThinkingDisplay";
+import AIModelSelector from "./AIModelSelector";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import logoUrl from "@assets/logo qf_1753103354193.png";
+
+interface Source {
+  title: string;
+  url: string;
+  description: string;
+  domain: string;
+  date?: string;
+}
+
+interface AIResponse {
+  content: string;
+  reasoning: string[];
+  sources: Source[];
+  model: string;
+  thinkingProcess?: string;
+}
+
+interface SearchResponse {
+  queryId: number;
+  response: AIResponse;
+  searchTime: number;
+  totalSources: number;
+}
 
 interface MinimalResponseAreaProps {
   query: string;
   searchMode: "research" | "summary" | "eli5";
-  aiModel: "gpt-4o" | "claude" | "deepseek";
+  aiModel: string;
   onBack: () => void;
-  onNewSearch: (query: string) => void;
+  onNewSearch: (query: string, options: any) => void;
 }
 
 export default function MinimalResponseArea({
-  query,
-  searchMode,
-  aiModel,
+  query: initialQuery,
+  searchMode: initialMode,
+  aiModel: initialModel,
   onBack,
   onNewSearch
 }: MinimalResponseAreaProps) {
-  const [response, setResponse] = useState<AIResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [intentAnalysis, setIntentAnalysis] = useState<IntentAnalysis | null>(null);
-  const [searchPrediction, setSearchPrediction] = useState<SearchPrediction | null>(null);
-  const [loadingStep, setLoadingStep] = useState<string>("");
+  const [newQuery, setNewQuery] = useState("");
+  const [response, setResponse] = useState<SearchResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchMode, setSearchMode] = useState(initialMode);
+  const [aiModel, setAiModel] = useState(initialModel);
+  const [thinkingEnabled, setThinkingEnabled] = useState(true);
+  const [currentQuery, setCurrentQuery] = useState(initialQuery);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    if (query) {
-      handleSearch();
-    }
-  }, [query, searchMode, aiModel]);
-
-  const handleSearch = async () => {
-    setIsLoading(true);
-    setResponse(null);
-    setLoadingStep("Analyzing query...");
-
-    try {
-      const sessionId = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      
-      setLoadingStep("Searching sources...");
-      
-      const searchResponse = await apiRequest("POST", "/api/ask", {
-        query,
-        mode: searchMode,
-        aiModel,
-        sessionId,
-        userId: 1
+  const searchMutation = useMutation({
+    mutationFn: async (searchData: any) => {
+      const response = await fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(searchData),
       });
-
-      const data = await searchResponse.json();
-      setResponse(data.response);
-      setIntentAnalysis(data.intentAnalysis);
-      setSearchPrediction(data.searchPrediction);
-    } catch (error) {
+      
+      if (!response.ok) {
+        throw new Error('Search failed');
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setResponse(data);
+      setIsLoading(false);
+    },
+    onError: (error) => {
+      console.error('Search error:', error);
       toast({
         title: "Search Failed",
-        description: error instanceof Error ? error.message : "An error occurred",
+        description: "Failed to get AI response. Please try again.",
         variant: "destructive",
       });
-    } finally {
       setIsLoading(false);
-      setLoadingStep("");
+    },
+  });
+
+  useEffect(() => {
+    const performSearch = () => {
+      setIsLoading(true);
+      searchMutation.mutate({
+        query: currentQuery,
+        mode: searchMode,
+        aiModel,
+        thinkingEnabled,
+        searchSources: 10
+      });
+    };
+
+    performSearch();
+  }, [currentQuery, searchMode, aiModel, thinkingEnabled]);
+
+  const handleNewSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newQuery.trim()) {
+      setCurrentQuery(newQuery.trim());
+      setNewQuery("");
     }
   };
 
-  const handleCopy = () => {
-    if (response) {
-      navigator.clipboard.writeText(response.content);
+  const copyToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
       toast({
-        title: "Copied to clipboard",
-        description: "Response has been copied to your clipboard",
+        title: "Copied",
+        description: "Response copied to clipboard",
+      });
+    } catch (error) {
+      toast({
+        title: "Copy Failed",
+        description: "Failed to copy to clipboard",
+        variant: "destructive",
       });
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-white flex flex-col">
-        {/* Header */}
-        <div className="border-b border-gray-200 px-6 py-4">
-          <div className="flex items-center justify-between">
-            <Button onClick={onBack} variant="ghost" className="text-gray-600">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <img src={logoPath} alt="QuantaFONS" className="w-6 h-6" />
-          </div>
-        </div>
-
-        {/* Loading State */}
-        <div className="flex-1 flex items-center justify-center px-6">
-          <div className="text-center max-w-md">
-            <div className="w-12 h-12 mx-auto mb-6">
-              <div className="w-full h-full border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
-            </div>
-            <h2 className="text-heading-2 mb-2">Processing your query</h2>
-            <p className="text-muted mb-6">"{query}"</p>
-            <div className="flex items-center justify-center space-x-2 text-blue-600">
-              <Clock className="h-4 w-4" />
-              <span className="text-sm">{loadingStep}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!response) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center">
-          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-          <h2 className="text-heading-2 mb-2">No response received</h2>
-          <p className="text-muted mb-6">Please try your search again</p>
-          <Button onClick={onBack} className="btn-primary">
-            Try Again
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  const formatContent = (content: string) => {
+    // Simple formatting for citations and structure
+    return content
+      .split('\n\n')
+      .map((paragraph, index) => (
+        <p key={index} className="mb-4 leading-relaxed">
+          {paragraph}
+        </p>
+      ));
+  };
 
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
-      <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 z-10">
-        <div className="flex items-center justify-between">
-          <Button onClick={onBack} variant="ghost" className="text-gray-600">
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            New Search
-          </Button>
-          <img src={logoPath} alt="QuantaFONS" className="w-6 h-6" />
-          <div className="flex items-center space-x-2">
-            <Button onClick={handleCopy} variant="ghost" size="sm">
-              <Copy className="h-4 w-4" />
-            </Button>
+      <div className="sticky top-0 bg-white border-b border-gray-200 z-10">
+        <div className="max-w-6xl mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Button variant="ghost" onClick={onBack} className="p-2">
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+              <div className="flex items-center gap-2">
+                <img src={logoUrl} alt="QuantaFONS AI" className="h-8 w-8" />
+                <h1 className="text-xl font-light text-gray-800">QuantaFONS AI</h1>
+              </div>
+            </div>
+            
+            {/* New Search Form */}
+            <form onSubmit={handleNewSearch} className="flex items-center gap-2 flex-1 max-w-md mx-4">
+              <Input
+                type="text"
+                placeholder="Ask a follow-up question..."
+                value={newQuery}
+                onChange={(e) => setNewQuery(e.target.value)}
+                className="h-10"
+              />
+              <Button type="submit" disabled={!newQuery.trim()} size="sm">
+                Search
+              </Button>
+            </form>
+
+            <div className="flex items-center gap-2">
+              <AIModelSelector
+                selectedModel={aiModel}
+                onModelChange={setAiModel}
+                thinkingEnabled={thinkingEnabled}
+                onThinkingToggle={setThinkingEnabled}
+                compact={true}
+              />
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-6 py-8">
-        {/* Query Display */}
-        <div className="mb-8">
-          <div className="flex items-center space-x-2 mb-3">
-            <Brain className="h-5 w-5 text-blue-600" />
-            <span className="text-small text-blue-600 font-medium">
-              {searchMode.toUpperCase()} MODE
-            </span>
-          </div>
-          <h1 className="text-heading-1 mb-2">{query}</h1>
-          {intentAnalysis && (
-            <div className="flex items-center space-x-4 text-small text-gray-500">
-              <span>Intent: {intentAnalysis.primaryIntent}</span>
-              <span>Confidence: {Math.round(intentAnalysis.confidence * 100)}%</span>
-              <span>Complexity: {intentAnalysis.complexity}</span>
-            </div>
-          )}
-        </div>
-
-        {/* AI Response */}
-        <div className="minimal-card p-8 mb-8">
-          <div className="flex items-center space-x-2 mb-6">
-            <CheckCircle className="h-5 w-5 text-green-600" />
-            <span className="text-sm font-medium text-gray-900">AI Response</span>
-          </div>
-          
-          <div className="prose prose-gray max-w-none">
-            <div className="text-body leading-relaxed whitespace-pre-wrap">
-              {response.content}
-            </div>
-          </div>
-
-          {/* Reasoning */}
-          {response.reasoning && response.reasoning.length > 0 && (
-            <div className="mt-8 p-6 bg-blue-50 rounded-lg border border-blue-200">
-              <div className="flex items-center space-x-2 mb-4">
-                <Lightbulb className="h-5 w-5 text-blue-600" />
-                <span className="text-sm font-medium text-blue-900">AI Reasoning</span>
+      <div className="max-w-6xl mx-auto px-6 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Query Display */}
+            <div className="space-y-2">
+              <h2 className="text-2xl font-medium text-gray-900">{currentQuery}</h2>
+              <div className="flex items-center gap-2">
+                <Badge variant="secondary" className="capitalize">{searchMode}</Badge>
+                <Badge variant="outline">{aiModel}</Badge>
+                {thinkingEnabled && (
+                  <Badge variant="outline" className="flex items-center gap-1">
+                    <Brain className="h-3 w-3" />
+                    Thinking Mode
+                  </Badge>
+                )}
               </div>
-              <div className="space-y-3">
-                {response.reasoning.map((step, index) => (
-                  <div key={index} className="flex items-start space-x-3">
-                    <div className="w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-xs font-medium flex-shrink-0 mt-0.5">
-                      {index + 1}
+            </div>
+
+            {/* Thinking Process */}
+            {(isLoading || response?.response.thinkingProcess) && (
+              <ThinkingDisplay
+                thinkingProcess={response?.response.thinkingProcess}
+                isThinking={isLoading}
+                query={currentQuery}
+              />
+            )}
+
+            {/* AI Response */}
+            {response && (
+              <Card>
+                <CardHeader className="pb-4">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-lg">AI Response</CardTitle>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => copyToClipboard(response.response.content)}
+                      >
+                        <Copy className="h-3 w-3 mr-1" />
+                        Copy
+                      </Button>
+                      <Button variant="outline" size="sm">
+                        <Share className="h-3 w-3 mr-1" />
+                        Share
+                      </Button>
                     </div>
-                    <p className="text-sm text-blue-900 leading-relaxed">{step}</p>
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="prose prose-gray max-w-none">
+                    {formatContent(response.response.content)}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
-        {/* Sources */}
-        {response.sources && response.sources.length > 0 && (
-          <div className="minimal-card p-6 mb-8">
-            <h3 className="text-heading-3 mb-4">Sources</h3>
-            <div className="grid gap-4">
-              {response.sources.map((source, index) => (
-                <div key={index} className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <h4 className="font-medium text-gray-900 mb-1">{source.title}</h4>
-                      <p className="text-sm text-gray-600 mb-2">{source.description}</p>
-                      <div className="flex items-center space-x-3 text-xs text-gray-500">
-                        <span>{source.domain}</span>
-                        {source.date && <span>{new Date(source.date).toLocaleDateString()}</span>}
+            {/* Search Stats */}
+            {response && (
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between text-sm text-gray-600">
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        <span>{response.searchTime}ms search time</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <BookOpen className="h-3 w-3" />
+                        <span>{response.response.sources.length} sources analyzed</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Zap className="h-3 w-3" />
+                        <span>{response.totalSources.toLocaleString()} total results</span>
                       </div>
                     </div>
-                    <Button 
-                      size="sm" 
-                      variant="ghost"
-                      onClick={() => window.open(source.url, '_blank')}
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                    </Button>
                   </div>
-                </div>
-              ))}
-            </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
-        )}
 
-        {/* Smart Suggestions */}
-        {searchPrediction && searchPrediction.nextLikelyQueries.length > 0 && (
-          <div className="minimal-card p-6">
-            <h3 className="text-heading-3 mb-4">Continue exploring</h3>
-            <div className="grid gap-3">
-              {searchPrediction.nextLikelyQueries.slice(0, 3).map((suggestion, index) => (
-                <button
-                  key={index}
-                  onClick={() => onNewSearch(suggestion)}
-                  className="text-left p-4 border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-blue-300 transition-all duration-200 group"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-body group-hover:text-blue-600">{suggestion}</span>
-                    <ArrowLeft className="h-4 w-4 text-gray-400 group-hover:text-blue-600 transform rotate-180" />
-                  </div>
-                </button>
-              ))}
-            </div>
+          {/* Sidebar */}
+          <div className="space-y-6">
+            {/* Search Mode Selector */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Response Mode</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {["research", "summary", "eli5"].map((mode) => (
+                  <Button
+                    key={mode}
+                    variant={searchMode === mode ? "default" : "outline"}
+                    onClick={() => setSearchMode(mode as any)}
+                    className="w-full justify-start"
+                    size="sm"
+                  >
+                    <span className="capitalize">{mode}</span>
+                  </Button>
+                ))}
+              </CardContent>
+            </Card>
+
+            {/* Sources */}
+            {response && response.response.sources.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Sources</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {response.response.sources.map((source, index) => (
+                    <div key={index} className="space-y-2">
+                      <div className="flex items-start gap-2">
+                        <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
+                          {index + 1}
+                        </span>
+                        <div className="flex-1 space-y-1">
+                          <a
+                            href={source.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm font-medium text-blue-600 hover:text-blue-800 line-clamp-2 flex items-center gap-1"
+                          >
+                            {source.title}
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                          <p className="text-xs text-gray-600 line-clamp-2">
+                            {source.description}
+                          </p>
+                          <div className="flex items-center gap-2 text-xs text-gray-500">
+                            <span>{source.domain}</span>
+                            {source.date && (
+                              <>
+                                <span>•</span>
+                                <span>{source.date}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      {index < response.response.sources.length - 1 && (
+                        <Separator className="my-2" />
+                      )}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Reasoning */}
+            {response && response.response.reasoning.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">AI Reasoning</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-2 text-sm">
+                    {response.response.reasoning.map((reason, index) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span className="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded mt-0.5">
+                          {index + 1}
+                        </span>
+                        <span className="text-gray-700">{reason}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

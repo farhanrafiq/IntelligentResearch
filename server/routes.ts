@@ -2,13 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { searchService } from "./services/searchService";
-import { aiService } from "./services/aiService";
-import { intentService } from "./services/intentService";
-import { enterpriseService } from "./services/enterpriseService";
-import { arVrService } from "./services/arVrService";
-import { imageService } from "./services/imageService";
-import { videoService } from "./services/videoService";
+import { webSearchService } from "./services/web-search";
+import { aiService, AVAILABLE_MODELS } from "./services/ai-models";
 import { insertSearchQuerySchema, type WebSocketMessage } from "@shared/schema";
 import { z } from "zod";
 
@@ -37,117 +32,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  // Ask endpoint - main search functionality with AI intent prediction
+  // Ask endpoint - revolutionary search with thinking capability
   app.post("/api/ask", async (req, res) => {
     try {
-      const { query, mode = "research", aiModel = "gpt-4o", userId, sessionId } = req.body;
+      const { 
+        query, 
+        mode = "research", 
+        aiModel = "gpt-4o", 
+        userId, 
+        sessionId,
+        thinkingEnabled = true,
+        searchSources = 10
+      } = req.body;
       
       if (!query || typeof query !== "string") {
         return res.status(400).json({ message: "Query is required" });
       }
 
-      // AI Intent Analysis
+      // Broadcast search start
       broadcastToRoom(sessionId || "default", {
-        type: "search_progress",
-        data: { step: "intent_analysis", message: "Analyzing search intent with AI..." }
+        type: "search_start",
+        data: { query, mode, aiModel, thinkingEnabled }
       });
-
-      const intentAnalysis = await intentService.analyzeIntent(query, userId, sessionId);
-      const searchPrediction = await intentService.predictNextSearches(query, userId, sessionId);
-
-      // Update user pattern learning
-      if (sessionId) {
-        intentService.updateUserPattern(sessionId, query, mode, userId);
-      }
-
-      // Adaptive search algorithm
-      const adaptedSearch = await intentService.adaptSearchAlgorithm(query, sessionId || "default");
 
       // Create search query record
       const searchQuery = await storage.createSearchQuery({
         userId,
-        query: adaptedSearch.enhancedQuery || query,
-        mode: intentAnalysis.suggestedMode || mode,
+        query,
+        mode,
         aiModel,
+        thinkingEnabled,
+        searchSources,
         response: null,
         sources: null,
       });
 
-      // Broadcast search start with intent insights
-      broadcastToRoom(sessionId || searchQuery.id.toString(), {
-        type: "search_start",
-        data: { 
-          queryId: searchQuery.id, 
-          query, 
-          mode,
-          intentAnalysis,
-          searchPrediction
-        }
-      });
-
-      // Enhanced web search with enterprise data
+      // Step 1: Web Search with thinking capability
       broadcastToRoom(sessionId || searchQuery.id.toString(), {
         type: "search_progress",
-        data: { step: "searching", message: "Searching web and enterprise sources..." }
+        data: { step: "thinking", message: "AI is thinking about your query and searching for information..." }
       });
 
-      const [webSources, enterpriseSources] = await Promise.all([
-        searchService.searchWeb(adaptedSearch.enhancedQuery || query, 3),
-        userId ? enterpriseService.searchEnterpriseData(query, userId) : Promise.resolve([])
-      ]);
+      const searchResult = await webSearchService.search(query, searchSources);
 
-      const allSources = [...webSources, ...enterpriseSources];
-
-      // Generate AI response with enhanced context
+      // Step 2: AI Processing with thinking
       broadcastToRoom(sessionId || searchQuery.id.toString(), {
         type: "search_progress",
-        data: { step: "analyzing", message: "Processing with AI model and generating insights..." }
+        data: { step: "analyzing", message: "AI is analyzing sources and generating comprehensive response..." }
       });
 
       const aiResponse = await aiService.generateResponse(
-        adaptedSearch.enhancedQuery || query, 
-        allSources, 
-        intentAnalysis.suggestedMode || mode, 
-        aiModel
+        aiModel,
+        query,
+        searchResult.sources,
+        mode,
+        thinkingEnabled
       );
 
-      // Generate visual content if requested
-      let generatedImage, generatedVideo;
-      if (intentAnalysis.primaryIntent === "explanation" || intentAnalysis.complexity === "expert") {
-        try {
-          generatedImage = await imageService.generateConceptDiagram(query, intentAnalysis.complexity);
-        } catch (error) {
-          console.log("Image generation failed, continuing without image");
-        }
-      }
-
       // Update search query with results
-      const updatedQuery = await storage.updateSearchQuery(searchQuery.id, {
+      await storage.updateSearchQuery(searchQuery.id, {
         response: aiResponse.content,
-        sources: aiResponse.sources,
+        sources: searchResult.sources,
       });
 
-      // Broadcast completion with enhanced data
+      // Broadcast completion
       broadcastToRoom(sessionId || searchQuery.id.toString(), {
         type: "search_complete",
         data: { 
           queryId: searchQuery.id, 
           response: aiResponse,
-          intentAnalysis,
-          searchPrediction,
-          generatedImage,
-          adaptedSearch
+          searchTime: searchResult.searchTime,
+          totalSources: searchResult.totalResults
         }
       });
 
       res.json({
         queryId: searchQuery.id,
         response: aiResponse,
-        intentAnalysis,
-        searchPrediction,
-        generatedImage,
-        adaptedSearch,
-        timestamp: updatedQuery?.timestamp,
+        searchTime: searchResult.searchTime,
+        totalSources: searchResult.totalResults
       });
 
     } catch (error) {
@@ -155,6 +118,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ 
         message: error instanceof Error ? error.message : "Internal server error" 
       });
+    }
+  });
+
+  // Get available AI models
+  app.get("/api/models", (req, res) => {
+    try {
+      const availableModels = aiService.getAvailableModels();
+      const modelsByProvider: Record<string, any[]> = {};
+      
+      availableModels.forEach(model => {
+        if (!modelsByProvider[model.provider]) {
+          modelsByProvider[model.provider] = [];
+        }
+        modelsByProvider[model.provider].push(model);
+      });
+
+      res.json({
+        all: availableModels,
+        byProvider: modelsByProvider,
+        total: availableModels.length
+      });
+    } catch (error) {
+      console.error("Models endpoint error:", error);
+      res.status(500).json({ message: "Internal server error" });
     }
   });
 

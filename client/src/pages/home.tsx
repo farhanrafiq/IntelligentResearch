@@ -3,15 +3,27 @@ import MinimalSearchInterface from "@/components/MinimalSearchInterface";
 import MinimalResponseArea from "@/components/MinimalResponseArea";
 import VoiceSearch from "@/components/VoiceSearch";
 
+interface SearchOptions {
+  mode: "research" | "summary" | "eli5";
+  aiModel: string;
+  thinkingEnabled: boolean;
+  searchSources: number;
+}
+
 export default function Home() {
   const [voiceSearchOpen, setVoiceSearchOpen] = useState(false);
   const [currentQuery, setCurrentQuery] = useState<string>("");
-  const [searchMode, setSearchMode] = useState<"research" | "summary" | "eli5">("research");
-  const [aiModel, setAiModel] = useState<"gpt-4o" | "claude" | "deepseek">("gpt-4o");
+  const [currentOptions, setCurrentOptions] = useState<SearchOptions>({
+    mode: "research",
+    aiModel: "gpt-4o",
+    thinkingEnabled: true,
+    searchSources: 10
+  });
   const [showResults, setShowResults] = useState(false);
 
-  const handleSearch = (query: string) => {
+  const handleSearch = (query: string, options: SearchOptions) => {
     setCurrentQuery(query);
+    setCurrentOptions(options);
     setShowResults(true);
   };
 
@@ -20,8 +32,9 @@ export default function Home() {
     setCurrentQuery("");
   };
 
-  const handleNewSearch = (query: string) => {
+  const handleNewSearch = (query: string, options: SearchOptions) => {
     setCurrentQuery(query);
+    setCurrentOptions(options);
     // Results page will automatically update with new query
   };
 
@@ -32,14 +45,14 @@ export default function Home() {
         <MinimalSearchInterface
           onSearch={handleSearch}
           onVoiceSearch={() => setVoiceSearchOpen(true)}
-          searchMode={searchMode}
-          setSearchMode={setSearchMode}
+          searchMode={currentOptions.mode}
+          setSearchMode={(mode) => setCurrentOptions({...currentOptions, mode})}
         />
       ) : (
         <MinimalResponseArea
           query={currentQuery}
-          searchMode={searchMode}
-          aiModel={aiModel}
+          searchMode={currentOptions.mode}
+          aiModel={currentOptions.aiModel}
           onBack={handleBackToSearch}
           onNewSearch={handleNewSearch}
         />
@@ -50,7 +63,7 @@ export default function Home() {
         isOpen={voiceSearchOpen}
         onClose={() => setVoiceSearchOpen(false)}
         onResult={(query) => {
-          handleSearch(query);
+          handleSearch(query, currentOptions);
           setVoiceSearchOpen(false);
         }}
       />

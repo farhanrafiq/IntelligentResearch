@@ -14,6 +14,8 @@ export const searchQueries = pgTable("search_queries", {
   query: text("query").notNull(),
   mode: text("mode").notNull().default("research"), // research, summary, eli5
   aiModel: text("ai_model").notNull().default("gpt-4o"),
+  thinkingEnabled: boolean("thinking_enabled").default(true),
+  searchSources: integer("search_sources").default(10),
   response: text("response"),
   sources: jsonb("sources").$type<SearchSource[]>(),
   timestamp: timestamp("timestamp").defaultNow(),

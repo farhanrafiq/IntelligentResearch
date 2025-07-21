@@ -1,81 +1,90 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Mic, MicOff, X, Check } from "lucide-react";
+import { Mic, MicOff, Volume2, VolumeX } from "lucide-react";
 
 interface VoiceSearchProps {
   isOpen: boolean;
   onClose: () => void;
-  onResult: (query: string) => void;
-}
-
-// Extend window interface for speech recognition
-declare global {
-  interface Window {
-    SpeechRecognition: any;
-    webkitSpeechRecognition: any;
-  }
+  onResult: (transcript: string) => void;
 }
 
 export default function VoiceSearch({ isOpen, onClose, onResult }: VoiceSearchProps) {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState("");
-  const [recognition, setRecognition] = useState<any>(null);
+  const [isSupported, setIsSupported] = useState(true);
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
 
   useEffect(() => {
-    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    if (typeof window !== 'undefined') {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const recognitionInstance = new SpeechRecognition();
       
-      recognitionInstance.continuous = true;
-      recognitionInstance.interimResults = true;
-      recognitionInstance.lang = 'en-US';
+      if (!SpeechRecognition) {
+        setIsSupported(false);
+        return;
+      }
 
-      recognitionInstance.onresult = (event: any) => {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+
+      recognition.onresult = (event) => {
         let finalTranscript = '';
+        let interimTranscript = '';
+
         for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
-            finalTranscript += event.results[i][0].transcript;
+            finalTranscript += transcript;
+          } else {
+            interimTranscript += transcript;
           }
         }
-        if (finalTranscript) {
-          setTranscript(finalTranscript);
-        }
+
+        setTranscript(finalTranscript + interimTranscript);
       };
 
-      recognitionInstance.onerror = (event: any) => {
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognition.onerror = (event) => {
         console.error('Speech recognition error:', event.error);
         setIsListening(false);
       };
 
-      recognitionInstance.onend = () => {
-        setIsListening(false);
-      };
-
-      setRecognition(recognitionInstance);
+      recognitionRef.current = recognition;
     }
+
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+    };
   }, []);
 
   const startListening = () => {
-    if (recognition) {
+    if (recognitionRef.current && isSupported) {
       setTranscript("");
       setIsListening(true);
-      recognition.start();
+      recognitionRef.current.start();
     }
   };
 
   const stopListening = () => {
-    if (recognition) {
-      recognition.stop();
+    if (recognitionRef.current && isListening) {
+      recognitionRef.current.stop();
       setIsListening(false);
     }
   };
 
-  const handleDone = () => {
+  const handleSubmit = () => {
     if (transcript.trim()) {
       onResult(transcript.trim());
+      setTranscript("");
+      onClose();
     }
-    handleClose();
   };
 
   const handleClose = () => {
@@ -84,25 +93,18 @@ export default function VoiceSearch({ isOpen, onClose, onResult }: VoiceSearchPr
     onClose();
   };
 
-  useEffect(() => {
-    if (isOpen && recognition) {
-      startListening();
-    }
-    return () => {
-      if (recognition) {
-        recognition.stop();
-      }
-    };
-  }, [isOpen]);
-
-  if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+  if (!isSupported) {
     return (
       <Dialog open={isOpen} onOpenChange={handleClose}>
-        <DialogContent className="glass-morphism border border-white/10 bg-slate-900">
-          <div className="text-center py-8">
-            <MicOff className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-            <h3 className="text-xl font-semibold mb-2">Voice Search Not Available</h3>
-            <p className="text-gray-400">Your browser doesn't support speech recognition.</p>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Voice Search Not Supported</DialogTitle>
+          </DialogHeader>
+          <div className="p-4 text-center">
+            <VolumeX className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+            <p className="text-gray-600">
+              Voice search is not supported in your browser. Please try using Chrome, Safari, or Edge.
+            </p>
             <Button onClick={handleClose} className="mt-4">
               Close
             </Button>
@@ -114,87 +116,73 @@ export default function VoiceSearch({ isOpen, onClose, onResult }: VoiceSearchPr
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="glass-morphism border border-white/10 bg-slate-900 max-w-md">
-        <div className="text-center py-8">
-          <div className="relative mx-auto w-24 h-24 mb-6">
-            <div className={`w-24 h-24 rounded-full flex items-center justify-center ${
-              isListening ? 'animate-pulse bg-neon-cyan/20' : 'bg-gray-700'
-            }`}>
-              <Mic className={`h-12 w-12 ${isListening ? 'text-neon-cyan' : 'text-gray-400'}`} />
-            </div>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Volume2 className="h-5 w-5" />
+            Voice Search
+          </DialogTitle>
+        </DialogHeader>
+        
+        <div className="flex flex-col items-center space-y-6 p-6">
+          <div className="relative">
+            <Button
+              size="lg"
+              onClick={isListening ? stopListening : startListening}
+              className={`h-24 w-24 rounded-full ${
+                isListening 
+                  ? "bg-red-500 hover:bg-red-600 animate-pulse" 
+                  : "bg-blue-500 hover:bg-blue-600"
+              }`}
+            >
+              {isListening ? (
+                <MicOff className="h-8 w-8" />
+              ) : (
+                <Mic className="h-8 w-8" />
+              )}
+            </Button>
+            
             {isListening && (
-              <div className="absolute inset-0 rounded-full border-2 border-neon-cyan animate-ping"></div>
+              <div className="absolute inset-0 rounded-full border-4 border-red-300 animate-ping"></div>
             )}
           </div>
           
-          <h3 className="text-xl font-semibold mb-2">
-            {isListening ? "Listening..." : "Voice Search"}
-          </h3>
+          <div className="text-center">
+            <p className="text-sm text-gray-600 mb-2">
+              {isListening ? "Listening... Speak your question" : "Click the microphone to start"}
+            </p>
+            
+            {transcript && (
+              <div className="bg-gray-50 p-3 rounded-lg border min-h-[60px] max-w-sm">
+                <p className="text-sm text-gray-800">
+                  {transcript || "Your voice input will appear here..."}
+                </p>
+              </div>
+            )}
+          </div>
           
-          <p className="text-gray-400 mb-6">
-            {isListening ? "Speak your question clearly" : "Click the microphone to start"}
-          </p>
-          
-          {/* Voice Visualization */}
-          {isListening && (
-            <div className="flex items-center justify-center space-x-1 mb-6">
-              {[...Array(7)].map((_, i) => (
-                <div
-                  key={i}
-                  className="w-1 bg-neon-cyan rounded-full animate-pulse"
-                  style={{
-                    height: `${20 + Math.random() * 20}px`,
-                    animationDelay: `${i * 100}ms`
-                  }}
-                />
-              ))}
-            </div>
-          )}
-          
-          {transcript && (
-            <div className="mb-6 p-3 glass-morphism rounded-lg border border-neon-cyan/30">
-              <p className="text-sm text-gray-300">"{transcript}"</p>
-            </div>
-          )}
-          
-          <div className="flex space-x-4">
-            <Button
-              variant="ghost"
-              onClick={handleClose}
-              className="flex-1 glass-morphism hover:border-red-500 hover:text-red-500 transition-all duration-300"
-            >
-              <X className="mr-2 h-4 w-4" />
+          <div className="flex gap-2 w-full">
+            <Button variant="outline" onClick={handleClose} className="flex-1">
               Cancel
             </Button>
-            
-            {isListening ? (
-              <Button
-                onClick={stopListening}
-                className="flex-1 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700"
-              >
-                <MicOff className="mr-2 h-4 w-4" />
-                Stop
-              </Button>
-            ) : transcript ? (
-              <Button
-                onClick={handleDone}
-                className="flex-1 bg-gradient-to-r from-neon-cyan to-neon-purple hover:shadow-neon-lg transition-all duration-300"
-              >
-                <Check className="mr-2 h-4 w-4" />
-                Search
-              </Button>
-            ) : (
-              <Button
-                onClick={startListening}
-                className="flex-1 bg-gradient-to-r from-neon-cyan to-neon-purple hover:shadow-neon-lg transition-all duration-300"
-              >
-                <Mic className="mr-2 h-4 w-4" />
-                Start
-              </Button>
-            )}
+            <Button 
+              onClick={handleSubmit} 
+              disabled={!transcript.trim()}
+              className="flex-1"
+            >
+              Search
+            </Button>
           </div>
         </div>
       </DialogContent>
     </Dialog>
   );
+}
+
+// Extend Window interface for TypeScript
+declare global {
+  interface Window {
+    SpeechRecognition: any;
+    webkitSpeechRecognition: any;
+  }
 }
