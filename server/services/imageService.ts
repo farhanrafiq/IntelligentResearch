@@ -52,7 +52,13 @@ export class ImageService {
     return await this.generateImage(timelinePrompt, "timeline");
   }
 
-  async analyzeImage(imageBase64: string): Promise<{ description: string; insights: string[]; tags: string[] }> {
+  async generateThumbnail(imagePath: string): Promise<string> {
+    // Mock implementation - in production, use sharp or similar
+    console.log(`Generating thumbnail for: ${imagePath}`);
+    return imagePath.replace('.', '_thumb.');
+  }
+
+  async analyzeImage(imagePath: string): Promise<{ description: string; insights: string[]; tags: string[] }> {
     try {
       const response = await openai.chat.completions.create({
         model: "gpt-4o",

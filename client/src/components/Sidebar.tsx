@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { Search, Bookmark, Trash2, Clock, X } from "lucide-react";
+import { Search, Bookmark, Trash2, Clock, X, Image, Video, Upload } from "lucide-react";
+import { Link, useLocation } from "wouter";
 import type { SearchQuery } from "@shared/schema";
 
 interface SidebarProps {
@@ -23,6 +24,7 @@ export default function Sidebar({
   aiModel, 
   setAiModel 
 }: SidebarProps) {
+  const [location] = useLocation();
   const { data: history = [] } = useQuery<SearchQuery[]>({
     queryKey: ['/api/history'],
   });
@@ -67,6 +69,30 @@ export default function Sidebar({
             >
               <X className="h-4 w-4" />
             </Button>
+          </div>
+
+          {/* Navigation */}
+          <div className="space-y-2">
+            <Link href="/">
+              <Button 
+                variant={location === "/" ? "default" : "ghost"} 
+                className="w-full justify-start"
+                onClick={onClose}
+              >
+                <Search className="h-4 w-4 mr-2" />
+                Research Assistant
+              </Button>
+            </Link>
+            <Link href="/media">
+              <Button 
+                variant={location === "/media" ? "default" : "ghost"} 
+                className="w-full justify-start"
+                onClick={onClose}
+              >
+                <Upload className="h-4 w-4 mr-2" />
+                Media Center
+              </Button>
+            </Link>
           </div>
 
           {/* Search History Header */}

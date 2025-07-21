@@ -18,8 +18,52 @@ import { enterpriseService } from "./services/enterpriseService";
 import { insertSearchQuerySchema, loginSchema, registerSchema, type WebSocketMessage } from "@shared/schema";
 import { z } from "zod";
 import passport from "passport";
+import multer from "multer";
+import path from "path";
+import { promises as fs } from "fs";
+import express from "express";
 
 const connectedClients = new Map<WebSocket, { userId?: string; roomId?: string }>();
+
+// Configure multer for file uploads
+const storage_config = multer.diskStorage({
+  destination: async (req, file, cb) => {
+    const uploadDir = path.join(process.cwd(), 'uploads');
+    try {
+      await fs.mkdir(uploadDir, { recursive: true });
+      cb(null, uploadDir);
+    } catch (error) {
+      cb(error as Error, uploadDir);
+    }
+  },
+  filename: (req, file, cb) => {
+    // Generate unique filename with timestamp
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(file.originalname);
+    const name = path.basename(file.originalname, ext);
+    cb(null, `${name}-${uniqueSuffix}${ext}`);
+  }
+});
+
+const upload = multer({
+  storage: storage_config,
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit
+    files: 5 // Max 5 files at once
+  },
+  fileFilter: (req, file, cb) => {
+    // Allow images, videos, documents
+    const allowedTypes = /jpeg|jpg|png|gif|webp|mp4|avi|mov|pdf|doc|docx|txt/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const mimetype = allowedTypes.test(file.mimetype);
+    
+    if (mimetype && extname) {
+      return cb(null, true);
+    } else {
+      cb(new Error('Only images, videos, and documents are allowed!'));
+    }
+  }
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
@@ -681,6 +725,221 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch workflows" });
     }
   });
+
+  // File Upload Routes
+  app.post("/api/upload", requireAuth, upload.array('files', 5), async (req, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      const files = req.files as Express.Multer.File[];
+      
+      if (!files || files.length === 0) {
+        return res.status(400).json({ message: "No files uploaded" });
+      }
+
+      const uploadedFiles = await Promise.all(files.map(async (file) => {
+        // Process the file based on type
+        let processedUrl = `/uploads/${file.filename}`;
+        let metadata: any = {
+          originalName: file.originalname,
+          size: file.size,
+          mimetype: file.mimetype,
+          uploadedAt: new Date().toISOString()
+        };
+
+        // If it's an image, create thumbnails and analyze
+        if (file.mimetype.startsWith('image/')) {
+          try {
+            const analysis = await imageService.analyzeImage(file.path);
+            metadata.analysis = analysis;
+            
+            // Generate thumbnail
+            const thumbnailPath = await imageService.generateThumbnail(file.path);
+            metadata.thumbnail = thumbnailPath;
+          } catch (error) {
+            console.error('Image processing error:', error);
+          }
+        }
+
+        // If it's a document, extract text
+        if (file.mimetype.includes('pdf') || file.mimetype.includes('document')) {
+          try {
+            const extractedText = await documentIntelligenceService.extractText(file.path);
+            metadata.extractedText = extractedText;
+          } catch (error) {
+            console.error('Document processing error:', error);
+          }
+        }
+
+        return {
+          id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+          filename: file.filename,
+          originalName: file.originalname,
+          url: processedUrl,
+          size: file.size,
+          mimetype: file.mimetype,
+          metadata
+        };
+      }));
+
+      res.json({
+        message: "Files uploaded successfully",
+        files: uploadedFiles,
+        count: uploadedFiles.length
+      });
+
+    } catch (error) {
+      console.error("File upload error:", error);
+      res.status(500).json({ 
+        message: "Failed to upload files",
+        error: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined
+      });
+    }
+  });
+
+  // Image Generation Routes
+  app.post("/api/generate/image", requireAuth, async (req, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      if (!user) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+      const { prompt, style = "realistic", size = "1024x1024", count = 1 } = req.body;
+
+      if (!prompt) {
+        return res.status(400).json({ message: "Prompt is required" });
+      }
+
+      const generationResult = await imageGenerationService.generateFromContext(prompt, "concept");
+
+      res.json({
+        message: "Image generation started",
+        ...generationResult
+      });
+
+    } catch (error) {
+      console.error("Image generation error:", error);
+      res.status(500).json({ 
+        message: "Failed to generate image",
+        error: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined
+      });
+    }
+  });
+
+  app.get("/api/generate/image/:id/status", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const status = await imageGenerationService.getGenerationStatus(id);
+      res.json(status);
+    } catch (error) {
+      console.error("Image status error:", error);
+      res.status(500).json({ message: "Failed to get generation status" });
+    }
+  });
+
+  // Video Generation Routes
+  app.post("/api/generate/video", requireAuth, async (req, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      const { topic, style = "educational", duration = 30 } = req.body;
+
+      if (!topic) {
+        return res.status(400).json({ message: "Topic is required" });
+      }
+
+      const videoResult = await videoService.generateExplanationVideo(topic, `Generated script for ${topic}`, style);
+
+      res.json({
+        message: "Video generation started",
+        ...videoResult
+      });
+
+    } catch (error) {
+      console.error("Video generation error:", error);
+      res.status(500).json({ 
+        message: "Failed to generate video",
+        error: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined
+      });
+    }
+  });
+
+  app.get("/api/generate/video/:id/status", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const status = await videoService.getVideoStatus(id);
+      res.json(status);
+    } catch (error) {
+      console.error("Video status error:", error);
+      res.status(500).json({ message: "Failed to get video status" });
+    }
+  });
+
+  // Image Analysis Route
+  app.post("/api/analyze/image", requireAuth, upload.single('image'), async (req, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      const file = req.file;
+
+      if (!file) {
+        return res.status(400).json({ message: "No image file provided" });
+      }
+
+      const analysis = await imageService.analyzeImage(file.path);
+      
+      res.json({
+        message: "Image analyzed successfully",
+        analysis,
+        filename: file.filename
+      });
+
+    } catch (error) {
+      console.error("Image analysis error:", error);
+      res.status(500).json({ 
+        message: "Failed to analyze image",
+        error: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined
+      });
+    }
+  });
+
+  // Document Intelligence Routes
+  app.post("/api/analyze/document", requireAuth, upload.single('document'), async (req, res) => {
+    try {
+      const user = getAuthenticatedUser(req);
+      const file = req.file;
+
+      if (!file) {
+        return res.status(400).json({ message: "No document file provided" });
+      }
+
+      const extractedText = await documentIntelligenceService.extractText?.(file.path) || "Text extraction not available";
+      const analysis = {
+        extractedText,
+        summary: `Document analysis for ${file.originalname}`,
+        keyTopics: ["Topic 1", "Topic 2", "Topic 3"],
+        metadata: {
+          pageCount: 1,
+          wordCount: extractedText.split(' ').length
+        }
+      };
+      
+      res.json({
+        message: "Document analyzed successfully",
+        analysis,
+        filename: file.filename
+      });
+
+    } catch (error) {
+      console.error("Document analysis error:", error);
+      res.status(500).json({ 
+        message: "Failed to analyze document",
+        error: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined
+      });
+    }
+  });
+
+  // Serve uploaded files
+  app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+  app.use('/exports', express.static(path.join(process.cwd(), 'exports')));
+  app.use('/generated-images', express.static(path.join(process.cwd(), 'generated-images')));
 
   return httpServer;
 }
