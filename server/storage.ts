@@ -35,6 +35,8 @@ export interface IStorage {
   createSearchQuery(query: InsertSearchQuery): Promise<SearchQuery>;
   getSearchQueriesByUser(userId: string): Promise<SearchQuery[]>;
   getRecentSearchQueries(limit?: number): Promise<SearchQuery[]>;
+  getSearchHistory(userId: string, limit?: number): Promise<SearchQuery[]>;
+  getSearchQuery(id: number): Promise<SearchQuery | undefined>;
   updateSearchResponse(id: number, response: string, reasoning?: string[], searchTime?: number, totalSources?: number): Promise<void>;
 
   // AI Training operations
@@ -51,6 +53,7 @@ export interface IStorage {
   createCollaborationRoom(room: InsertCollaborationRoom): Promise<CollaborationRoom>;
   getCollaborationRoom(id: number): Promise<CollaborationRoom | undefined>;
   getActiveCollaborationRooms(): Promise<CollaborationRoom[]>;
+  getUserCollaborationRooms(userId: number): Promise<CollaborationRoom[]>;
   updateCollaborationRoomParticipants(id: number, participants: string[]): Promise<void>;
 }
 
@@ -142,6 +145,23 @@ export class DatabaseStorage implements IStorage {
       .from(searchQueries)
       .orderBy(desc(searchQueries.timestamp))
       .limit(limit);
+  }
+
+  async getSearchHistory(userId: string, limit = 50): Promise<SearchQuery[]> {
+    return await db
+      .select()
+      .from(searchQueries)
+      .where(eq(searchQueries.userId, userId))
+      .orderBy(desc(searchQueries.timestamp))
+      .limit(limit);
+  }
+
+  async getSearchQuery(id: number): Promise<SearchQuery | undefined> {
+    const [query] = await db
+      .select()
+      .from(searchQueries)
+      .where(eq(searchQueries.id, id));
+    return query || undefined;
   }
 
   async updateSearchResponse(id: number, response: string, reasoning?: string[], searchTime?: number, totalSources?: number): Promise<void> {
@@ -236,6 +256,13 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(collaborationRooms)
       .where(eq(collaborationRooms.isActive, true));
+  }
+
+  async getUserCollaborationRooms(userId: number): Promise<CollaborationRoom[]> {
+    return await db
+      .select()
+      .from(collaborationRooms)
+      .where(eq(collaborationRooms.createdBy, userId.toString()));
   }
 
   async updateCollaborationRoomParticipants(id: number, participants: string[]): Promise<void> {

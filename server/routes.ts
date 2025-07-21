@@ -10,6 +10,11 @@ import { roleBasedAgentSystem } from "./services/role-based-agents";
 import { documentIntelligenceService } from "./services/document-intelligence";
 import { imageGenerationService } from "./services/image-generation";
 import { exportService } from "./services/export-service";
+import { intentService } from "./services/intentService";
+import { arVrService } from "./services/arVrService";
+import { imageService } from "./services/imageService";
+import { videoService } from "./services/videoService";
+import { enterpriseService } from "./services/enterpriseService";
 import { insertSearchQuerySchema, loginSchema, registerSchema, type WebSocketMessage } from "@shared/schema";
 import { z } from "zod";
 import passport from "passport";
@@ -123,6 +128,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Ask endpoint - revolutionary search with thinking capability
   app.post("/api/ask", requireAuth, async (req, res) => {
+    let sessionId: string | undefined;
     try {
       const user = getAuthenticatedUser(req);
       if (!user) {
@@ -133,10 +139,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         query, 
         mode = "research", 
         aiModel = "gpt-4o", 
-        sessionId,
+        sessionId: requestSessionId,
         thinkingEnabled = true,
         searchSources = 10
       } = req.body;
+      
+      sessionId = requestSessionId;
       
       if (!query || typeof query !== "string") {
         return res.status(400).json({ message: "Query is required" });
@@ -399,7 +407,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...result,
         timestamp: new Date().toISOString()
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Agent endpoint error:", error);
       res.status(500).json({ message: error.message || "Internal server error" });
     }
@@ -433,7 +441,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         : await imageGenerationService.generateImage({ prompt });
 
       res.json(result);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Image generation endpoint error:", error);
       res.status(500).json({ message: error.message || "Internal server error" });
     }
@@ -457,7 +465,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       res.json(result);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Export endpoint error:", error);
       res.status(500).json({ message: error.message || "Internal server error" });
     }
@@ -470,7 +478,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userIdNum = userId ? parseInt(userId as string) : undefined;
       const limitNum = limit ? parseInt(limit as string) : 50;
 
-      const history = await storage.getSearchHistory(userIdNum, limitNum);
+      if (!userIdNum) {
+        return res.status(400).json({ message: "User ID is required" });
+      }
+      const history = await storage.getSearchHistory(userIdNum.toString(), limitNum);
       res.json(history);
     } catch (error) {
       console.error("History endpoint error:", error);
