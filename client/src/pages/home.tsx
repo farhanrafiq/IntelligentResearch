@@ -8,6 +8,7 @@ interface SearchOptions {
   aiModel: string;
   thinkingEnabled: boolean;
   searchSources: number;
+  agentRole: string;
 }
 
 export default function Home() {
@@ -17,7 +18,8 @@ export default function Home() {
     mode: "research",
     aiModel: "gpt-4o",
     thinkingEnabled: true,
-    searchSources: 10
+    searchSources: 10,
+    agentRole: "researcher"
   });
   const [showResults, setShowResults] = useState(false);
 

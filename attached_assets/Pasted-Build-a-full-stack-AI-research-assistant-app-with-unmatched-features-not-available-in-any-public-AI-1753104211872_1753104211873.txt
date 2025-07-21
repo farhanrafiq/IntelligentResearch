@@ -1,0 +1,62 @@
+Build a full-stack AI research assistant app with unmatched features, not available in any public AI tool.
+
+**Core Features**:
+
+1. **Multi-LLM Orchestration Engine**:
+   - Integrate GPT-4o (OpenAI), Claude (Anthropic), Gemini (Google), DeepSeek, and Mistral.
+   - User can select which model to use or let the app auto-decide based on task type (e.g., Claude for reasoning, DeepSeek for code, GPT for writing).
+   - Load balance token usage intelligently to minimize cost.
+
+2. **Framework-to-Output Transform AI**:
+   - Allow users to paste any code framework (HTML/CSS/React/Flask/etc.)
+   - AI must analyze and:
+     - Generate working code enhancements
+     - Suggest component improvements
+     - **Auto-generate a UI image or wireframe** (via Stable Diffusion or DALL·E) representing the layout visually
+
+3. **Deep Document Intelligence**:
+   - Users can upload PDF, DOCX, CSV, JSON, or even `.zip` files
+   - AI must:
+     - Extract structured data
+     - Summarize
+     - Offer suggestions
+     - Transform document into alternate formats (e.g., research paper → tweet thread, CSV → graph + analysis)
+
+4. **Role-based AI Agents**:
+   - Toggle between roles like:
+     - Researcher (deep web search + citations)
+     - Analyst (does SWOT, comparisons)
+     - Critic (evaluates, finds flaws)
+     - Designer (converts UX code into visual + feedback)
+     - Developer (refactors or writes full code)
+
+5. **Image Generation from Context**:
+   - Let users describe an idea or paste code — AI auto-generates a matching image using:
+     - DeepSeek Vision (if available)
+     - Open-source model like SDXL (via API)
+     - Gemini Vision or DALL·E (fallbacks)
+
+6. **Cite + Explain Mode**:
+   - Every answer must show source links AND explain the logic behind the final summary.
+   - Include a "Debug this Answer" button to show token flow and thought chain.
+
+7. **PDF & Markdown Output**:
+   - Every answer or summary can be downloaded as:
+     - Clean Markdown
+     - Print-ready PDF
+     - Blog post template
+     - Instagram carousel slides (JSON for Canva export)
+
+**Tech Stack**:
+
+- **Backend**: Python + FastAPI
+- **Frontend**: React + Tailwind + shadcn/ui
+- **AI Layer**: LLM APIs via Langchain or custom orchestrator
+- **File Processing**: PyMuPDF, Pandas, Unstructured.io
+- **Image AI**: DALL·E API, Replicate API (for SDXL), or DeepSeek’s visual output
+- **Storage**: Supabase (free-tier), local JSON store fallback
+- **Authentication**: Optional, add user profiles later
+
+The app must be fully responsive, mobile-first, and deployable on Replit with all API keys as .env configs.
+
+Name the app: **OmniMind OS**

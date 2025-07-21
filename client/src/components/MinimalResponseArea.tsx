@@ -8,6 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import ThinkingDisplay from "./ThinkingDisplay";
 import AIModelSelector from "./AIModelSelector";
+import ExportOptions from "./ExportOptions";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import logoUrl from "@assets/logo qf_1753103354193.png";
 
@@ -149,8 +150,8 @@ export default function MinimalResponseArea({
                 <ArrowLeft className="h-4 w-4" />
               </Button>
               <div className="flex items-center gap-2">
-                <img src={logoUrl} alt="QuantaFONS AI" className="h-8 w-8" />
-                <h1 className="text-xl font-light text-gray-800">QuantaFONS AI</h1>
+                <img src={logoUrl} alt="OmniMind OS" className="h-8 w-8" />
+                <h1 className="text-xl font-light text-gray-800">OmniMind OS</h1>
               </div>
             </div>
             
@@ -224,10 +225,17 @@ export default function MinimalResponseArea({
                         <Copy className="h-3 w-3 mr-1" />
                         Copy
                       </Button>
-                      <Button variant="outline" size="sm">
-                        <Share className="h-3 w-3 mr-1" />
-                        Share
-                      </Button>
+                      <ExportOptions
+                        title={currentQuery}
+                        content={response.response.content}
+                        sources={response.response.sources}
+                        metadata={{
+                          model: aiModel,
+                          mode: searchMode,
+                          thinkingEnabled,
+                          searchTime: response.searchTime
+                        }}
+                      />
                     </div>
                   </div>
                 </CardHeader>

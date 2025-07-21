@@ -3,7 +3,11 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { webSearchService } from "./services/web-search";
-import { aiService, AVAILABLE_MODELS } from "./services/ai-models";
+import { multiLLMOrchestrator } from "./services/multi-llm-orchestrator";
+import { roleBasedAgentSystem } from "./services/role-based-agents";
+import { documentIntelligenceService } from "./services/document-intelligence";
+import { imageGenerationService } from "./services/image-generation";
+import { exportService } from "./services/export-service";
 import { insertSearchQuerySchema, type WebSocketMessage } from "@shared/schema";
 import { z } from "zod";
 
@@ -81,12 +85,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         data: { step: "analyzing", message: "AI is analyzing sources and generating comprehensive response..." }
       });
 
-      const aiResponse = await aiService.generateResponse(
+      const aiResponse = await multiLLMOrchestrator.generateResponse(
         aiModel,
-        query,
-        searchResult.sources,
-        mode,
-        thinkingEnabled
+        `${query}\n\nSearch Results:\n${searchResult.sources.map((s, i) => `${i+1}. ${s.title} (${s.domain}): ${s.description}`).join('\n')}`,
+        `You are an expert AI assistant. Based on the user's query and web search results, provide a comprehensive ${mode} response. ${thinkingEnabled ? 'Show your reasoning process in <thinking> tags.' : ''}`
       );
 
       // Update search query with results
@@ -95,12 +97,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sources: searchResult.sources,
       });
 
+      // Format response for frontend
+      const formattedResponse = {
+        content: aiResponse.content,
+        model: aiModel,
+        sources: searchResult.sources,
+        reasoning: [`Used ${aiModel} for ${mode} analysis`, `Analyzed ${searchResult.sources.length} sources`, `Generated response in ${aiResponse.tokenUsage} tokens`],
+        thinkingProcess: thinkingEnabled ? "AI thinking process would be extracted here" : undefined
+      };
+
       // Broadcast completion
       broadcastToRoom(sessionId || searchQuery.id.toString(), {
         type: "search_complete",
         data: { 
           queryId: searchQuery.id, 
-          response: aiResponse,
+          response: formattedResponse,
           searchTime: searchResult.searchTime,
           totalSources: searchResult.totalResults
         }
@@ -108,7 +119,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({
         queryId: searchQuery.id,
-        response: aiResponse,
+        response: formattedResponse,
         searchTime: searchResult.searchTime,
         totalSources: searchResult.totalResults
       });
@@ -124,24 +135,124 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get available AI models
   app.get("/api/models", (req, res) => {
     try {
-      const availableModels = aiService.getAvailableModels();
+      const availableModels = multiLLMOrchestrator.getAvailableModels();
       const modelsByProvider: Record<string, any[]> = {};
       
       availableModels.forEach(model => {
         if (!modelsByProvider[model.provider]) {
           modelsByProvider[model.provider] = [];
         }
-        modelsByProvider[model.provider].push(model);
+        modelsByProvider[model.provider].push({
+          id: model.id,
+          name: model.name,
+          provider: model.provider,
+          version: "latest",
+          capabilities: model.strengths,
+          contextWindow: model.maxTokens,
+          available: model.available
+        });
       });
 
       res.json({
-        all: availableModels,
+        all: availableModels.map(model => ({
+          id: model.id,
+          name: model.name,
+          provider: model.provider,
+          version: "latest",
+          capabilities: model.strengths,
+          contextWindow: model.maxTokens,
+          available: model.available
+        })),
         byProvider: modelsByProvider,
         total: availableModels.length
       });
     } catch (error) {
       console.error("Models endpoint error:", error);
       res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Role-based agent endpoint
+  app.post("/api/agent", async (req, res) => {
+    try {
+      const { roleId, task, context, includeWebSearch = true } = req.body;
+      
+      if (!roleId || !task) {
+        return res.status(400).json({ message: "Role ID and task are required" });
+      }
+
+      const result = await roleBasedAgentSystem.executeWithRole(
+        roleId,
+        task,
+        context,
+        includeWebSearch
+      );
+
+      res.json({
+        ...result,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Agent endpoint error:", error);
+      res.status(500).json({ message: error.message || "Internal server error" });
+    }
+  });
+
+  // Get available agent roles
+  app.get("/api/agents", (req, res) => {
+    try {
+      const roles = roleBasedAgentSystem.getAllRoles();
+      res.json({
+        roles,
+        total: roles.length
+      });
+    } catch (error) {
+      console.error("Agents endpoint error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Image generation endpoint
+  app.post("/api/generate-image", async (req, res) => {
+    try {
+      const { prompt, context, type = "concept" } = req.body;
+      
+      if (!prompt && !context) {
+        return res.status(400).json({ message: "Prompt or context is required" });
+      }
+
+      const result = context 
+        ? await imageGenerationService.generateFromContext(context, type)
+        : await imageGenerationService.generateImage({ prompt });
+
+      res.json(result);
+    } catch (error) {
+      console.error("Image generation endpoint error:", error);
+      res.status(500).json({ message: error.message || "Internal server error" });
+    }
+  });
+
+  // Export endpoint
+  app.post("/api/export", async (req, res) => {
+    try {
+      const { format, title, content, sources, metadata } = req.body;
+      
+      if (!format || !title || !content) {
+        return res.status(400).json({ message: "Format, title, and content are required" });
+      }
+
+      const result = await exportService.exportContent({
+        format,
+        title,
+        content,
+        sources,
+        metadata
+      });
+
+      res.json(result);
+    } catch (error) {
+      console.error("Export endpoint error:", error);
+      res.status(500).json({ message: error.message || "Internal server error" });
     }
   });
 

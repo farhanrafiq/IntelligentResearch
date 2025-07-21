@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import AIModelSelector from "./AIModelSelector";
+import RoleSelector from "./RoleSelector";
 import logoUrl from "@assets/logo qf_1753103354193.png";
 
 interface MinimalSearchInterfaceProps {
@@ -20,6 +21,7 @@ interface SearchOptions {
   aiModel: string;
   thinkingEnabled: boolean;
   searchSources: number;
+  agentRole: string;
 }
 
 export default function MinimalSearchInterface({
@@ -32,6 +34,7 @@ export default function MinimalSearchInterface({
   const [aiModel, setAiModel] = useState("gpt-4o");
   const [thinkingEnabled, setThinkingEnabled] = useState(true);
   const [searchSources, setSearchSources] = useState(10);
+  const [agentRole, setAgentRole] = useState("researcher");
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -41,7 +44,8 @@ export default function MinimalSearchInterface({
         mode: searchMode,
         aiModel,
         thinkingEnabled,
-        searchSources
+        searchSources,
+        agentRole
       });
     }
   };
@@ -67,15 +71,15 @@ export default function MinimalSearchInterface({
           <div className="flex items-center justify-center gap-3">
             <img 
               src={logoUrl} 
-              alt="QuantaFONS AI" 
+              alt="OmniMind OS" 
               className="h-16 w-16 object-contain"
             />
             <h1 className="text-4xl font-light text-gray-800">
-              QuantaFONS AI
+              OmniMind OS
             </h1>
           </div>
           <p className="text-lg text-gray-600">
-            Revolutionary AI-powered search with thinking capabilities
+            Revolutionary AI research assistant with unmatched capabilities
           </p>
         </div>
 
@@ -88,7 +92,7 @@ export default function MinimalSearchInterface({
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
                 <Input
                   type="text"
-                  placeholder="Ask anything... QuantaFONS AI will search, think, and provide comprehensive answers"
+                  placeholder="Ask anything... OmniMind OS will research, analyze, and provide unmatched insights"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   className="pl-10 pr-20 h-14 text-lg border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
@@ -139,13 +143,20 @@ export default function MinimalSearchInterface({
 
               {/* AI Model Selection (Compact) */}
               <div className="flex items-center justify-between">
-                <AIModelSelector
-                  selectedModel={aiModel}
-                  onModelChange={setAiModel}
-                  thinkingEnabled={thinkingEnabled}
-                  onThinkingToggle={setThinkingEnabled}
-                  compact={true}
-                />
+                <div className="flex items-center gap-3">
+                  <AIModelSelector
+                    selectedModel={aiModel}
+                    onModelChange={setAiModel}
+                    thinkingEnabled={thinkingEnabled}
+                    onThinkingToggle={setThinkingEnabled}
+                    compact={true}
+                  />
+                  <RoleSelector
+                    selectedRole={agentRole}
+                    onRoleChange={setAgentRole}
+                    compact={true}
+                  />
+                </div>
                 
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary" className="flex items-center gap-1">
@@ -169,13 +180,20 @@ export default function MinimalSearchInterface({
             {/* Advanced Options */}
             {showAdvanced && (
               <div className="pt-4 border-t space-y-4">
-                <AIModelSelector
-                  selectedModel={aiModel}
-                  onModelChange={setAiModel}
-                  thinkingEnabled={thinkingEnabled}
-                  onThinkingToggle={setThinkingEnabled}
-                  compact={false}
-                />
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <AIModelSelector
+                    selectedModel={aiModel}
+                    onModelChange={setAiModel}
+                    thinkingEnabled={thinkingEnabled}
+                    onThinkingToggle={setThinkingEnabled}
+                    compact={false}
+                  />
+                  <RoleSelector
+                    selectedRole={agentRole}
+                    onRoleChange={setAgentRole}
+                    compact={false}
+                  />
+                </div>
                 
                 <div className="flex items-center gap-4">
                   <label className="text-sm font-medium">Search Sources:</label>

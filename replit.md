@@ -1,8 +1,8 @@
-# QuantaFONS AI - Revolutionary AI-Powered Search Platform
+# OmniMind OS - Revolutionary AI Research Assistant
 
 ## Overview
 
-QuantaFONS AI is a revolutionary real-time search platform that goes far beyond traditional search engines. It features AI intent prediction, collaborative search rooms, voice search, AR/VR interface capabilities, enterprise automation, and advanced multimedia generation. The platform combines cutting-edge AI models with innovative user interfaces to create the most powerful search experience available.
+OmniMind OS is a revolutionary full-stack AI research assistant with unmatched features not available in any public AI tool. It features multi-LLM orchestration, framework-to-output transforms, deep document intelligence, role-based AI agents, contextual image generation, and comprehensive export capabilities. The platform combines cutting-edge AI models with innovative user interfaces to create the most powerful research and development experience available.
 
 ## User Preferences
 
