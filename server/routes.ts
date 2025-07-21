@@ -27,8 +27,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
   setupAuth(app);
   
-  // Start AI training background processor
-  aiTrainingService.startBackgroundProcessor();
+  // Start AI training background processor asynchronously to not block startup
+  setImmediate(() => {
+    aiTrainingService.startBackgroundProcessor();
+  });
   
   // WebSocket server for real-time collaboration
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });

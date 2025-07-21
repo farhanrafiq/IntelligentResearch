@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, getQueryFn } from "@/lib/queryClient";
 
 interface User {
   id: string;
@@ -27,12 +27,13 @@ export function useAuth() {
 
   const { data: user, isLoading, error } = useQuery({
     queryKey: ["/api/auth/user"],
-    retry: false, // Don't retry authentication requests
-    staleTime: Infinity, // Keep data fresh until explicitly invalidated
-    gcTime: Infinity, // Don't garbage collect
+    queryFn: getQueryFn({ on401: "returnNull" }),
+    retry: false,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    gcTime: 1000 * 60 * 10, // 10 minutes
     refetchInterval: false,
     refetchOnWindowFocus: false,
-    refetchOnMount: false, // Don't auto-fetch, wait for manual trigger
+    refetchOnMount: "always", // Fetch on mount for auth check
     refetchOnReconnect: false,
   });
 
