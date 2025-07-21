@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import AIModelSelector from "./AIModelSelector";
 import RoleSelector from "./RoleSelector";
 import UserProfile from "./UserProfile";
-import logoUrl from "@assets/logo qf_1753103354193.png";
+
 
 interface MinimalSearchInterfaceProps {
   onSearch: (query: string, options: SearchOptions) => void;
@@ -68,14 +68,7 @@ export default function MinimalSearchInterface({
     <div className="min-h-screen bg-white flex flex-col">
       {/* Header with User Profile */}
       <div className="w-full border-b border-gray-100 bg-white">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img src={logoUrl} alt="QuantaFONS AI" className="h-8 w-8 object-contain" />
-            <div>
-              <h1 className="text-xl font-semibold text-gray-900">QuantaFONS AI</h1>
-              <p className="text-sm text-gray-600">Revolutionary AI Research Assistant</p>
-            </div>
-          </div>
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-end">
           <UserProfile />
         </div>
       </div>
@@ -83,22 +76,7 @@ export default function MinimalSearchInterface({
       {/* Main Content */}
       <div className="flex-1 flex flex-col items-center justify-center p-6">
         <div className="w-full max-w-4xl space-y-8">
-          {/* Logo and Title */}
-          <div className="text-center space-y-4">
-            <div className="flex items-center justify-center gap-3">
-              <img 
-                src={logoUrl} 
-                alt="QuantaFONS AI" 
-                className="h-16 w-16 object-contain"
-              />
-              <h1 className="text-4xl font-light text-gray-800">
-                QuantaFONS AI
-              </h1>
-            </div>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Revolutionary AI Research Assistant with unmatched capabilities
-            </p>
-          </div>
+
 
           {/* Search Card */}
           <Card className="w-full shadow-sm border border-gray-100">

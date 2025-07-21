@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Eye, EyeOff } from "lucide-react";
-import logoUrl from "@assets/logo qf_1753103354193.png";
+
 
 export default function AuthForm() {
   const [showPassword, setShowPassword] = useState(false);
@@ -74,12 +74,9 @@ export default function AuthForm() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-4">
-          <div className="flex items-center justify-center gap-3">
-            <img src={logoUrl} alt="QuantaFONS AI" className="h-10 w-10" />
-            <div>
-              <CardTitle className="text-2xl text-center">QuantaFONS AI</CardTitle>
-              <CardDescription className="text-center">Revolutionary AI Research Assistant</CardDescription>
-            </div>
+          <div className="text-center">
+            <CardTitle className="text-2xl">Welcome</CardTitle>
+            <CardDescription>Sign in to your account</CardDescription>
           </div>
         </CardHeader>
         

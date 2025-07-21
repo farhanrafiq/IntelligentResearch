@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AuthForm from "@/components/AuthForm";
-import logoUrl from "@assets/logo qf_1753103354193.png";
+
 
 export default function Landing() {
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
@@ -10,22 +10,7 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-md space-y-8">
-        {/* Logo and Title */}
-        <div className="text-center space-y-4">
-          <div className="flex items-center justify-center gap-3">
-            <img 
-              src={logoUrl} 
-              alt="QuantaFONS AI" 
-              className="h-16 w-16 object-contain"
-            />
-            <h1 className="text-3xl font-light text-gray-800">
-              QuantaFONS AI
-            </h1>
-          </div>
-          <p className="text-lg text-gray-600 max-w-md mx-auto">
-            Revolutionary AI Research Assistant with unmatched capabilities
-          </p>
-        </div>
+
 
         {/* Authentication Card */}
         <Card className="w-full">
