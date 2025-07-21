@@ -146,12 +146,15 @@ export default function MinimalResponseArea({
         <div className="max-w-6xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <Button variant="ghost" onClick={onBack} className="p-2">
+              <button 
+                onClick={onBack} 
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              >
                 <ArrowLeft className="h-4 w-4" />
-              </Button>
+              </button>
               <div className="flex items-center gap-2">
-                <img src={logoUrl} alt="OmniMind OS" className="h-8 w-8" />
-                <h1 className="text-xl font-light text-gray-800">OmniMind OS</h1>
+                <img src={logoUrl} alt="QuantaFONS AI" className="h-8 w-8" />
+                <h1 className="text-xl font-light text-gray-800">QuantaFONS AI</h1>
               </div>
             </div>
             
@@ -164,9 +167,13 @@ export default function MinimalResponseArea({
                 onChange={(e) => setNewQuery(e.target.value)}
                 className="h-10"
               />
-              <Button type="submit" disabled={!newQuery.trim()} size="sm">
+              <button 
+                type="submit" 
+                disabled={!newQuery.trim()} 
+                className="px-3 py-2 bg-gray-900 text-white hover:bg-gray-800 disabled:opacity-50 rounded-lg transition-colors font-medium text-sm"
+              >
                 Search
-              </Button>
+              </button>
             </form>
 
             <div className="flex items-center gap-2">
@@ -217,14 +224,13 @@ export default function MinimalResponseArea({
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-lg">AI Response</CardTitle>
                     <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
+                      <button
                         onClick={() => copyToClipboard(response.response.content)}
+                        className="px-3 py-2 bg-gray-50 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
                       >
-                        <Copy className="h-3 w-3 mr-1" />
+                        <Copy className="h-3 w-3" />
                         Copy
-                      </Button>
+                      </button>
                       <ExportOptions
                         title={currentQuery}
                         content={response.response.content}
@@ -281,15 +287,17 @@ export default function MinimalResponseArea({
               </CardHeader>
               <CardContent className="space-y-2">
                 {["research", "summary", "eli5"].map((mode) => (
-                  <Button
+                  <button
                     key={mode}
-                    variant={searchMode === mode ? "default" : "outline"}
                     onClick={() => setSearchMode(mode as any)}
-                    className="w-full justify-start"
-                    size="sm"
+                    className={`w-full py-2 px-3 text-sm font-medium capitalize rounded-lg transition-colors text-left ${
+                      searchMode === mode
+                        ? "bg-gray-900 text-white"
+                        : "bg-gray-50 text-gray-700 hover:bg-gray-100"
+                    }`}
                   >
-                    <span className="capitalize">{mode}</span>
-                  </Button>
+                    {mode}
+                  </button>
                 ))}
               </CardContent>
             </Card>

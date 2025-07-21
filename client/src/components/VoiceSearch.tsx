@@ -105,9 +105,12 @@ export default function VoiceSearch({ isOpen, onClose, onResult }: VoiceSearchPr
             <p className="text-gray-600">
               Voice search is not supported in your browser. Please try using Chrome, Safari, or Edge.
             </p>
-            <Button onClick={handleClose} className="mt-4">
+            <button 
+              onClick={handleClose} 
+              className="mt-4 px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+            >
               Close
-            </Button>
+            </button>
           </div>
         </DialogContent>
       </Dialog>
@@ -162,16 +165,19 @@ export default function VoiceSearch({ isOpen, onClose, onResult }: VoiceSearchPr
           </div>
           
           <div className="flex gap-2 w-full">
-            <Button variant="outline" onClick={handleClose} className="flex-1">
+            <button 
+              onClick={handleClose} 
+              className="flex-1 py-2 px-4 bg-gray-50 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors font-medium"
+            >
               Cancel
-            </Button>
-            <Button 
+            </button>
+            <button 
               onClick={handleSubmit} 
               disabled={!transcript.trim()}
-              className="flex-1"
+              className="flex-1 py-2 px-4 bg-gray-900 text-white hover:bg-gray-800 disabled:opacity-50 rounded-lg transition-colors font-medium"
             >
               Search
-            </Button>
+            </button>
           </div>
         </div>
       </DialogContent>

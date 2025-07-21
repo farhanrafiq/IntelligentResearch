@@ -98,14 +98,17 @@ export default function AIModelSelector({
           </SelectContent>
         </Select>
         
-        <Button
-          variant={thinkingEnabled ? "default" : "outline"}
-          size="sm"
+        <button
           onClick={() => onThinkingToggle(!thinkingEnabled)}
+          className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 ${
+            thinkingEnabled
+              ? "bg-gray-900 text-white"
+              : "bg-gray-50 text-gray-700 hover:bg-gray-100"
+          }`}
         >
-          <Brain className="h-4 w-4 mr-1" />
+          <Brain className="h-4 w-4" />
           Thinking
-        </Button>
+        </button>
       </div>
     );
   }
@@ -181,13 +184,17 @@ export default function AIModelSelector({
                 Enable AI to show its reasoning process step-by-step
               </p>
             </div>
-            <Button
-              variant={thinkingEnabled ? "default" : "outline"}
+            <button
               onClick={() => onThinkingToggle(!thinkingEnabled)}
+              className={`px-4 py-2 font-medium rounded-lg transition-colors flex items-center gap-2 ${
+                thinkingEnabled
+                  ? "bg-gray-900 text-white"
+                  : "bg-gray-50 text-gray-700 hover:bg-gray-100"
+              }`}
             >
-              <Brain className="h-4 w-4 mr-2" />
+              <Brain className="h-4 w-4" />
               {thinkingEnabled ? "Enabled" : "Disabled"}
-            </Button>
+            </button>
           </div>
         </div>
       </CardContent>

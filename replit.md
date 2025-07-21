@@ -1,8 +1,8 @@
-# OmniMind OS - Revolutionary AI Research Assistant
+# QuantaFONS AI - Revolutionary AI Research Assistant
 
 ## Overview
 
-OmniMind OS is a revolutionary full-stack AI research assistant with unmatched features not available in any public AI tool. It features multi-LLM orchestration, framework-to-output transforms, deep document intelligence, role-based AI agents, contextual image generation, and comprehensive export capabilities. The platform combines cutting-edge AI models with innovative user interfaces to create the most powerful research and development experience available.
+QuantaFONS AI is a revolutionary full-stack AI research assistant with unmatched features not available in any public AI tool. It features multi-LLM orchestration, framework-to-output transforms, deep document intelligence, role-based AI agents, contextual image generation, and comprehensive export capabilities. The platform combines cutting-edge AI models with innovative user interfaces to create the most powerful research and development experience available.
 
 ## User Preferences
 

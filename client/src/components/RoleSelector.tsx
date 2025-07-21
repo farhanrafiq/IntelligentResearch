@@ -64,7 +64,7 @@ export default function RoleSelector({
     return (
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
-          <Button variant="outline" className="flex items-center gap-2">
+          <button className="px-3 py-2 bg-gray-50 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors flex items-center gap-2 text-sm font-medium">
             {selectedRoleData ? (
               <>
                 {ROLE_ICONS[selectedRole as keyof typeof ROLE_ICONS] || <User className="h-4 w-4" />}
@@ -76,7 +76,7 @@ export default function RoleSelector({
                 <span className="hidden sm:inline">Select Role</span>
               </>
             )}
-          </Button>
+          </button>
         </DialogTrigger>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>

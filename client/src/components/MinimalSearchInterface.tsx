@@ -71,11 +71,11 @@ export default function MinimalSearchInterface({
           <div className="flex items-center justify-center gap-3">
             <img 
               src={logoUrl} 
-              alt="OmniMind OS" 
+              alt="QuantaFONS AI" 
               className="h-16 w-16 object-contain"
             />
             <h1 className="text-4xl font-light text-gray-800">
-              OmniMind OS
+              QuantaFONS AI
             </h1>
           </div>
           <p className="text-lg text-gray-600">
@@ -92,7 +92,7 @@ export default function MinimalSearchInterface({
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
                 <Input
                   type="text"
-                  placeholder="Ask anything... OmniMind OS will research, analyze, and provide unmatched insights"
+                  placeholder="Ask anything... QuantaFONS AI will research, analyze, and provide unmatched insights"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   className="pl-10 pr-20 h-14 text-lg border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
@@ -120,24 +120,20 @@ export default function MinimalSearchInterface({
               </div>
 
               {/* Search Mode Selection */}
-              <div className="flex gap-3">
+              <div className="flex gap-2">
                 {["research", "summary", "eli5"].map((mode) => (
-                  <Button
+                  <button
                     key={mode}
                     type="button"
-                    variant={searchMode === mode ? "default" : "outline"}
                     onClick={() => setSearchMode(mode as any)}
-                    className="flex-1 h-12 relative"
+                    className={`flex-1 py-3 px-4 text-sm font-medium capitalize rounded-lg transition-colors ${
+                      searchMode === mode
+                        ? "bg-gray-900 text-white"
+                        : "bg-gray-50 text-gray-700 hover:bg-gray-100"
+                    }`}
                   >
-                    <div className="text-center">
-                      <div className="font-medium capitalize">{mode}</div>
-                      {searchMode === mode && (
-                        <div className="text-xs mt-1 opacity-80">
-                          {getModeDescription(mode).slice(0, 50)}...
-                        </div>
-                      )}
-                    </div>
-                  </Button>
+                    {mode}
+                  </button>
                 ))}
               </div>
 
@@ -167,14 +163,14 @@ export default function MinimalSearchInterface({
               </div>
 
               {/* Submit Button */}
-              <Button
+              <button
                 type="submit"
                 disabled={!query.trim()}
-                className="w-full h-12 text-lg"
+                className="w-full h-12 bg-gray-900 text-white font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
               >
-                <Search className="h-5 w-5 mr-2" />
+                <Search className="h-5 w-5" />
                 Search with AI
-              </Button>
+              </button>
             </form>
 
             {/* Advanced Options */}

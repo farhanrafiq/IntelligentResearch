@@ -137,10 +137,10 @@ export default function ExportOptions({
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="flex items-center gap-2">
+        <button className="px-3 py-2 bg-gray-50 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors flex items-center gap-2 text-sm font-medium">
           <Download className="h-4 w-4" />
           Export
-        </Button>
+        </button>
       </DialogTrigger>
       
       <DialogContent className="sm:max-w-2xl">
@@ -207,13 +207,16 @@ export default function ExportOptions({
           
           {/* Export Button */}
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setIsOpen(false)}>
+            <button 
+              onClick={() => setIsOpen(false)}
+              className="px-4 py-2 bg-gray-50 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors font-medium"
+            >
               Cancel
-            </Button>
-            <Button 
+            </button>
+            <button 
               onClick={handleExport} 
               disabled={exportMutation.isPending}
-              className="flex items-center gap-2"
+              className="px-4 py-2 bg-gray-900 text-white hover:bg-gray-800 disabled:opacity-50 rounded-lg transition-colors font-medium flex items-center gap-2"
             >
               {exportMutation.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -221,7 +224,7 @@ export default function ExportOptions({
                 <Download className="h-4 w-4" />
               )}
               {exportMutation.isPending ? "Exporting..." : "Export"}
-            </Button>
+            </button>
           </div>
         </div>
       </DialogContent>
