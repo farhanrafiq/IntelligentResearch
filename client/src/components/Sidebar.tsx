@@ -71,29 +71,7 @@ export default function Sidebar({
             </Button>
           </div>
 
-          {/* Navigation */}
-          <div className="space-y-2">
-            <Link href="/">
-              <Button 
-                variant={location === "/" ? "default" : "ghost"} 
-                className="w-full justify-start"
-                onClick={onClose}
-              >
-                <Search className="h-4 w-4 mr-2" />
-                Research Assistant
-              </Button>
-            </Link>
-            <Link href="/media">
-              <Button 
-                variant={location === "/media" ? "default" : "ghost"} 
-                className="w-full justify-start"
-                onClick={onClose}
-              >
-                <Upload className="h-4 w-4 mr-2" />
-                Media Center
-              </Button>
-            </Link>
-          </div>
+
 
           {/* Search History Header */}
           <div className="flex items-center justify-between">
