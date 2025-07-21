@@ -56,7 +56,7 @@ export default function AuthForm() {
     register(registerForm, {
       onSuccess: () => {
         toast({
-          title: "Welcome to QuantaFONS AI!",
+          title: "Welcome!",
           description: "Your account has been created successfully.",
         });
       },

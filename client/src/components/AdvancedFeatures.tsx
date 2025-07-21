@@ -109,7 +109,7 @@ export default function AdvancedFeatures({ onFeatureSelect }: AdvancedFeaturesPr
     <div className="space-y-6">
       <div className="text-center mb-8">
         <h2 className="text-2xl font-bold mb-2 neon-text">Advanced Features</h2>
-        <p className="text-gray-400">Revolutionary capabilities that make QuantaFONS AI unique</p>
+        <p className="text-gray-400">Advanced AI capabilities and features</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

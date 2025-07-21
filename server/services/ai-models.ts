@@ -267,7 +267,7 @@ export class AIService {
       eli5: "Explain in simple terms that anyone can understand, using analogies and clear examples."
     };
 
-    return `You are QuantaFONS AI, a revolutionary search and analysis system. ${thinkingInstructions}
+    return `You are an AI research assistant and analysis system. ${thinkingInstructions}
 
 ${modeInstructions[mode as keyof typeof modeInstructions]}
 

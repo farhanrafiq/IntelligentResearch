@@ -87,7 +87,7 @@ export default function MinimalSearchInterface({
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
                   <Input
                     type="text"
-                    placeholder="Ask anything... QuantaFONS AI will research, analyze, and provide unmatched insights"
+                    placeholder="Ask anything... AI will research, analyze, and provide insights"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     className="pl-10 pr-20 h-14 text-lg border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
@@ -164,7 +164,7 @@ export default function MinimalSearchInterface({
                   className="w-full h-12 bg-gray-900 text-white rounded-lg font-medium hover:bg-gray-800 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
                 >
                   <Search className="h-5 w-5" />
-                  Search with QuantaFONS AI
+                  Search with AI
                 </button>
               </form>
 

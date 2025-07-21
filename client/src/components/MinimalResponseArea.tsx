@@ -10,7 +10,7 @@ import ThinkingDisplay from "./ThinkingDisplay";
 import AIModelSelector from "./AIModelSelector";
 import ExportOptions from "./ExportOptions";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import logoUrl from "@assets/logo qf_1753103354193.png";
+
 
 interface Source {
   title: string;
@@ -151,8 +151,7 @@ export default function MinimalResponseArea({
                 <ArrowLeft className="h-4 w-4" />
               </button>
               <div className="flex items-center gap-2">
-                <img src={logoUrl} alt="QuantaFONS AI" className="h-8 w-8" />
-                <h1 className="text-xl font-light text-gray-800">QuantaFONS AI</h1>
+                <h1 className="text-xl font-light text-gray-800">AI Assistant</h1>
               </div>
             </div>
             
