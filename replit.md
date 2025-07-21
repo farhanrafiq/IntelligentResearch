@@ -8,7 +8,7 @@ QuantaFONS AI is a revolutionary full-stack AI research assistant with unmatched
 
 Preferred communication style: Simple, everyday language.
 UI Design Preference: Minimalist white theme with clean, simple design.
-Logo: Custom purple/blue "Q" logo integrated into the interface.
+Logo: QuantaFONS circular logo with purple/blue gradient - integrated throughout the interface on landing page, main search interface, and all user-facing components.
 
 ## System Architecture
 

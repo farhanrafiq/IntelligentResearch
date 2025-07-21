@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Search, Mic, Settings, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import quantaFonsLogo from "@assets/logo qf_1753121791973.png";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -77,6 +78,16 @@ export default function MinimalSearchInterface({
       <div className="flex-1 flex flex-col items-center justify-center p-6">
         <div className="w-full max-w-4xl space-y-8">
 
+          {/* QuantaFONS Logo and Branding */}
+          <div className="text-center">
+            <img 
+              src={quantaFonsLogo} 
+              alt="QuantaFONS AI Logo" 
+              className="w-16 h-16 mx-auto mb-4"
+            />
+            <h1 className="text-3xl font-bold text-gray-800 mb-2">QuantaFONS AI</h1>
+            <p className="text-gray-600">Revolutionary AI Research Assistant</p>
+          </div>
 
           {/* Search Card */}
           <Card className="w-full shadow-sm border border-gray-100">
