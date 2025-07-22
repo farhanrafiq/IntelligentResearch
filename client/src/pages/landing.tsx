@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AuthForm from "@/components/AuthForm";
-import quantaFonsLogo from "@assets/logo qf_1753121791973.png";
+import quantaFonsLogo from "@assets/logo qf_1753142366223.png";
 
 
 export default function Landing() {
