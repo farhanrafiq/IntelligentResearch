@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Brain, Zap, Eye, Globe, Clock } from "lucide-react";
+import { Loader2, Brain, Zap, Eye, Globe, Clock, Settings, Shield, Sparkles, FileText } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
 interface AIModel {
@@ -39,6 +39,10 @@ const CAPABILITY_ICONS = {
   "web-search": <Globe className="h-3 w-3" />,
   "real-time": <Clock className="h-3 w-3" />,
   multimodal: <Eye className="h-3 w-3" />,
+  local: <Settings className="h-3 w-3" />,
+  "no-api": <Shield className="h-3 w-3" />,
+  "self-training": <Sparkles className="h-3 w-3" />,
+  "fact-extraction": <FileText className="h-3 w-3" />,
 };
 
 const PROVIDER_COLORS = {
@@ -46,7 +50,9 @@ const PROVIDER_COLORS = {
   Anthropic: "bg-orange-100 text-orange-800", 
   Google: "bg-blue-100 text-blue-800",
   xAI: "bg-purple-100 text-purple-800",
-  Perplexity: "bg-teal-100 text-teal-800"
+  Perplexity: "bg-teal-100 text-teal-800",
+  QuantaFONS: "bg-gradient-to-r from-purple-100 to-blue-100 text-purple-800",
+  DeepSeek: "bg-indigo-100 text-indigo-800"
 };
 
 export default function AIModelSelector({
@@ -126,8 +132,9 @@ export default function AIModelSelector({
       </CardHeader>
       <CardContent>
         <Tabs value={selectedProvider} onValueChange={setSelectedProvider} className="w-full">
-          <TabsList className="grid w-full grid-cols-6">
+          <TabsList className="grid w-full grid-cols-7">
             <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="QuantaFONS">QF Core</TabsTrigger>
             <TabsTrigger value="OpenAI">OpenAI</TabsTrigger>
             <TabsTrigger value="Anthropic">Claude</TabsTrigger>
             <TabsTrigger value="Google">Gemini</TabsTrigger>

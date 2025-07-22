@@ -16,7 +16,7 @@ export default function Home() {
   const [currentQuery, setCurrentQuery] = useState<string>("");
   const [currentOptions, setCurrentOptions] = useState<SearchOptions>({
     mode: "research",
-    aiModel: "gpt-4o",
+    aiModel: "qf-core-engine",
     thinkingEnabled: true,
     searchSources: 10,
     agentRole: "researcher"

@@ -33,7 +33,7 @@ export default function MinimalSearchInterface({
   setSearchMode
 }: MinimalSearchInterfaceProps) {
   const [query, setQuery] = useState("");
-  const [aiModel, setAiModel] = useState("gpt-4o");
+  const [aiModel, setAiModel] = useState("qf-core-engine");
   const [thinkingEnabled, setThinkingEnabled] = useState(true);
   const [searchSources, setSearchSources] = useState(10);
   const [agentRole, setAgentRole] = useState("researcher");
