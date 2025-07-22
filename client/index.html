@@ -604,6 +604,53 @@
         font-size: 1rem;
       }
 
+      /* Advanced Settings Panel */
+      .advanced-settings {
+        max-width: 42rem;
+        margin: 1rem auto 2rem auto;
+        background: #f8f9fa;
+        border: 1px solid #e9ecef;
+        border-radius: 0.5rem;
+        padding: 1rem;
+      }
+
+      .settings-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1rem;
+        align-items: end;
+      }
+
+      .setting-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+
+      .setting-label {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #6b7280;
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+      }
+
+      .setting-select {
+        padding: 0.375rem 0.75rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.375rem;
+        background-color: white;
+        font-size: 0.875rem;
+        color: #374151;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+
+      .setting-select:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 1px #3b82f6;
+      }
+
       /* File Upload Area */
       .file-upload-area {
         margin: 1rem 0;
@@ -691,6 +738,49 @@
             <button class="mode-btn" data-mode="deep" onclick="setSearchMode('deep')">Deep Analysis</button>
             <button class="mode-btn" data-mode="creative" onclick="setSearchMode('creative')">Creative</button>
             <button class="mode-btn" data-mode="multimodal" onclick="setSearchMode('multimodal')">Multimodal</button>
+          </div>
+        </div>
+
+        <!-- Advanced Settings Panel - Below Search -->
+        <div class="advanced-settings">
+          <div class="settings-row">
+            <div class="setting-group">
+              <label class="setting-label">AI Model</label>
+              <select class="setting-select" id="modelSelect">
+                <option value="gpt-4">GPT-4</option>
+                <option value="claude">Claude</option>
+                <option value="deepseek">DeepSeek</option>
+              </select>
+            </div>
+            <div class="setting-group">
+              <label class="setting-label">Search Mode</label>
+              <select class="setting-select" id="searchMode">
+                <option value="research">Research</option>
+                <option value="summary">Summary</option>
+                <option value="creative">Creative</option>
+              </select>
+            </div>
+            <div class="setting-group">
+              <label class="setting-label">Workspace</label>
+              <select class="setting-select" id="workspaceSelect">
+                <option value="default">Default</option>
+                <option value="enterprise">Enterprise</option>
+                <option value="collaborative">Collaborative</option>
+                <option value="research">Research Lab</option>
+                <option value="development">Development</option>
+              </select>
+            </div>
+            <div class="setting-group">
+              <label class="setting-label">Language</label>
+              <select class="setting-select" id="languageSelect">
+                <option value="en">English</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="zh">中文</option>
+                <option value="ja">日本語</option>
+              </select>
+            </div>
           </div>
         </div>
 
