@@ -52,21 +52,29 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createSearchQuery(insertQuery: InsertSearchQuery): Promise<SearchQuery> {
+    const queryData = {
+      ...insertQuery,
+      sources: insertQuery.sources as any // Type assertion for JSON column
+    };
     const [query] = await db
       .insert(searchQueries)
-      .values(insertQuery)
+      .values(queryData)
       .returning();
     return query;
   }
 
   async getSearchHistory(userId?: number, limit: number = 50): Promise<SearchQuery[]> {
-    let query = db.select().from(searchQueries);
+    const baseQuery = db.select().from(searchQueries);
     
     if (userId) {
-      query = query.where(eq(searchQueries.userId, userId));
+      const results = await baseQuery
+        .where(eq(searchQueries.userId, userId))
+        .orderBy(searchQueries.timestamp)
+        .limit(limit);
+      return results;
     }
     
-    const results = await query
+    const results = await baseQuery
       .orderBy(searchQueries.timestamp)
       .limit(limit);
     
@@ -88,9 +96,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createCollaborationRoom(insertRoom: InsertCollaborationRoom): Promise<CollaborationRoom> {
+    const roomData = {
+      ...insertRoom,
+      participants: insertRoom.participants as any // Type assertion for JSON column
+    };
     const [room] = await db
       .insert(collaborationRooms)
-      .values(insertRoom)
+      .values(roomData)
       .returning();
     return room;
   }

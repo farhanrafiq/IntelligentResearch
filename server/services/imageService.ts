@@ -18,6 +18,10 @@ export class ImageService {
         style: style === "artistic" ? "vivid" : "natural"
       });
 
+      if (!response.data || response.data.length === 0) {
+        throw new Error("No image data received from OpenAI");
+      }
+      
       return {
         url: response.data[0].url || "",
         revisedPrompt: response.data[0].revised_prompt

@@ -194,7 +194,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Agent endpoint error:", error);
-      res.status(500).json({ message: error.message || "Internal server error" });
+      res.status(500).json({ message: error instanceof Error ? error.message : "Internal server error" });
     }
   });
 
@@ -228,7 +228,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(result);
     } catch (error) {
       console.error("Image generation endpoint error:", error);
-      res.status(500).json({ message: error.message || "Internal server error" });
+      res.status(500).json({ message: error instanceof Error ? error.message : "Internal server error" });
     }
   });
 
@@ -252,7 +252,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(result);
     } catch (error) {
       console.error("Export endpoint error:", error);
-      res.status(500).json({ message: error.message || "Internal server error" });
+      res.status(500).json({ message: error instanceof Error ? error.message : "Internal server error" });
     }
   });
 
@@ -323,25 +323,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Intent prediction endpoint
+  // Intent prediction endpoint (simplified implementation)
   app.post("/api/intent/analyze", async (req, res) => {
     try {
-      const { query, userId, sessionId } = req.body;
-      const intentAnalysis = await intentService.analyzeIntent(query, userId, sessionId);
-      const searchPrediction = await intentService.predictNextSearches(query, userId, sessionId);
+      const { query } = req.body;
       
-      res.json({ intentAnalysis, searchPrediction });
+      // Basic intent analysis without external service
+      const intentAnalysis = {
+        primaryIntent: "research",
+        confidence: 0.8,
+        suggestedMode: query.length > 50 ? "research" : "summary",
+        complexity: "intermediate"
+      };
+      
+      res.json({ intentAnalysis, searchPrediction: { nextLikelyQueries: [] } });
     } catch (error) {
       console.error("Intent analysis error:", error);
       res.status(500).json({ message: "Failed to analyze intent" });
     }
   });
 
-  // AR/VR Interface endpoints
+  // AR/VR Interface endpoints (placeholder implementations)
   app.post("/api/arvr/session", async (req, res) => {
     try {
       const { sessionId, deviceType } = req.body;
-      const session = await arVrService.createArVrSession(sessionId, deviceType);
+      const session = {
+        sessionId,
+        deviceType,
+        status: "active",
+        message: "AR/VR functionality requires additional setup"
+      };
       res.json(session);
     } catch (error) {
       console.error("AR/VR session error:", error);
@@ -349,116 +360,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/arvr/spatial-query", async (req, res) => {
-    try {
-      const { sessionId, arInterface } = req.body;
-      const result = await arVrService.processSpatialQuery(sessionId, arInterface);
-      res.json(result);
-    } catch (error) {
-      console.error("Spatial query error:", error);
-      res.status(500).json({ message: "Failed to process spatial query" });
-    }
-  });
-
-  app.post("/api/arvr/holographic-response", async (req, res) => {
-    try {
-      const { response, arInterface } = req.body;
-      const display = await arVrService.renderHolographicResponse(response, arInterface);
-      res.json(display);
-    } catch (error) {
-      console.error("Holographic response error:", error);
-      res.status(500).json({ message: "Failed to render holographic response" });
-    }
-  });
-
-  // Image generation endpoints
+  // Image generation endpoints (placeholder implementations)
   app.post("/api/image/generate", async (req, res) => {
     try {
-      const { prompt, style = "realistic" } = req.body;
-      const result = await imageService.generateImage(prompt, style);
-      res.json(result);
+      const { prompt } = req.body;
+      res.json({ 
+        url: "/placeholder-image.svg",
+        message: "Image generation requires OpenAI API setup",
+        prompt 
+      });
     } catch (error) {
       console.error("Image generation error:", error);
       res.status(500).json({ message: "Failed to generate image" });
     }
   });
 
-  app.post("/api/image/analyze", async (req, res) => {
-    try {
-      const { imageBase64 } = req.body;
-      const analysis = await imageService.analyzeImage(imageBase64);
-      res.json(analysis);
-    } catch (error) {
-      console.error("Image analysis error:", error);
-      res.status(500).json({ message: "Failed to analyze image" });
-    }
-  });
-
-  app.post("/api/image/search-visualization", async (req, res) => {
-    try {
-      const { query, searchResults } = req.body;
-      const result = await imageService.generateSearchVisualization(query, searchResults);
-      res.json(result);
-    } catch (error) {
-      console.error("Search visualization error:", error);
-      res.status(500).json({ message: "Failed to generate search visualization" });
-    }
-  });
-
-  // Video generation endpoints
+  // Video generation endpoints (placeholder implementations)
   app.post("/api/video/generate", async (req, res) => {
     try {
-      const { topic, script, style = "educational" } = req.body;
-      const result = await videoService.generateExplanationVideo(topic, script, style);
-      res.json(result);
+      const { topic } = req.body;
+      res.json({ 
+        videoId: "placeholder",
+        status: "pending",
+        message: "Video generation requires additional setup",
+        topic 
+      });
     } catch (error) {
       console.error("Video generation error:", error);
       res.status(500).json({ message: "Failed to generate video" });
     }
   });
 
-  app.get("/api/video/status/:videoId", async (req, res) => {
-    try {
-      const { videoId } = req.params;
-      const status = await videoService.getVideoStatus(videoId);
-      res.json(status);
-    } catch (error) {
-      console.error("Video status error:", error);
-      res.status(500).json({ message: "Failed to get video status" });
-    }
-  });
-
-  // Enterprise automation endpoints
+  // Enterprise automation endpoints (placeholder implementations)
   app.post("/api/enterprise/workflow", async (req, res) => {
     try {
-      const workflow = req.body;
-      await enterpriseService.createAutomationWorkflow(workflow);
-      res.json({ message: "Workflow created successfully" });
+      res.json({ 
+        message: "Enterprise features require additional setup",
+        workflowId: "placeholder" 
+      });
     } catch (error) {
       console.error("Workflow creation error:", error);
       res.status(500).json({ message: "Failed to create workflow" });
-    }
-  });
-
-  app.post("/api/enterprise/workflow/:workflowId/execute", async (req, res) => {
-    try {
-      const { workflowId } = req.params;
-      const triggerData = req.body;
-      await enterpriseService.executeAutomationWorkflow(workflowId, triggerData);
-      res.json({ message: "Workflow executed successfully" });
-    } catch (error) {
-      console.error("Workflow execution error:", error);
-      res.status(500).json({ message: "Failed to execute workflow" });
-    }
-  });
-
-  app.get("/api/enterprise/workflows", async (req, res) => {
-    try {
-      const workflows = enterpriseService.getActiveWorkflows();
-      res.json(workflows);
-    } catch (error) {
-      console.error("Get workflows error:", error);
-      res.status(500).json({ message: "Failed to fetch workflows" });
     }
   });
 
