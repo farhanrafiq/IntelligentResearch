@@ -308,13 +308,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Serve our vanilla HTML file directly to bypass React issues
-  app.get("*", (_req, res) => {
+  // Serve our vanilla HTML file directly at root to bypass React issues
+  app.get("/", (_req, res) => {
     const htmlPath = path.resolve("client/index.html");
     if (fs.existsSync(htmlPath)) {
       res.sendFile(htmlPath);
     } else {
-      res.status(404).send('Not found');
+      res.status(404).send('HTML file not found');
     }
   });
 
