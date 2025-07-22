@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Search, Mic, Settings, Sparkles } from "lucide-react";
+import { useState, useRef } from "react";
+import { Search, Mic, Settings, Sparkles, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -12,6 +12,7 @@ import logoUrl from "@assets/logo qf_1753103354193.png";
 interface MinimalSearchInterfaceProps {
   onSearch: (query: string, options: SearchOptions) => void;
   onVoiceSearch: () => void;
+  onFileUpload?: (file: File) => void;
   searchMode: "research" | "summary" | "eli5";
   setSearchMode: (mode: "research" | "summary" | "eli5") => void;
 }
@@ -27,6 +28,7 @@ interface SearchOptions {
 export default function MinimalSearchInterface({
   onSearch,
   onVoiceSearch,
+  onFileUpload,
   searchMode,
   setSearchMode
 }: MinimalSearchInterfaceProps) {
@@ -36,6 +38,7 @@ export default function MinimalSearchInterface({
   const [searchSources, setSearchSources] = useState(10);
   const [agentRole, setAgentRole] = useState("researcher");
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,6 +50,13 @@ export default function MinimalSearchInterface({
         searchSources,
         agentRole
       });
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && onFileUpload) {
+      onFileUpload(file);
     }
   };
 
@@ -102,6 +112,16 @@ export default function MinimalSearchInterface({
                     type="button"
                     variant="ghost"
                     size="sm"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="h-10 w-10 p-0"
+                    title="Upload any file for AI interpretation"
+                  >
+                    <Upload className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={onVoiceSearch}
                     className="h-10 w-10 p-0"
                   >
@@ -117,6 +137,13 @@ export default function MinimalSearchInterface({
                     <Settings className="h-4 w-4" />
                   </Button>
                 </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="*/*"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                />
               </div>
 
               {/* Search Mode Selection */}

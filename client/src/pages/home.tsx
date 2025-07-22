@@ -40,6 +40,30 @@ export default function Home() {
     // Results page will automatically update with new query
   };
 
+  const handleFileUpload = async (file: File) => {
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error("File upload failed");
+      }
+
+      const analysis = await response.json();
+      
+      // Use the file analysis as a search query
+      const fileQuery = `Analyze and explain this ${analysis.fileType}: ${analysis.summary}`;
+      handleSearch(fileQuery, currentOptions);
+    } catch (error) {
+      console.error("File upload error:", error);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-white">
       {/* Show search interface or results */}
@@ -47,6 +71,7 @@ export default function Home() {
         <MinimalSearchInterface
           onSearch={handleSearch}
           onVoiceSearch={() => setVoiceSearchOpen(true)}
+          onFileUpload={handleFileUpload}
           searchMode={currentOptions.mode}
           setSearchMode={(mode) => setCurrentOptions({...currentOptions, mode})}
         />

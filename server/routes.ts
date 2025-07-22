@@ -8,10 +8,38 @@ import { roleBasedAgentSystem } from "./services/role-based-agents";
 import { documentIntelligenceService } from "./services/document-intelligence";
 import { imageGenerationService } from "./services/image-generation";
 import { exportService } from "./services/export-service";
+import { videoService } from "./services/videoService";
+import { uiGenerationService } from "./services/ui-generation";
+import { selfTrainingService } from "./services/self-training";
+import { fileInterpreterService } from "./services/file-interpreter";
 import { insertSearchQuerySchema, type WebSocketMessage } from "@shared/schema";
 import { z } from "zod";
+import multer from "multer";
+import path from "path";
+import express from "express";
 
 const connectedClients = new Map<WebSocket, { userId?: number; roomId?: string }>();
+
+// Configure multer for file uploads
+const uploadStorage = multer.diskStorage({
+  destination: async (req, file, cb) => {
+    const uploadDir = path.join(process.cwd(), "uploads");
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({ 
+  storage: uploadStorage,
+  limits: { fileSize: 100 * 1024 * 1024 }, // 100MB limit
+  fileFilter: (req, file, cb) => {
+    // Accept all file types for universal interpretation
+    cb(null, true);
+  }
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
@@ -360,49 +388,171 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Image generation endpoints (placeholder implementations)
+  // Enhanced Image generation endpoint
   app.post("/api/image/generate", async (req, res) => {
     try {
-      const { prompt } = req.body;
-      res.json({ 
-        url: "/placeholder-image.svg",
-        message: "Image generation requires OpenAI API setup",
-        prompt 
-      });
+      const { prompt, context, type = "concept", style = "modern" } = req.body;
+      
+      if (!prompt && !context) {
+        return res.status(400).json({ message: "Prompt or context is required" });
+      }
+
+      const result = context 
+        ? await imageGenerationService.generateFromContext(context, type)
+        : await imageGenerationService.generateImage({ prompt, style });
+
+      res.json(result);
     } catch (error) {
       console.error("Image generation error:", error);
-      res.status(500).json({ message: "Failed to generate image" });
+      res.status(500).json({ message: error instanceof Error ? error.message : "Failed to generate image" });
     }
   });
 
-  // Video generation endpoints (placeholder implementations)
+  // Advanced Video generation endpoint
   app.post("/api/video/generate", async (req, res) => {
     try {
-      const { topic } = req.body;
-      res.json({ 
-        videoId: "placeholder",
-        status: "pending",
-        message: "Video generation requires additional setup",
-        topic 
+      const { prompt, duration = 5, style = "realistic", resolution = "1080p", fps = 30 } = req.body;
+      
+      if (!prompt) {
+        return res.status(400).json({ message: "Prompt is required" });
+      }
+
+      const result = await videoService.generateVideo({
+        prompt,
+        duration,
+        style,
+        resolution,
+        fps
       });
+
+      res.json(result);
     } catch (error) {
       console.error("Video generation error:", error);
-      res.status(500).json({ message: "Failed to generate video" });
+      res.status(500).json({ message: error instanceof Error ? error.message : "Failed to generate video" });
+    }
+  });
+  
+  // Video analysis endpoint
+  app.post("/api/video/analyze", async (req, res) => {
+    try {
+      const { videoPath } = req.body;
+      
+      if (!videoPath) {
+        return res.status(400).json({ message: "Video path is required" });
+      }
+
+      const analysis = await videoService.analyzeVideo(videoPath);
+      res.json(analysis);
+    } catch (error) {
+      console.error("Video analysis error:", error);
+      res.status(500).json({ message: error instanceof Error ? error.message : "Failed to analyze video" });
     }
   });
 
-  // Enterprise automation endpoints (placeholder implementations)
-  app.post("/api/enterprise/workflow", async (req, res) => {
+  // UI generation endpoint
+  app.post("/api/ui/generate", async (req, res) => {
     try {
-      res.json({ 
-        message: "Enterprise features require additional setup",
-        workflowId: "placeholder" 
+      const { description, type = "component", framework = "react", style = "modern", includeLogic = true } = req.body;
+      
+      if (!description) {
+        return res.status(400).json({ message: "Description is required" });
+      }
+
+      const result = await uiGenerationService.generateUI({
+        description,
+        type,
+        framework,
+        style,
+        includeLogic
       });
+
+      res.json(result);
     } catch (error) {
-      console.error("Workflow creation error:", error);
-      res.status(500).json({ message: "Failed to create workflow" });
+      console.error("UI generation error:", error);
+      res.status(500).json({ message: error instanceof Error ? error.message : "Failed to generate UI" });
     }
   });
+  
+  // Convert design to code endpoint
+  app.post("/api/ui/design-to-code", async (req, res) => {
+    try {
+      const { imageUrl, framework = "react" } = req.body;
+      
+      if (!imageUrl) {
+        return res.status(400).json({ message: "Image URL is required" });
+      }
+
+      const result = await uiGenerationService.convertDesignToCode(imageUrl, framework);
+      res.json(result);
+    } catch (error) {
+      console.error("Design to code error:", error);
+      res.status(500).json({ message: error instanceof Error ? error.message : "Failed to convert design" });
+    }
+  });
+
+  // File upload and interpretation endpoint
+  app.post("/api/upload", upload.single("file"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const analysis = await fileInterpreterService.interpretFile(
+        req.file.path,
+        req.file.mimetype
+      );
+
+      res.json(analysis);
+    } catch (error) {
+      console.error("File interpretation error:", error);
+      res.status(500).json({ message: error instanceof Error ? error.message : "Failed to interpret file" });
+    }
+  });
+  
+  // Compare multiple files endpoint
+  app.post("/api/files/compare", upload.array("files", 5), async (req, res) => {
+    try {
+      if (!req.files || !Array.isArray(req.files) || req.files.length < 2) {
+        return res.status(400).json({ message: "At least 2 files are required for comparison" });
+      }
+
+      const filePaths = req.files.map(f => f.path);
+      const comparison = await fileInterpreterService.compareFiles(filePaths);
+
+      res.json(comparison);
+    } catch (error) {
+      console.error("File comparison error:", error);
+      res.status(500).json({ message: error instanceof Error ? error.message : "Failed to compare files" });
+    }
+  });
+
+  // System insights from self-training
+  app.get("/api/system/insights", async (req, res) => {
+    try {
+      const insights = await selfTrainingService.getSystemInsights();
+      res.json(insights);
+    } catch (error) {
+      console.error("System insights error:", error);
+      res.status(500).json({ message: "Failed to get system insights" });
+    }
+  });
+  
+  // Personalized recommendations
+  app.get("/api/personalize/:userId", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const personalization = await selfTrainingService.personalizeForUser(userId);
+      res.json(personalization);
+    } catch (error) {
+      console.error("Personalization error:", error);
+      res.status(500).json({ message: "Failed to get personalization" });
+    }
+  });
+
+  // Static file serving for generated content
+  app.use("/api/videos", express.static(path.join(process.cwd(), "generated-videos")));
+  app.use("/api/images", express.static(path.join(process.cwd(), "generated-images")));
+  app.use("/api/ui", express.static(path.join(process.cwd(), "generated-ui")));
 
   return httpServer;
 }

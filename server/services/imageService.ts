@@ -5,17 +5,23 @@ const openai = new OpenAI({
 });
 
 export class ImageService {
-  async generateImage(prompt: string, style: string = "realistic"): Promise<{ url: string; revisedPrompt?: string }> {
+  async generateImage(options: {
+    prompt: string;
+    style?: string;
+    size?: "1024x1024" | "1792x1024" | "1024x1792";
+    quality?: "standard" | "hd";
+  }): Promise<{ url: string; revisedPrompt?: string }> {
     try {
+      const { prompt, style = "realistic", size = "1024x1024", quality = "hd" } = options;
       const enhancedPrompt = this.enhancePrompt(prompt, style);
       
       const response = await openai.images.generate({
         model: "dall-e-3",
         prompt: enhancedPrompt,
         n: 1,
-        size: "1024x1024",
-        quality: "hd",
-        style: style === "artistic" ? "vivid" : "natural"
+        size: size,
+        quality: quality,
+        style: style === "artistic" || style === "futuristic" || style === "abstract" ? "vivid" : "natural"
       });
 
       if (!response.data || response.data.length === 0) {
@@ -37,7 +43,7 @@ export class ImageService {
     Show key insights from ${searchResults.length} search results in a modern, clean design with charts, 
     icons, and visual elements. Use a futuristic color scheme with cyan and purple accents.`;
     
-    return await this.generateImage(visualizationPrompt, "infographic");
+    return await this.generateImage({ prompt: visualizationPrompt, style: "infographic" });
   }
 
   async generateConceptDiagram(concept: string, complexity: string = "intermediate"): Promise<{ url: string }> {
@@ -45,7 +51,7 @@ export class ImageService {
     Make it ${complexity} level with clear visual connections, labels, and explanatory elements. 
     Use a modern, educational design with clean lines and professional styling.`;
     
-    return await this.generateImage(diagramPrompt, "diagram");
+    return await this.generateImage({ prompt: diagramPrompt, style: "diagram" });
   }
 
   async generateTimelineVisualization(events: string[], title: string): Promise<{ url: string }> {
@@ -53,7 +59,7 @@ export class ImageService {
     ${events.join(", ")}. Use modern design with clear progression, dates, and visual milestones. 
     Professional color scheme with good contrast.`;
     
-    return await this.generateImage(timelinePrompt, "timeline");
+    return await this.generateImage({ prompt: timelinePrompt, style: "timeline" });
   }
 
   async analyzeImage(imageBase64: string): Promise<{ description: string; insights: string[]; tags: string[] }> {
@@ -99,7 +105,7 @@ export class ImageService {
     Include ${searchResults.length} distinct visual elements representing different sources and topics. 
     Modern, clean layout with typography and icons. Professional design suitable for presentations.`;
     
-    return await this.generateImage(collagePrompt, "collage");
+    return await this.generateImage({ prompt: collagePrompt, style: "collage" });
   }
 
   private enhancePrompt(prompt: string, style: string): string {
@@ -110,7 +116,11 @@ export class ImageService {
       infographic: "infographic style, data visualization, modern design, clean typography",
       diagram: "educational diagram, clear labels, professional illustration",
       timeline: "timeline visualization, chronological, professional design",
-      collage: "visual collage, organized layout, modern design"
+      collage: "visual collage, organized layout, modern design",
+      futuristic: "futuristic design, neon colors, cyberpunk aesthetic, holographic elements",
+      minimalist: "minimalist design, clean lines, simple colors, elegant composition",
+      modern: "modern design, contemporary style, sleek appearance, professional quality",
+      abstract: "abstract art, creative interpretation, unique perspective, artistic vision"
     };
 
     const modifier = styleModifiers[style as keyof typeof styleModifiers] || styleModifiers.realistic;
