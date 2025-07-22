@@ -33,10 +33,12 @@ export interface IStorage {
 
   // Search query operations
   createSearchQuery(query: InsertSearchQuery): Promise<SearchQuery>;
+  saveSearchQuery(query: InsertSearchQuery): Promise<SearchQuery>;
   getSearchQueriesByUser(userId: string): Promise<SearchQuery[]>;
   getRecentSearchQueries(limit?: number): Promise<SearchQuery[]>;
-  getSearchHistory(userId: string, limit?: number): Promise<SearchQuery[]>;
+  getSearchHistory(userId: string, limit?: number, offset?: number): Promise<SearchQuery[]>;
   getSearchQuery(id: number): Promise<SearchQuery | undefined>;
+  getSearchById(id: number): Promise<SearchQuery | undefined>;
   updateSearchResponse(id: number, response: string, reasoning?: string[], searchTime?: number, totalSources?: number): Promise<void>;
 
   // AI Training operations
@@ -147,13 +149,22 @@ export class DatabaseStorage implements IStorage {
       .limit(limit);
   }
 
-  async getSearchHistory(userId: string, limit = 50): Promise<SearchQuery[]> {
+  async saveSearchQuery(queryData: InsertSearchQuery): Promise<SearchQuery> {
+    return await this.createSearchQuery(queryData);
+  }
+
+  async getSearchHistory(userId: string, limit = 50, offset = 0): Promise<SearchQuery[]> {
     return await db
       .select()
       .from(searchQueries)
       .where(eq(searchQueries.userId, userId))
       .orderBy(desc(searchQueries.timestamp))
-      .limit(limit);
+      .limit(limit)
+      .offset(offset);
+  }
+
+  async getSearchById(id: number): Promise<SearchQuery | undefined> {
+    return await this.getSearchQuery(id);
   }
 
   async getSearchQuery(id: number): Promise<SearchQuery | undefined> {

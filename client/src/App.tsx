@@ -6,13 +6,15 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
+import SearchHome from "@/pages/SearchHome";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
 
-  // Show landing immediately if not loading and not authenticated
-  if (!isLoading && (!isAuthenticated || !user)) {
+  // Show SearchHome for everyone (no auth required for basic functionality)
+  // Only show landing page for specific auth routes
+  if (!isLoading && (!isAuthenticated || !user) && window.location.pathname === '/auth') {
     return <Landing />;
   }
 
@@ -27,7 +29,8 @@ function Router() {
 
   return (
     <Switch>
-      <Route path="/" component={Home} />
+      <Route path="/" component={SearchHome} />
+      <Route path="/home" component={Home} />
       <Route component={NotFound} />
     </Switch>
   );
