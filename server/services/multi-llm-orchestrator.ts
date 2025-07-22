@@ -92,6 +92,17 @@ export const AVAILABLE_MODELS: LLMModel[] = [
     costPerToken: 0.00002,
     maxTokens: 32000,
     available: !!process.env.MISTRAL_API_KEY
+  },
+
+  // QF Core Engine - Local AI
+  {
+    id: "qf-core-engine",
+    name: "QF Core Engine (Local AI)",
+    provider: "QuantaFONS",
+    strengths: ["local", "no-api", "self-training", "web-search", "fact-extraction"],
+    costPerToken: 0.0,  // Free - runs locally
+    maxTokens: 10000,
+    available: true  // Always available as it's local
   }
 ];
 
@@ -212,6 +223,11 @@ export class MultiLLMOrchestrator {
           content = deepseekResult.content;
           tokenUsage = deepseekResult.tokenUsage;
           break;
+        case "QuantaFONS":
+          const qfResult = await this.callQFCoreEngine(modelId, prompt, systemPrompt, maxTokens);
+          content = qfResult.content;
+          tokenUsage = qfResult.tokenUsage;
+          break;
         default:
           throw new Error(`Provider ${model.provider} not implemented`);
       }
@@ -308,6 +324,51 @@ export class MultiLLMOrchestrator {
       content: response.choices[0].message.content || "",
       tokenUsage: response.usage?.total_tokens || 0
     };
+  }
+
+  private async callQFCoreEngine(modelId: string, prompt: string, systemPrompt?: string, maxTokens: number = 4000) {
+    try {
+      const response = await fetch('http://localhost:8001/process', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          query: prompt
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`QF Core Engine error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      // Format the response from QF Core Engine
+      let formattedResponse = data.response;
+      
+      if (data.reasoning && data.reasoning.length > 0) {
+        formattedResponse += "\n\n**Reasoning:**\n";
+        data.reasoning.forEach((reason: string) => {
+          formattedResponse += `• ${reason}\n`;
+        });
+      }
+      
+      if (data.sources && data.sources.length > 0) {
+        formattedResponse += "\n**Sources:**\n";
+        data.sources.forEach((source: any) => {
+          formattedResponse += `• [${source.title}](${source.url})\n`;
+        });
+      }
+
+      return {
+        content: formattedResponse,
+        tokenUsage: 0  // Local processing, no token usage
+      };
+    } catch (error) {
+      console.error("QF Core Engine error:", error);
+      throw new Error(`QF Core Engine is not running. Please start it with: ./start-qf-core.sh`);
+    }
   }
 
   private isModelAvailable(modelId: string): boolean {
