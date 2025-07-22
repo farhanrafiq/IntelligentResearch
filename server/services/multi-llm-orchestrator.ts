@@ -39,8 +39,9 @@ class MultiLLMOrchestrator {
     sources: SearchSource[], 
     options: LLMOptions
   ): Promise<AIResponse> {
-    if (!this.openai) {
-      throw new Error("OpenAI API key not configured");
+    if (!this.openai || !process.env.OPENAI_API_KEY) {
+      // Return demo response immediately without making API calls
+      return this.generateFallbackResponse(query, sources, options);
     }
 
     const systemPrompt = this.getSystemPrompt(options.mode, options.agentRole);
@@ -142,6 +143,12 @@ You can still browse the search results above for relevant information about you
     sources: SearchSource[],
     options: LLMOptions
   ): Promise<AIResponse> {
+    // Check if OpenAI API key is available first to prevent wasting credits
+    if (!process.env.OPENAI_API_KEY) {
+      console.log("No OpenAI API key found, using demo mode to prevent credit usage");
+      return this.generateFallbackResponse(query, sources, options);
+    }
+    
     try {
       // Always try OpenAI first
       if (options.model.startsWith('gpt')) {
