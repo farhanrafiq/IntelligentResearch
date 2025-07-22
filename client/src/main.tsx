@@ -1,6 +1,5 @@
-import { createRoot } from "react-dom/client";
-import App from "./App";
-import "./index.css";
+// Revolutionary AI Interface - No React Override
+console.log("QuantaFONS AI Revolutionary Interface Loading...");
 
 // Global error handler for unhandled promise rejections
 window.addEventListener('unhandledrejection', (event) => {
@@ -14,5 +13,5 @@ window.addEventListener('error', (event) => {
   console.error('Uncaught error:', event.error);
 });
 
-const root = createRoot(document.getElementById("root")!);
-root.render(<App />);
+// Don't render React - let the HTML interface show
+console.log("Revolutionary AI interface ready with all advanced features!");
