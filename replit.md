@@ -160,6 +160,7 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
 ✓ Added FastAPI server running on port 8001
 ✓ Integrated with existing frontend - available as "QF Core Engine (Local AI)"
 ✓ No API keys required - completely self-contained
+✓ Set as default model selection in UI (replacing GPT-4o)
 
 ### Advanced AI Features Enhancement - July 22, 2025
 ✓ Implemented self-training backend service with knowledge graph capabilities
