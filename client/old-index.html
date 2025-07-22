@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QuantaFONS AI - Every Brain. One Interface.</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      :root {
+        --primary: #1f2a44;
+        --accent: #48d1a8;
+        --gold: #ffcb47;
+        --background: #fafbfc;
+        --surface: #ffffff;
+        --text-primary: #1a1a1a;
+        --text-secondary: #6b7280;
+        --border: #e5e7eb;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.08);
+        --gradient: linear-gradient(135deg, #fafbfc 0%, #f4f6f8 100%);
+      }
+
+      [data-theme="dark"] {
+        --primary: #2563eb;
+        --accent: #10b981;
+        --background: #0f172a;
+        --surface: #1e293b;
+        --text-primary: #f8fafc;
+        --text-secondary: #94a3b8;
+        --border: #334155;
+        --gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      }
+
+      body {
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        line-height: 1.5;
+        color: var(--text-primary);
+        background: var(--gradient);
+        min-height: 100vh;
+        font-feature-settings: 'cv08', 'cv11';
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Layout */
+      .app {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Top Navigation */
+      .nav-bar {
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(20px);
+        border-bottom: 1px solid var(--border);
+        padding: 1rem 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        box-shadow: var(--shadow);
+      }
+
+      [data-theme="dark"] .nav-bar {
+        background: rgba(30, 41, 59, 0.9);
+      }
+
+      .nav-left {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-weight: 700;
+        font-size: 1.25rem;
+        color: var(--primary);
+      }
+
+      .logo-icon {
+        width: 2rem;
+        height: 2rem;
+        background: var(--primary);
+        border-radius: 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 700;
+        font-size: 1rem;
+      }
+
+      .nav-center {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      .model-selector {
+        position: relative;
+        display: inline-block;
+      }
+
+      .model-btn {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-primary);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        box-shadow: var(--shadow);
+      }
+
+      .model-btn:hover {
+        border-color: var(--accent);
+        box-shadow: var(--shadow-lg);
+      }
+
+      .mode-toggle {
+        display: flex;
+        background: var(--surface);
+        border-radius: 0.75rem;
+        padding: 0.25rem;
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+      }
+
+      .mode-option {
+        padding: 0.5rem 0.875rem;
+        border-radius: 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+      }
+
+      .mode-option.active {
+        background: var(--primary);
+        color: white;
+        box-shadow: var(--shadow);
+      }
+
+      .nav-right {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .theme-toggle {
+        background: none;
+        border: none;
+        padding: 0.5rem;
+        border-radius: 0.5rem;
+        cursor: pointer;
+        color: var(--text-secondary);
+        transition: all 0.2s ease;
+      }
+
+      .theme-toggle:hover {
+        background: var(--surface);
+        color: var(--text-primary);
+      }
+
+      .auth-buttons {
+        display: flex;
+        gap: 0.5rem;
+      }
+
+      .btn {
+        padding: 0.5rem 1rem;
+        border-radius: 0.75rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: none;
+        outline: none;
+      }
+
+      .btn-ghost {
+        background: transparent;
+        color: var(--text-secondary);
+      }
+
+      .btn-ghost:hover {
+        background: var(--surface);
+        color: var(--text-primary);
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        color: white;
+        box-shadow: var(--shadow);
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-lg);
+      }
+
+      .header-content {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      .logo img {
+        width: 2.5rem;
+        height: 2.5rem;
+      }
+
+      .logo-text {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #1a1a1a;
+        letter-spacing: -0.02em;
+      }
+
+      .nav-buttons {
+        display: flex;
+        gap: 0.5rem;
+      }
+
+      .btn {
+        padding: 0.5rem 1.5rem;
+        border: none;
+        border-radius: 20px;
+        cursor: pointer;
+        font-weight: 500;
+        transition: all 0.2s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        height: 2rem;
+      }
+
+      .btn-primary {
+        background-color: #3b82f6;
+        color: white;
+        border: none;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background-color: #2563eb;
+      }
+
+      .btn-secondary {
+        background-color: #f9fafb;
+        color: #374151;
+        border: 1px solid #d1d5db;
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background-color: #e5e7eb;
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .main {
+        max-width: 100%;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+      }
+
+      .landing {
+        text-align: center;
+        max-width: 56rem;
+        margin: 0 auto;
+        padding: 4rem 0;
+      }
+
+      .hero {
+        margin-bottom: 3rem;
+      }
+
+      .hero-logo {
+        width: 4rem;
+        height: 4rem;
+        margin: 0 auto 1.5rem auto;
+        background-image: url('@assets/logo qf_1753166824848.png');
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+        border-radius: 1rem;
+      }
+
+      .hero-title {
+        font-size: 3rem;
+        font-weight: bold;
+        color: #111827;
+        margin-bottom: 1rem;
+      }
+
+      .hero-subtitle {
+        font-size: 1.125rem;
+        color: #6b7280;
+        margin-bottom: 2rem;
+      }
+
+      .search-container {
+        max-width: 42rem;
+        margin: 0 auto 2rem auto;
+        position: relative;
+      }
+
+      .search-input {
+        width: 100%;
+        height: 3.5rem;
+        padding: 0 5rem 0 1rem;
+        font-size: 1.125rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.75rem;
+        outline: none;
+        transition: border-color 0.2s;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        background: white;
+      }
+
+      .search-input:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+      }
+
+      .search-buttons {
+        position: absolute;
+        right: 0.5rem;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        gap: 0.25rem;
+        align-items: center;
+      }
+
+      .search-icon {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #666;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .voice-btn {
+        padding: 0.5rem;
+        background: none;
+        border: none;
+        cursor: pointer;
+        border-radius: 0.25rem;
+        font-size: 1rem;
+        transition: background-color 0.2s;
+      }
+
+      .voice-btn:hover {
+        background-color: #f3f4f6;
+      }
+
+      .voice-btn.listening {
+        background-color: #fee2e2;
+        color: #dc2626;
+      }
+
+      .search-modes {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 2rem;
+      }
+
+      .mode-selector {
+        display: flex;
+        background: white;
+        border-radius: 0.5rem;
+        padding: 0.25rem;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        border: 1px solid #e5e7eb;
+      }
+
+      .mode-btn {
+        padding: 0.5rem 1rem;
+        border: none;
+        background: none;
+        cursor: pointer;
+        border-radius: 0.375rem;
+        font-weight: 500;
+        transition: all 0.2s;
+        font-size: 0.875rem;
+      }
+
+      .mode-btn.active {
+        background-color: #3b82f6;
+        color: white;
+      }
+
+      .mode-btn:not(.active) {
+        color: #6b7280;
+      }
+
+      .mode-btn:not(.active):hover {
+        color: #111827;
+      }
+
+      .suggestions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.75rem;
+        margin-bottom: 3rem;
+      }
+
+      .suggestion-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 9999px;
+        cursor: pointer;
+        font-weight: 500;
+        transition: opacity 0.2s;
+        font-size: 0.875rem;
+      }
+
+      .suggestion-badge:hover {
+        opacity: 0.8;
+      }
+
+      .status-card {
+        display: inline-block;
+        background: white;
+        padding: 1.5rem;
+        border-radius: 0.5rem;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        border: 1px solid #e5e7eb;
+        max-width: 28rem;
+      }
+
+      .status-title {
+        color: #059669;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+      }
+
+      .status-text {
+        color: #6b7280;
+        font-size: 0.875rem;
+      }
+
+      .results {
+        display: none;
+        max-width: 72rem;
+        margin: 0 auto;
+      }
+
+      .results.active {
+        display: block;
+      }
+
+      .results-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+
+      @media (min-width: 1024px) {
+        .results-grid {
+          grid-template-columns: 2fr 1fr;
+        }
+      }
+
+      .card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 0.5rem;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        border: 1px solid #e5e7eb;
+      }
+
+      .result-query {
+        margin-bottom: 1.5rem;
+      }
+
+      .result-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+      }
+
+      .result-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        color: #6b7280;
+        font-size: 0.875rem;
+      }
+
+      .response-content {
+        white-space: pre-wrap;
+        line-height: 1.7;
+      }
+
+      .sources-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .source-item {
+        border-left: 4px solid #3b82f6;
+        padding-left: 1rem;
+      }
+
+      .source-link {
+        color: #2563eb;
+        text-decoration: none;
+        font-weight: 500;
+        font-size: 0.875rem;
+        display: block;
+        margin-bottom: 0.25rem;
+      }
+
+      .source-link:hover {
+        color: #1d4ed8;
+      }
+
+      .source-desc {
+        color: #6b7280;
+        font-size: 0.75rem;
+        margin-bottom: 0.25rem;
+      }
+
+      .source-domain {
+        color: #9ca3af;
+        font-size: 0.75rem;
+      }
+
+      .loading {
+        display: none;
+        position: fixed;
+        bottom: 1rem;
+        right: 1rem;
+        background: white;
+        padding: 1rem 1.5rem;
+        border-radius: 0.5rem;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        z-index: 50;
+      }
+
+      .loading.active {
+        display: flex;
+      }
+
+      .loading-content {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .spinner {
+        width: 1rem;
+        height: 1rem;
+        border: 2px solid #3b82f6;
+        border-top: 2px solid transparent;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+
+      .error {
+        display: none;
+        position: fixed;
+        bottom: 1rem;
+        right: 1rem;
+        background: #dc2626;
+        color: white;
+        padding: 1rem 1.5rem;
+        border-radius: 0.5rem;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        max-width: 24rem;
+        z-index: 50;
+      }
+
+      .error.active {
+        display: block;
+      }
+
+      .new-search-btn {
+        text-align: center;
+        margin-top: 2rem;
+      }
+
+      .sidebar {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+      }
+
+      .sidebar.active {
+        display: flex;
+      }
+
+      .sidebar-overlay {
+        background: rgba(0, 0, 0, 0.5);
+        flex: 1;
+      }
+
+      .sidebar-panel {
+        background: white;
+        width: 20rem;
+        height: 100%;
+        overflow-y: auto;
+      }
+
+      .sidebar-header {
+        padding: 1rem;
+        border-bottom: 1px solid #e5e7eb;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .sidebar-content {
+        padding: 1rem;
+      }
+
+      .history-item {
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        cursor: pointer;
+        transition: background-color 0.2s;
+      }
+
+      .history-item:hover {
+        background-color: #f9fafb;
+      }
+
+      .history-query {
+        font-weight: 500;
+        font-size: 0.875rem;
+        margin-bottom: 0.5rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .history-meta {
+        color: #6b7280;
+        font-size: 0.75rem;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      .suggestions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        justify-content: center;
+        margin: 2rem 0;
+      }
+
+      .suggestion-badge {
+        background-color: #ffffff;
+        color: #1a1a1a;
+        border: 1px solid #e5e5e5;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        cursor: pointer;
+        font-size: 0.875rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+      }
+
+      .suggestion-badge:hover {
+        background-color: #f8f9fa;
+        border-color: #1a1a1a;
+      }
+
+      /* Advanced Features Grid */
+      .features-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin: 3rem 0;
+        max-width: 1000px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .feature-card {
+        background: #ffffff;
+        border: 1px solid #e5e5e5;
+        border-radius: 0.75rem;
+        padding: 2rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-align: left;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      }
+
+      .feature-card:hover {
+        border-color: #1a1a1a;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+      }
+
+      .feature-card h3 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #1a1a1a;
+        margin-bottom: 0.75rem;
+        letter-spacing: -0.02em;
+      }
+
+      .feature-card p {
+        color: #666;
+        line-height: 1.6;
+        font-size: 0.95rem;
+      }
+
+      /* Quick Features */
+      .quick-features {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        justify-content: center;
+        margin: 2rem 0;
+      }
+
+      .quick-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1.5rem;
+        background: #ffffff;
+        border: 1px solid #e5e5e5;
+        border-radius: 0.5rem;
+        color: #1a1a1a;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-weight: 500;
+        text-decoration: none;
+      }
+
+      .quick-btn:hover {
+        background: #f8f9fa;
+        border-color: #1a1a1a;
+      }
+
+      .quick-icon {
+        font-size: 1rem;
+      }
+
+      /* Advanced Professional Panel */
+      .advanced-panel {
+        max-width: 42rem;
+        margin: 1.5rem auto 2rem auto;
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 1rem;
+        padding: 1.5rem;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+      }
+
+      .control-section {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+
+      .control-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .control-label {
+        font-size: 0.6rem;
+        font-weight: 600;
+        color: #6b7280;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin-left: 0.25rem;
+      }
+
+      .mode-buttons {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+
+      .mode-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem;
+        background: rgba(255, 255, 255, 0.8);
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 0.75rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #374151;
+        backdrop-filter: blur(8px);
+      }
+
+      .mode-btn:hover {
+        background: rgba(59, 130, 246, 0.05);
+        border-color: rgba(59, 130, 246, 0.2);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      }
+
+      .mode-btn.active {
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        border-color: #3b82f6;
+        color: white;
+        box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
+      }
+
+      .mode-icon {
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .workspace-buttons {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+
+      .workspace-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.625rem 0.875rem;
+        background: rgba(255, 255, 255, 0.8);
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 0.625rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: #374151;
+        backdrop-filter: blur(8px);
+      }
+
+      .workspace-btn:hover {
+        background: rgba(16, 185, 129, 0.05);
+        border-color: rgba(16, 185, 129, 0.2);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      }
+
+      .workspace-btn.active {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        border-color: #10b981;
+        color: white;
+        box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
+      }
+
+      .workspace-icon {
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* File Upload Area */
+      .file-upload-area {
+        margin: 1rem 0;
+        text-align: center;
+      }
+
+      .uploaded-files {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+        justify-content: center;
+      }
+
+      .file-tag {
+        background: #f5f5f5;
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        color: #666;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+      }
+
+      .file-tag .remove {
+        cursor: pointer;
+        color: #999;
+        margin-left: 0.25rem;
+      }
+
+      .file-tag .remove:hover {
+        color: #666;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Header -->
+    <div class="header">
+      <div class="container">
+        <div class="header-content">
+          <div class="logo">
+            <img src="@assets/logo qf_1753166824848.png" alt="QuantaFONS" style="width: 2.5rem; height: 2.5rem;" />
+            <span class="logo-text">QuantaFONS</span>
+          </div>
+          <div class="nav-buttons">
+            <button class="btn btn-secondary" onclick="toggleHistory()">History</button>
+            <button class="btn btn-secondary" onclick="showLogin()">Login</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main">
+      <!-- Landing Page -->
+      <div id="landing" class="landing">
+        <div class="hero">
+          <div class="hero-logo"></div>
+          <h1 class="hero-title">QuantaFONS AI</h1>
+          <p class="hero-subtitle">Advanced multi-model AI orchestration platform designed for enterprise research, analysis, and collaborative intelligence workflows</p>
+        </div>
+
+        <div class="search-container">
+          <input 
+            type="text" 
+            id="searchInput"
+            class="search-input" 
+            placeholder="Ask anything..."
+            onkeypress="handleKeyPress(event)"
+          />
+          <div class="search-buttons">
+            <input type="file" id="fileInput" multiple accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.mp4,.mp3" style="display: none;" onchange="handleFileUpload(event)" />
+            <button class="voice-btn" onclick="document.getElementById('fileInput').click()" title="Upload files">📎</button>
+            <button class="voice-btn" onclick="startVoiceSearch()" title="Voice search">🎤</button>
+            <button class="btn btn-primary" onclick="handleSearch()" id="searchBtn">🔍</button>
+          </div>
+        </div>
+
+        <div class="search-modes">
+          <div class="mode-selector">
+            <button class="mode-btn active" data-mode="research" onclick="setSearchMode('research')">Research</button>
+            <button class="mode-btn" data-mode="summary" onclick="setSearchMode('summary')">Summary</button>
+            <button class="mode-btn" data-mode="eli5" onclick="setSearchMode('eli5')">Simple</button>
+            <button class="mode-btn" data-mode="deep" onclick="setSearchMode('deep')">Deep Analysis</button>
+            <button class="mode-btn" data-mode="creative" onclick="setSearchMode('creative')">Creative</button>
+            <button class="mode-btn" data-mode="multimodal" onclick="setSearchMode('multimodal')">Multimodal</button>
+          </div>
+        </div>
+
+        <!-- Advanced Controls Panel -->
+        <div class="advanced-panel">
+          <div class="control-section">
+            <div class="control-group">
+              <span class="control-label">AI MODEL</span>
+              <div class="mode-buttons">
+                <button class="mode-btn active" data-model="gpt-4" onclick="selectModel('gpt-4')">
+                  <div class="mode-icon">🧠</div>
+                  <span>GPT-4</span>
+                </button>
+                <button class="mode-btn" data-model="claude" onclick="selectModel('claude')">
+                  <div class="mode-icon">🔮</div>
+                  <span>Claude</span>
+                </button>
+                <button class="mode-btn" data-model="deepseek" onclick="selectModel('deepseek')">
+                  <div class="mode-icon">🚀</div>
+                  <span>DeepSeek</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">SEARCH MODE</span>
+              <div class="mode-buttons">
+                <button class="mode-btn active" data-mode="research" onclick="selectSearchMode('research')">
+                  <div class="mode-icon">🔬</div>
+                  <span>Research</span>
+                </button>
+                <button class="mode-btn" data-mode="summary" onclick="selectSearchMode('summary')">
+                  <div class="mode-icon">📝</div>
+                  <span>Summary</span>
+                </button>
+                <button class="mode-btn" data-mode="creative" onclick="selectSearchMode('creative')">
+                  <div class="mode-icon">✨</div>
+                  <span>Creative</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">WORKSPACE</span>
+              <div class="workspace-buttons">
+                <button class="workspace-btn active" data-workspace="default" onclick="selectWorkspace('default')">
+                  <div class="workspace-icon">🏠</div>
+                  <span>Default</span>
+                </button>
+                <button class="workspace-btn" data-workspace="enterprise" onclick="selectWorkspace('enterprise')">
+                  <div class="workspace-icon">🏢</div>
+                  <span>Enterprise</span>
+                </button>
+                <button class="workspace-btn" data-workspace="collaborative" onclick="selectWorkspace('collaborative')">
+                  <div class="workspace-icon">👥</div>
+                  <span>Team</span>
+                </button>
+                <button class="workspace-btn" data-workspace="research" onclick="selectWorkspace('research')">
+                  <div class="workspace-icon">🧪</div>
+                  <span>Research</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="suggestions">
+          <span class="suggestion-badge" onclick="handleSearch('Analyze latest AI research trends')">AI Research</span>
+          <span class="suggestion-badge" onclick="handleSearch('Compare data analysis methodologies')">Data Analysis</span>
+          <span class="suggestion-badge" onclick="handleSearch('Technology market insights 2024')">Market Insights</span>
+          <span class="suggestion-badge" onclick="handleSearch('Scientific methodology best practices')">Research Methods</span>
+          <span class="suggestion-badge" onclick="handleSearch('Business strategy frameworks')">Strategy</span>
+          <span class="suggestion-badge" onclick="handleSearch('Technical documentation standards')">Documentation</span>
+        </div>
+
+        <!-- File Upload Area -->
+        <div class="file-upload-area">
+          <div class="uploaded-files" id="uploadedFiles"></div>
+        </div>
+
+        <!-- Advanced Features Grid -->
+        <div class="features-grid">
+          <div class="feature-card" onclick="activateFeature('multi-llm')">
+            <h3>Multi-LLM Orchestration</h3>
+            <p>Coordinate multiple AI models simultaneously for comprehensive analysis and cross-validation of results</p>
+          </div>
+          <div class="feature-card" onclick="activateFeature('ar-interface')">
+            <h3>AR/VR Interface</h3>
+            <p>Immersive 3D workspace for data visualization and spatial interaction with research materials</p>
+          </div>
+          <div class="feature-card" onclick="activateFeature('collaboration')">
+            <h3>Real-time Collaboration</h3>
+            <p>Live collaborative research sessions with team members across multiple devices and platforms</p>
+          </div>
+          <div class="feature-card" onclick="activateFeature('enterprise')">
+            <h3>Enterprise Integration</h3>
+            <p>Connect to corporate data sources, workflows, and enterprise systems for seamless integration</p>
+          </div>
+          <div class="feature-card" onclick="activateFeature('framework')">
+            <h3>Framework-to-Output Transforms</h3>
+            <p>Intelligent code generation and framework conversion with automated optimization processes</p>
+          </div>
+          <div class="feature-card" onclick="activateFeature('document-intel')">
+            <h3>Deep Document Intelligence</h3>
+            <p>Advanced document analysis with contextual understanding and automated insight extraction</p>
+          </div>
+        </div>
+
+        <!-- Quick Access Features -->
+        <div class="quick-features">
+          <button class="quick-btn" onclick="toggleSettings()">
+            <span class="quick-icon">⚙️</span>
+            <span>Advanced Settings</span>
+          </button>
+          <button class="quick-btn" onclick="toggleCollaboration()">
+            <span class="quick-icon">👥</span>
+            <span>Collaboration Hub</span>
+          </button>
+          <button class="quick-btn" onclick="toggleAnalytics()">
+            <span class="quick-icon">📊</span>
+            <span>Analytics Dashboard</span>
+          </button>
+          <button class="quick-btn" onclick="toggleWorkflows()">
+            <span class="quick-icon">🔄</span>
+            <span>Workflow Automation</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Results Page -->
+      <div id="results" class="results">
+        <div class="results-grid">
+          <div>
+            <!-- Query Display -->
+            <div class="card result-query">
+              <h2 class="result-title" id="resultQuery"></h2>
+              <div class="result-meta" id="resultMeta"></div>
+            </div>
+
+            <!-- AI Response -->
+            <div class="card">
+              <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 1rem;">AI Response</h3>
+              <div class="response-content" id="responseContent"></div>
+            </div>
+          </div>
+
+          <div>
+            <!-- Sources -->
+            <div class="card">
+              <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 1rem;">Sources</h3>
+              <div class="sources-list" id="sourcesList"></div>
+            </div>
+
+            <!-- Follow-up -->
+            <div class="card">
+              <h4 style="font-weight: 500; margin-bottom: 0.75rem;">Ask a follow-up</h4>
+              <div style="position: relative;">
+                <input 
+                  type="text" 
+                  placeholder="Follow up question..."
+                  style="width: 100%; padding: 0.75rem 2.5rem 0.75rem 0.75rem; border: 1px solid #d1d5db; border-radius: 0.375rem; outline: none;"
+                  onkeypress="handleFollowUpKeyPress(event)"
+                />
+                <span style="position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); color: #9ca3af;">🔍</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="new-search-btn">
+          <button class="btn btn-secondary" onclick="newSearch()">← New Search</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- History Sidebar -->
+    <div id="historySidebar" class="sidebar">
+      <div class="sidebar-overlay" onclick="toggleHistory()"></div>
+      <div class="sidebar-panel">
+        <div class="sidebar-header">
+          <h3 style="font-weight: 600;">Search History</h3>
+          <button onclick="toggleHistory()" style="background: none; border: none; font-size: 1.25rem; cursor: pointer;">✕</button>
+        </div>
+        <div class="sidebar-content" id="historyContent">
+          <p style="color: #6b7280; text-align: center;">No search history yet</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Sidebar -->
+    <div id="settingsSidebar" class="sidebar">
+      <div class="sidebar-overlay" onclick="toggleSettings()"></div>
+      <div class="sidebar-panel">
+        <div class="sidebar-header">
+          <h3 style="font-weight: 600;">Advanced Settings</h3>
+          <button onclick="toggleSettings()" style="background: none; border: none; font-size: 1.25rem; cursor: pointer;">✕</button>
+        </div>
+        <div class="sidebar-content">
+          <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Multi-LLM Orchestra</label>
+            <select id="aiModelSelect" style="width: 100%; padding: 0.75rem; border: 1px solid #d1d5db; border-radius: 0.375rem;">
+              <option value="gpt-4o">GPT-4o + Claude (Hybrid)</option>
+              <option value="gpt-4">GPT-4o (Primary)</option>
+              <option value="claude-3">Claude 3 Opus</option>
+              <option value="deepseek">DeepSeek Coder</option>
+              <option value="all">All Models Ensemble</option>
+            </select>
+          </div>
+          
+          <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Search Intelligence</label>
+            <input type="range" id="sourcesRange" min="1" max="50" value="10" style="width: 100%;" oninput="updateSourcesLabel()" />
+            <span style="font-size: 0.875rem; color: #6b7280;" id="sourcesLabel">10 sources</span>
+          </div>
+
+          <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Advanced Features</label>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+              <label style="display: flex; align-items: center;">
+                <input type="checkbox" id="reasoningCheck" checked style="margin-right: 0.5rem;" />
+                <span style="font-size: 0.875rem;">AI Reasoning Display</span>
+              </label>
+              <label style="display: flex; align-items: center;">
+                <input type="checkbox" id="collaborationCheck" checked style="margin-right: 0.5rem;" />
+                <span style="font-size: 0.875rem;">Real-time Collaboration</span>
+              </label>
+              <label style="display: flex; align-items: center;">
+                <input type="checkbox" id="arInterfaceCheck" style="margin-right: 0.5rem;" />
+                <span style="font-size: 0.875rem;">AR/VR Interface</span>
+              </label>
+              <label style="display: flex; align-items: center;">
+                <input type="checkbox" id="enterpriseCheck" style="margin-right: 0.5rem;" />
+                <span style="font-size: 0.875rem;">Enterprise Integration</span>
+              </label>
+              <label style="display: flex; align-items: center;">
+                <input type="checkbox" id="multimediaCheck" checked style="margin-right: 0.5rem;" />
+                <span style="font-size: 0.875rem;">Multimedia Generation</span>
+              </label>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Agent Role</label>
+            <select id="agentRoleSelect" style="width: 100%; padding: 0.75rem; border: 1px solid #d1d5db; border-radius: 0.375rem;">
+              <option value="researcher">Research Scientist - Academic research, hypothesis testing, systematic analysis</option>
+              <option value="analyst">Data Analyst - Statistical analysis, pattern recognition, insights extraction</option>
+              <option value="creative">Creative Director - Strategic thinking, innovation, conceptual development</option>
+              <option value="developer">Software Engineer - Technical implementation, system design, code optimization</option>
+              <option value="consultant">Business Consultant - Strategic planning, process optimization, market analysis</option>
+              <option value="educator">Expert Educator - Knowledge synthesis, clear explanations, learning frameworks</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collaboration Sidebar -->
+    <div id="collaborationSidebar" class="sidebar">
+      <div class="sidebar-overlay" onclick="toggleCollaboration()"></div>
+      <div class="sidebar-panel">
+        <div class="sidebar-header">
+          <h3 style="font-weight: 600;">🤝 Real-time Collaboration</h3>
+          <button onclick="toggleCollaboration()" style="background: none; border: none; font-size: 1.25rem; cursor: pointer;">✕</button>
+        </div>
+        <div class="sidebar-content">
+          <div style="background: linear-gradient(45deg, #6366f1, #8b5cf6); padding: 1rem; border-radius: 0.5rem; color: white; margin-bottom: 1rem;">
+            <h4 style="margin-bottom: 0.5rem;">Real-time Collaboration</h4>
+            <p style="font-size: 0.875rem; opacity: 0.9;">Share live search sessions, collaborate on research, and work together in real-time across multiple devices.</p>
+          </div>
+          <div style="margin-bottom: 1rem;">
+            <button style="width: 100%; padding: 0.75rem; background: #3b82f6; color: white; border: none; border-radius: 0.375rem; font-weight: 500;">Create Collaboration Room</button>
+          </div>
+          <div style="margin-bottom: 1rem;">
+            <input type="text" placeholder="Enter room code..." style="width: 100%; padding: 0.75rem; border: 1px solid #d1d5db; border-radius: 0.375rem;">
+          </div>
+          <div style="font-size: 0.875rem; color: #6b7280;">
+            <p>Features available:</p>
+            <ul style="margin: 0.5rem 0; padding-left: 1rem;">
+              <li>Live search sharing</li>
+              <li>Real-time result updates</li>
+              <li>Multi-user voice notes</li>
+              <li>Shared research timeline</li>
+              <li>Cross-device synchronization</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AR/VR Sidebar -->
+    <div id="arSidebar" class="sidebar">
+      <div class="sidebar-overlay" onclick="toggleAR()"></div>
+      <div class="sidebar-panel">
+        <div class="sidebar-header">
+          <h3 style="font-weight: 600;">🥽 AR/VR Interface</h3>
+          <button onclick="toggleAR()" style="background: none; border: none; font-size: 1.25rem; cursor: pointer;">✕</button>
+        </div>
+        <div class="sidebar-content">
+          <div style="background: linear-gradient(45deg, #ec4899, #8b5cf6); padding: 1rem; border-radius: 0.5rem; color: white; margin-bottom: 1rem;">
+            <h4 style="margin-bottom: 0.5rem;">🌟 Future Interface</h4>
+            <p style="font-size: 0.875rem; opacity: 0.9;">Experience research in 3D space with holographic displays, gesture controls, and immersive data visualization.</p>
+          </div>
+          <div style="margin-bottom: 1rem;">
+            <h5 style="font-weight: 500; margin-bottom: 0.5rem;">🎯 Spatial Features</h5>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.875rem;">
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span>🔮</span> 3D Holographic Results
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span>👋</span> Gesture Navigation
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span>🌐</span> Immersive Timeline
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span>📊</span> 3D Data Visualization
+              </div>
+            </div>
+          </div>
+          <button style="width: 100%; padding: 0.75rem; background: #8b5cf6; color: white; border: none; border-radius: 0.375rem; font-weight: 500;">🚀 Launch AR Mode</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Enterprise Sidebar -->
+    <div id="enterpriseSidebar" class="sidebar">
+      <div class="sidebar-overlay" onclick="toggleEnterprise()"></div>
+      <div class="sidebar-panel">
+        <div class="sidebar-header">
+          <h3 style="font-weight: 600;">🏢 Enterprise Integration</h3>
+          <button onclick="toggleEnterprise()" style="background: none; border: none; font-size: 1.25rem; cursor: pointer;">✕</button>
+        </div>
+        <div class="sidebar-content">
+          <div style="background: linear-gradient(45deg, #059669, #3b82f6); padding: 1rem; border-radius: 0.5rem; color: white; margin-bottom: 1rem;">
+            <h4 style="margin-bottom: 0.5rem;">💼 Enterprise Ready</h4>
+            <p style="font-size: 0.875rem; opacity: 0.9;">Connect to corporate data sources, automate workflows, and integrate with enterprise systems.</p>
+          </div>
+          <div style="margin-bottom: 1rem;">
+            <h5 style="font-weight: 500; margin-bottom: 0.5rem;">🔗 Data Sources</h5>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.875rem;">
+              <div style="padding: 0.5rem; border: 1px solid #e5e7eb; border-radius: 0.25rem; text-align: center;">Confluence</div>
+              <div style="padding: 0.5rem; border: 1px solid #e5e7eb; border-radius: 0.25rem; text-align: center;">SharePoint</div>
+              <div style="padding: 0.5rem; border: 1px solid #e5e7eb; border-radius: 0.25rem; text-align: center;">Slack</div>
+              <div style="padding: 0.5rem; border: 1px solid #e5e7eb; border-radius: 0.25rem; text-align: center;">Salesforce</div>
+              <div style="padding: 0.5rem; border: 1px solid #e5e7eb; border-radius: 0.25rem; text-align: center;">Jira</div>
+              <div style="padding: 0.5rem; border: 1px solid #e5e7eb; border-radius: 0.25rem; text-align: center;">Teams</div>
+            </div>
+          </div>
+          <div style="margin-bottom: 1rem;">
+            <h5 style="font-weight: 500; margin-bottom: 0.5rem;">⚡ Automation</h5>
+            <div style="font-size: 0.875rem; color: #6b7280;">
+              <ul style="margin: 0; padding-left: 1rem;">
+                <li>Scheduled research reports</li>
+                <li>Automated workflow triggers</li>
+                <li>Email/Slack notifications</li>
+                <li>Custom API integrations</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div id="loading" class="loading">
+      <div class="loading-content">
+        <div class="spinner"></div>
+        <span>🔍 Searching and analyzing...</span>
+      </div>
+    </div>
+
+    <!-- Error Message -->
+    <div id="error" class="error">
+      <div style="font-weight: 500; margin-bottom: 0.25rem;">Search Error</div>
+      <div style="font-size: 0.875rem;" id="errorMessage"></div>
+      <button onclick="hideError()" style="background: none; border: none; color: white; text-decoration: underline; font-size: 0.75rem; margin-top: 0.5rem; cursor: pointer;">Dismiss</button>
+    </div>
+
+    <script>
+      let currentSearchMode = 'research';
+      let searchHistory = JSON.parse(localStorage.getItem('quantafons-history') || '[]');
+      let isListening = false;
+
+      function setSearchMode(mode) {
+        currentSearchMode = mode;
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          btn.classList.remove('active');
+          if (btn.dataset.mode === mode) {
+            btn.classList.add('active');
+          }
+        });
+      }
+
+      function handleKeyPress(event) {
+        if (event.key === 'Enter') {
+          handleSearch();
+        }
+      }
+
+      function handleFollowUpKeyPress(event) {
+        if (event.key === 'Enter') {
+          const input = event.target;
+          if (input.value.trim()) {
+            handleSearch(input.value.trim());
+            input.value = '';
+          }
+        }
+      }
+
+      function startVoiceSearch() {
+        if (!isListening && 'webkitSpeechRecognition' in window) {
+          const recognition = new webkitSpeechRecognition();
+          recognition.continuous = false;
+          recognition.interimResults = false;
+          recognition.lang = 'en-US';
+
+          recognition.onstart = () => {
+            isListening = true;
+            document.querySelector('.voice-btn').classList.add('listening');
+          };
+
+          recognition.onend = () => {
+            isListening = false;
+            document.querySelector('.voice-btn').classList.remove('listening');
+          };
+
+          recognition.onerror = () => {
+            isListening = false;
+            document.querySelector('.voice-btn').classList.remove('listening');
+          };
+
+          recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            document.getElementById('searchInput').value = transcript;
+            handleSearch(transcript);
+          };
+
+          recognition.start();
+        }
+      }
+
+      async function handleSearch(query) {
+        const searchInput = document.getElementById('searchInput');
+        const finalQuery = query || searchInput.value.trim();
+        
+        if (!finalQuery) return;
+
+        showLoading();
+        hideError();
+
+        try {
+          const response = await fetch('/api/search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              query: finalQuery,
+              mode: currentSearchMode,
+              aiModel: document.getElementById('aiModelSelect').value,
+              thinkingEnabled: document.getElementById('reasoningCheck').checked,
+              searchSources: parseInt(document.getElementById('sourcesRange').value),
+              agentRole: 'researcher',
+            }),
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            displayResults(data.data);
+            addToHistory(finalQuery, data.data);
+          } else {
+            showError('Search failed. Please try again.');
+          }
+        } catch (err) {
+          showError('Network error. Please check your connection.');
+        } finally {
+          hideLoading();
+        }
+      }
+
+      function displayResults(result) {
+        // Hide landing page, show results
+        document.getElementById('landing').style.display = 'none';
+        document.getElementById('results').classList.add('active');
+
+        // Update query display
+        document.getElementById('resultQuery').textContent = result.query;
+        document.getElementById('resultMeta').innerHTML = `
+          <span>${result.metadata.mode} mode</span>
+          <span>•</span>
+          <span>${result.metadata.sourceCount} sources</span>
+          <span>•</span>
+          <span>${result.metadata.searchTime}ms</span>
+          <span>•</span>
+          <span>${new Date(result.metadata.timestamp).toLocaleString()}</span>
+        `;
+
+        // Update response
+        document.getElementById('responseContent').textContent = result.response;
+
+        // Update sources
+        const sourcesList = document.getElementById('sourcesList');
+        sourcesList.innerHTML = result.sources.map((source, index) => `
+          <div class="source-item">
+            <a href="${source.url}" target="_blank" rel="noopener noreferrer" class="source-link">
+              [${index + 1}] ${source.title}
+            </a>
+            <p class="source-desc">${source.description}</p>
+            <div class="source-domain">
+              ${source.domain}${source.date ? ' • ' + new Date(source.date).toLocaleDateString() : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function newSearch() {
+        document.getElementById('landing').style.display = 'block';
+        document.getElementById('results').classList.remove('active');
+        document.getElementById('searchInput').value = '';
+        document.getElementById('searchInput').focus();
+      }
+
+      function addToHistory(query, result) {
+        const historyItem = {
+          id: Date.now(),
+          query: query,
+          mode: currentSearchMode,
+          timestamp: new Date().toISOString(),
+          response: result.response,
+          sources: result.sources,
+        };
+        
+        searchHistory.unshift(historyItem);
+        searchHistory = searchHistory.slice(0, 20); // Keep last 20
+        localStorage.setItem('quantafons-history', JSON.stringify(searchHistory));
+        updateHistoryDisplay();
+      }
+
+      function updateHistoryDisplay() {
+        const historyContent = document.getElementById('historyContent');
+        if (searchHistory.length === 0) {
+          historyContent.innerHTML = '<p style="color: #6b7280; text-align: center;">No search history yet</p>';
+          return;
+        }
+
+        historyContent.innerHTML = searchHistory.map(item => `
+          <div class="history-item" onclick="loadHistoryItem('${item.query}')">
+            <div class="history-query">${item.query}</div>
+            <div class="history-meta">
+              ${new Date(item.timestamp).toLocaleDateString()} • ${item.mode}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function loadHistoryItem(query) {
+        document.getElementById('searchInput').value = query;
+        toggleHistory();
+        document.getElementById('searchInput').focus();
+      }
+
+      function toggleHistory() {
+        const sidebar = document.getElementById('historySidebar');
+        sidebar.classList.toggle('active');
+        if (sidebar.classList.contains('active')) {
+          updateHistoryDisplay();
+        }
+      }
+
+      function toggleSettings() {
+        document.getElementById('settingsSidebar').classList.toggle('active');
+      }
+
+      function toggleCollaboration() {
+        document.getElementById('collaborationSidebar').classList.toggle('active');
+      }
+
+      function toggleAR() {
+        document.getElementById('arSidebar').classList.toggle('active');
+      }
+
+      function toggleEnterprise() {
+        document.getElementById('enterpriseSidebar').classList.toggle('active');
+      }
+
+      function showLogin() {
+        alert('Login functionality - would redirect to authentication page');
+      }
+
+      function activateFeature(feature) {
+        console.log(`Activating feature: ${feature}`);
+        // Add specific feature activation logic here
+        switch(feature) {
+          case 'multi-llm':
+            toggleSettings();
+            break;
+          case 'ar-interface':
+            toggleAR();
+            break;
+          case 'collaboration':
+            toggleCollaboration();
+            break;
+          case 'enterprise':
+            toggleEnterprise();
+            break;
+          case 'framework':
+            alert('Framework-to-Output Transforms - Advanced code generation system');
+            break;
+          case 'document-intel':
+            alert('Deep Document Intelligence - Advanced document analysis system');
+            break;
+        }
+      }
+
+      function toggleAnalytics() {
+        alert('Analytics Dashboard - Advanced research analytics and insights');
+      }
+
+      function toggleWorkflows() {
+        alert('Workflow Automation - Automated research and analysis workflows');
+      }
+
+      let uploadedFiles = [];
+
+      function handleFileUpload(event) {
+        const files = Array.from(event.target.files);
+        files.forEach(file => {
+          uploadedFiles.push(file);
+          addFileTag(file);
+        });
+        
+        // Generate suggested search based on files
+        if (files.length > 0) {
+          generateFileSuggestion(files);
+        }
+      }
+
+      function addFileTag(file) {
+        const container = document.getElementById('uploadedFiles');
+        const tag = document.createElement('div');
+        tag.className = 'file-tag';
+        tag.innerHTML = `
+          <span>📎 ${file.name}</span>
+          <span class="remove" onclick="removeFile('${file.name}')">×</span>
+        `;
+        container.appendChild(tag);
+      }
+
+      function removeFile(fileName) {
+        uploadedFiles = uploadedFiles.filter(f => f.name !== fileName);
+        const tags = document.querySelectorAll('.file-tag');
+        tags.forEach(tag => {
+          if (tag.textContent.includes(fileName)) {
+            tag.remove();
+          }
+        });
+      }
+
+      function generateFileSuggestion(files) {
+        const fileTypes = files.map(f => f.type);
+        let suggestion = '';
+        
+        if (fileTypes.some(t => t.includes('image'))) {
+          suggestion = 'Analyze these images and provide insights';
+        } else if (fileTypes.some(t => t.includes('pdf') || t.includes('document'))) {
+          suggestion = 'Summarize and analyze these documents';
+        } else if (fileTypes.some(t => t.includes('video'))) {
+          suggestion = 'Extract key information from this video content';
+        } else {
+          suggestion = 'Analyze the uploaded files';
+        }
+        
+        document.getElementById('searchInput').placeholder = suggestion;
+      }
+
+      function updateSourcesLabel() {
+        const value = document.getElementById('sourcesRange').value;
+        document.getElementById('sourcesLabel').textContent = `${value} sources`;
+      }
+
+      function showLoading() {
+        document.getElementById('loading').classList.add('active');
+        document.getElementById('searchBtn').disabled = true;
+        document.getElementById('searchBtn').textContent = '🔍';
+      }
+
+      function hideLoading() {
+        document.getElementById('loading').classList.remove('active');
+        document.getElementById('searchBtn').disabled = false;
+        document.getElementById('searchBtn').textContent = '🔍';
+      }
+
+      function showError(message) {
+        document.getElementById('errorMessage').textContent = message;
+        document.getElementById('error').classList.add('active');
+      }
+
+      function hideError() {
+        document.getElementById('error').classList.remove('active');
+      }
+
+      // Initialize
+      updateHistoryDisplay();
+      document.getElementById('searchInput').focus();
+    </script>
+  </body>
+</html>
