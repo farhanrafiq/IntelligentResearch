@@ -9,7 +9,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search, Mic, Settings, History, Menu, Download, Share, Copy, Sparkles, Globe, Brain, BookOpen, BarChart3 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+// import { apiRequest } from "@/lib/queryClient";
 import quantaFonsLogo from "@assets/logo qf_1753142366223.png";
 import ReactMarkdown from "react-markdown";
 
