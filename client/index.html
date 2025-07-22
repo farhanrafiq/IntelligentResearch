@@ -2,12 +2,885 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QuantaFONS AI - Advanced AI Research Assistant</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        line-height: 1.6;
+        color: #333;
+        background-color: #f9fafb;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 1rem;
+      }
+
+      .header {
+        background: white;
+        border-bottom: 1px solid #e5e7eb;
+        padding: 1rem 0;
+      }
+
+      .header-content {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      .logo img {
+        width: 2rem;
+        height: 2rem;
+      }
+
+      .logo-text {
+        font-size: 1.25rem;
+        font-weight: bold;
+        color: #111827;
+      }
+
+      .nav-buttons {
+        display: flex;
+        gap: 0.5rem;
+      }
+
+      .btn {
+        padding: 0.5rem 1rem;
+        border: none;
+        border-radius: 0.5rem;
+        cursor: pointer;
+        font-weight: 500;
+        transition: all 0.2s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+      }
+
+      .btn-primary {
+        background-color: #3b82f6;
+        color: white;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background-color: #2563eb;
+      }
+
+      .btn-secondary {
+        background-color: #f3f4f6;
+        color: #374151;
+        border: 1px solid #d1d5db;
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background-color: #e5e7eb;
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .main {
+        max-width: 4rem;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+      }
+
+      .landing {
+        text-align: center;
+        max-width: 56rem;
+        margin: 0 auto;
+      }
+
+      .hero {
+        margin-bottom: 3rem;
+      }
+
+      .hero-logo {
+        width: 4rem;
+        height: 4rem;
+        margin: 0 auto 1.5rem auto;
+        background: linear-gradient(45deg, #6366f1, #8b5cf6);
+        border-radius: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: white;
+        font-weight: bold;
+      }
+
+      .hero-title {
+        font-size: 3rem;
+        font-weight: bold;
+        color: #111827;
+        margin-bottom: 1rem;
+      }
+
+      .hero-subtitle {
+        font-size: 1.125rem;
+        color: #6b7280;
+        margin-bottom: 2rem;
+      }
+
+      .search-container {
+        max-width: 42rem;
+        margin: 0 auto 2rem auto;
+        position: relative;
+      }
+
+      .search-input {
+        width: 100%;
+        height: 3.5rem;
+        padding: 0 5rem 0 1rem;
+        font-size: 1.125rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.75rem;
+        outline: none;
+        transition: border-color 0.2s;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      }
+
+      .search-input:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+      }
+
+      .search-buttons {
+        position: absolute;
+        right: 0.5rem;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+
+      .voice-btn {
+        padding: 0.5rem;
+        background: none;
+        border: none;
+        cursor: pointer;
+        border-radius: 0.25rem;
+        font-size: 1rem;
+        transition: background-color 0.2s;
+      }
+
+      .voice-btn:hover {
+        background-color: #f3f4f6;
+      }
+
+      .voice-btn.listening {
+        background-color: #fee2e2;
+        color: #dc2626;
+      }
+
+      .search-modes {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 2rem;
+      }
+
+      .mode-selector {
+        display: flex;
+        background: white;
+        border-radius: 0.5rem;
+        padding: 0.25rem;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        border: 1px solid #e5e7eb;
+      }
+
+      .mode-btn {
+        padding: 0.5rem 1rem;
+        border: none;
+        background: none;
+        cursor: pointer;
+        border-radius: 0.375rem;
+        font-weight: 500;
+        transition: all 0.2s;
+        font-size: 0.875rem;
+      }
+
+      .mode-btn.active {
+        background-color: #3b82f6;
+        color: white;
+      }
+
+      .mode-btn:not(.active) {
+        color: #6b7280;
+      }
+
+      .mode-btn:not(.active):hover {
+        color: #111827;
+      }
+
+      .suggestions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.75rem;
+        margin-bottom: 3rem;
+      }
+
+      .suggestion-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 9999px;
+        cursor: pointer;
+        font-weight: 500;
+        transition: opacity 0.2s;
+        font-size: 0.875rem;
+      }
+
+      .suggestion-badge:hover {
+        opacity: 0.8;
+      }
+
+      .status-card {
+        display: inline-block;
+        background: white;
+        padding: 1.5rem;
+        border-radius: 0.5rem;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        border: 1px solid #e5e7eb;
+        max-width: 28rem;
+      }
+
+      .status-title {
+        color: #059669;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+      }
+
+      .status-text {
+        color: #6b7280;
+        font-size: 0.875rem;
+      }
+
+      .results {
+        display: none;
+        max-width: 72rem;
+        margin: 0 auto;
+      }
+
+      .results.active {
+        display: block;
+      }
+
+      .results-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+
+      @media (min-width: 1024px) {
+        .results-grid {
+          grid-template-columns: 2fr 1fr;
+        }
+      }
+
+      .card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 0.5rem;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        border: 1px solid #e5e7eb;
+      }
+
+      .result-query {
+        margin-bottom: 1.5rem;
+      }
+
+      .result-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+      }
+
+      .result-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        color: #6b7280;
+        font-size: 0.875rem;
+      }
+
+      .response-content {
+        white-space: pre-wrap;
+        line-height: 1.7;
+      }
+
+      .sources-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .source-item {
+        border-left: 4px solid #3b82f6;
+        padding-left: 1rem;
+      }
+
+      .source-link {
+        color: #2563eb;
+        text-decoration: none;
+        font-weight: 500;
+        font-size: 0.875rem;
+        display: block;
+        margin-bottom: 0.25rem;
+      }
+
+      .source-link:hover {
+        color: #1d4ed8;
+      }
+
+      .source-desc {
+        color: #6b7280;
+        font-size: 0.75rem;
+        margin-bottom: 0.25rem;
+      }
+
+      .source-domain {
+        color: #9ca3af;
+        font-size: 0.75rem;
+      }
+
+      .loading {
+        display: none;
+        position: fixed;
+        bottom: 1rem;
+        right: 1rem;
+        background: white;
+        padding: 1rem 1.5rem;
+        border-radius: 0.5rem;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        z-index: 50;
+      }
+
+      .loading.active {
+        display: flex;
+      }
+
+      .loading-content {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .spinner {
+        width: 1rem;
+        height: 1rem;
+        border: 2px solid #3b82f6;
+        border-top: 2px solid transparent;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+
+      .error {
+        display: none;
+        position: fixed;
+        bottom: 1rem;
+        right: 1rem;
+        background: #dc2626;
+        color: white;
+        padding: 1rem 1.5rem;
+        border-radius: 0.5rem;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        max-width: 24rem;
+        z-index: 50;
+      }
+
+      .error.active {
+        display: block;
+      }
+
+      .new-search-btn {
+        text-align: center;
+        margin-top: 2rem;
+      }
+
+      .sidebar {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+      }
+
+      .sidebar.active {
+        display: flex;
+      }
+
+      .sidebar-overlay {
+        background: rgba(0, 0, 0, 0.5);
+        flex: 1;
+      }
+
+      .sidebar-panel {
+        background: white;
+        width: 20rem;
+        height: 100%;
+        overflow-y: auto;
+      }
+
+      .sidebar-header {
+        padding: 1rem;
+        border-bottom: 1px solid #e5e7eb;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .sidebar-content {
+        padding: 1rem;
+      }
+
+      .history-item {
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        cursor: pointer;
+        transition: background-color 0.2s;
+      }
+
+      .history-item:hover {
+        background-color: #f9fafb;
+      }
+
+      .history-query {
+        font-weight: 500;
+        font-size: 0.875rem;
+        margin-bottom: 0.5rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .history-meta {
+        color: #6b7280;
+        font-size: 0.75rem;
+      }
+
+      .hidden {
+        display: none;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-    <!-- This is a replit script which adds a banner on the top of the page when opened in development mode outside the replit environment -->
-    <script type="text/javascript" src="https://replit.com/public/js/replit-dev-banner.js"></script>
+    <!-- Header -->
+    <div class="header">
+      <div class="container">
+        <div class="header-content">
+          <div class="logo">
+            <div class="hero-logo" style="width: 2rem; height: 2rem; font-size: 1rem;">Q</div>
+            <span class="logo-text">QuantaFONS</span>
+          </div>
+          <div class="nav-buttons">
+            <button class="btn btn-secondary" onclick="toggleHistory()">📚 Library</button>
+            <button class="btn btn-secondary" onclick="toggleSettings()">⚙️ Settings</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main">
+      <!-- Landing Page -->
+      <div id="landing" class="landing">
+        <div class="hero">
+          <div class="hero-logo">Q</div>
+          <h1 class="hero-title">Where knowledge begins</h1>
+          <p class="hero-subtitle">Ask anything and get comprehensive AI-powered answers with citations</p>
+        </div>
+
+        <div class="search-container">
+          <input 
+            type="text" 
+            id="searchInput"
+            class="search-input" 
+            placeholder="Ask anything..."
+            onkeypress="handleKeyPress(event)"
+          />
+          <div class="search-buttons">
+            <button class="voice-btn" onclick="startVoiceSearch()" title="Voice search">🎤</button>
+            <button class="btn btn-primary" onclick="handleSearch()" id="searchBtn">🔍</button>
+          </div>
+        </div>
+
+        <div class="search-modes">
+          <div class="mode-selector">
+            <button class="mode-btn active" data-mode="research" onclick="setSearchMode('research')">Research</button>
+            <button class="mode-btn" data-mode="summary" onclick="setSearchMode('summary')">Summary</button>
+            <button class="mode-btn" data-mode="eli5" onclick="setSearchMode('eli5')">Simple</button>
+          </div>
+        </div>
+
+        <div class="suggestions">
+          <span class="suggestion-badge" style="background-color: #dbeafe; color: #1e40af;" onclick="handleSearch('What are effective parenting strategies for teenagers?')">Parenting</span>
+          <span class="suggestion-badge" style="background-color: #e9d5ff; color: #6b21a8;" onclick="handleSearch('How does Perplexity AI work compared to ChatGPT?')">Perplexity 101</span>
+          <span class="suggestion-badge" style="background-color: #d1fae5; color: #166534;" onclick="handleSearch('What are the latest health trends for 2025?')">Health</span>
+          <span class="suggestion-badge" style="background-color: #fed7aa; color: #9a3412;" onclick="handleSearch('Fact check recent climate change statistics')">Fact Check</span>
+          <span class="suggestion-badge" style="background-color: #fce7f3; color: #9d174d;" onclick="handleSearch('Analyze the impact of AI on job markets')">Analyze</span>
+        </div>
+
+        <div class="status-card">
+          <p class="status-title">✓ Perplexity AI Clone Ready</p>
+          <p class="status-text">Full web search integration • AI-powered responses • Citation system • Voice search</p>
+        </div>
+      </div>
+
+      <!-- Results Page -->
+      <div id="results" class="results">
+        <div class="results-grid">
+          <div>
+            <!-- Query Display -->
+            <div class="card result-query">
+              <h2 class="result-title" id="resultQuery"></h2>
+              <div class="result-meta" id="resultMeta"></div>
+            </div>
+
+            <!-- AI Response -->
+            <div class="card">
+              <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 1rem;">AI Response</h3>
+              <div class="response-content" id="responseContent"></div>
+            </div>
+          </div>
+
+          <div>
+            <!-- Sources -->
+            <div class="card">
+              <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 1rem;">Sources</h3>
+              <div class="sources-list" id="sourcesList"></div>
+            </div>
+
+            <!-- Follow-up -->
+            <div class="card">
+              <h4 style="font-weight: 500; margin-bottom: 0.75rem;">Ask a follow-up</h4>
+              <div style="position: relative;">
+                <input 
+                  type="text" 
+                  placeholder="Follow up question..."
+                  style="width: 100%; padding: 0.75rem 2.5rem 0.75rem 0.75rem; border: 1px solid #d1d5db; border-radius: 0.375rem; outline: none;"
+                  onkeypress="handleFollowUpKeyPress(event)"
+                />
+                <span style="position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); color: #9ca3af;">🔍</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="new-search-btn">
+          <button class="btn btn-secondary" onclick="newSearch()">← New Search</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- History Sidebar -->
+    <div id="historySidebar" class="sidebar">
+      <div class="sidebar-overlay" onclick="toggleHistory()"></div>
+      <div class="sidebar-panel">
+        <div class="sidebar-header">
+          <h3 style="font-weight: 600;">Search History</h3>
+          <button onclick="toggleHistory()" style="background: none; border: none; font-size: 1.25rem; cursor: pointer;">✕</button>
+        </div>
+        <div class="sidebar-content" id="historyContent">
+          <p style="color: #6b7280; text-align: center;">No search history yet</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Sidebar -->
+    <div id="settingsSidebar" class="sidebar">
+      <div class="sidebar-overlay" onclick="toggleSettings()"></div>
+      <div class="sidebar-panel">
+        <div class="sidebar-header">
+          <h3 style="font-weight: 600;">Settings</h3>
+          <button onclick="toggleSettings()" style="background: none; border: none; font-size: 1.25rem; cursor: pointer;">✕</button>
+        </div>
+        <div class="sidebar-content">
+          <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; font-weight: 500; margin-bottom: 0.5rem;">AI Model</label>
+            <select id="aiModelSelect" style="width: 100%; padding: 0.75rem; border: 1px solid #d1d5db; border-radius: 0.375rem;">
+              <option value="gpt-4o">GPT-4o (Recommended)</option>
+              <option value="gpt-4">GPT-4</option>
+              <option value="claude-3">Claude 3</option>
+            </select>
+          </div>
+          
+          <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Search Sources</label>
+            <input type="range" id="sourcesRange" min="1" max="10" value="3" style="width: 100%;" oninput="updateSourcesLabel()" />
+            <span style="font-size: 0.875rem; color: #6b7280;" id="sourcesLabel">3 sources</span>
+          </div>
+
+          <div>
+            <label style="display: flex; align-items: center;">
+              <input type="checkbox" id="reasoningCheck" checked style="margin-right: 0.5rem;" />
+              <span style="font-size: 0.875rem;">Enable reasoning display</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div id="loading" class="loading">
+      <div class="loading-content">
+        <div class="spinner"></div>
+        <span>🔍 Searching and analyzing...</span>
+      </div>
+    </div>
+
+    <!-- Error Message -->
+    <div id="error" class="error">
+      <div style="font-weight: 500; margin-bottom: 0.25rem;">Search Error</div>
+      <div style="font-size: 0.875rem;" id="errorMessage"></div>
+      <button onclick="hideError()" style="background: none; border: none; color: white; text-decoration: underline; font-size: 0.75rem; margin-top: 0.5rem; cursor: pointer;">Dismiss</button>
+    </div>
+
+    <script>
+      let currentSearchMode = 'research';
+      let searchHistory = JSON.parse(localStorage.getItem('quantafons-history') || '[]');
+      let isListening = false;
+
+      function setSearchMode(mode) {
+        currentSearchMode = mode;
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          btn.classList.remove('active');
+          if (btn.dataset.mode === mode) {
+            btn.classList.add('active');
+          }
+        });
+      }
+
+      function handleKeyPress(event) {
+        if (event.key === 'Enter') {
+          handleSearch();
+        }
+      }
+
+      function handleFollowUpKeyPress(event) {
+        if (event.key === 'Enter') {
+          const input = event.target;
+          if (input.value.trim()) {
+            handleSearch(input.value.trim());
+            input.value = '';
+          }
+        }
+      }
+
+      function startVoiceSearch() {
+        if (!isListening && 'webkitSpeechRecognition' in window) {
+          const recognition = new webkitSpeechRecognition();
+          recognition.continuous = false;
+          recognition.interimResults = false;
+          recognition.lang = 'en-US';
+
+          recognition.onstart = () => {
+            isListening = true;
+            document.querySelector('.voice-btn').classList.add('listening');
+          };
+
+          recognition.onend = () => {
+            isListening = false;
+            document.querySelector('.voice-btn').classList.remove('listening');
+          };
+
+          recognition.onerror = () => {
+            isListening = false;
+            document.querySelector('.voice-btn').classList.remove('listening');
+          };
+
+          recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            document.getElementById('searchInput').value = transcript;
+            handleSearch(transcript);
+          };
+
+          recognition.start();
+        }
+      }
+
+      async function handleSearch(query) {
+        const searchInput = document.getElementById('searchInput');
+        const finalQuery = query || searchInput.value.trim();
+        
+        if (!finalQuery) return;
+
+        showLoading();
+        hideError();
+
+        try {
+          const response = await fetch('/api/search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              query: finalQuery,
+              mode: currentSearchMode,
+              aiModel: document.getElementById('aiModelSelect').value,
+              thinkingEnabled: document.getElementById('reasoningCheck').checked,
+              searchSources: parseInt(document.getElementById('sourcesRange').value),
+              agentRole: 'researcher',
+            }),
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            displayResults(data.data);
+            addToHistory(finalQuery, data.data);
+          } else {
+            showError('Search failed. Please try again.');
+          }
+        } catch (err) {
+          showError('Network error. Please check your connection.');
+        } finally {
+          hideLoading();
+        }
+      }
+
+      function displayResults(result) {
+        // Hide landing page, show results
+        document.getElementById('landing').style.display = 'none';
+        document.getElementById('results').classList.add('active');
+
+        // Update query display
+        document.getElementById('resultQuery').textContent = result.query;
+        document.getElementById('resultMeta').innerHTML = `
+          <span>${result.metadata.mode} mode</span>
+          <span>•</span>
+          <span>${result.metadata.sourceCount} sources</span>
+          <span>•</span>
+          <span>${result.metadata.searchTime}ms</span>
+          <span>•</span>
+          <span>${new Date(result.metadata.timestamp).toLocaleString()}</span>
+        `;
+
+        // Update response
+        document.getElementById('responseContent').textContent = result.response;
+
+        // Update sources
+        const sourcesList = document.getElementById('sourcesList');
+        sourcesList.innerHTML = result.sources.map((source, index) => `
+          <div class="source-item">
+            <a href="${source.url}" target="_blank" rel="noopener noreferrer" class="source-link">
+              [${index + 1}] ${source.title}
+            </a>
+            <p class="source-desc">${source.description}</p>
+            <div class="source-domain">
+              ${source.domain}${source.date ? ' • ' + new Date(source.date).toLocaleDateString() : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function newSearch() {
+        document.getElementById('landing').style.display = 'block';
+        document.getElementById('results').classList.remove('active');
+        document.getElementById('searchInput').value = '';
+        document.getElementById('searchInput').focus();
+      }
+
+      function addToHistory(query, result) {
+        const historyItem = {
+          id: Date.now(),
+          query: query,
+          mode: currentSearchMode,
+          timestamp: new Date().toISOString(),
+          response: result.response,
+          sources: result.sources,
+        };
+        
+        searchHistory.unshift(historyItem);
+        searchHistory = searchHistory.slice(0, 20); // Keep last 20
+        localStorage.setItem('quantafons-history', JSON.stringify(searchHistory));
+        updateHistoryDisplay();
+      }
+
+      function updateHistoryDisplay() {
+        const historyContent = document.getElementById('historyContent');
+        if (searchHistory.length === 0) {
+          historyContent.innerHTML = '<p style="color: #6b7280; text-align: center;">No search history yet</p>';
+          return;
+        }
+
+        historyContent.innerHTML = searchHistory.map(item => `
+          <div class="history-item" onclick="loadHistoryItem('${item.query}')">
+            <div class="history-query">${item.query}</div>
+            <div class="history-meta">
+              ${new Date(item.timestamp).toLocaleDateString()} • ${item.mode}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function loadHistoryItem(query) {
+        document.getElementById('searchInput').value = query;
+        toggleHistory();
+        document.getElementById('searchInput').focus();
+      }
+
+      function toggleHistory() {
+        const sidebar = document.getElementById('historySidebar');
+        sidebar.classList.toggle('active');
+        if (sidebar.classList.contains('active')) {
+          updateHistoryDisplay();
+        }
+      }
+
+      function toggleSettings() {
+        document.getElementById('settingsSidebar').classList.toggle('active');
+      }
+
+      function updateSourcesLabel() {
+        const value = document.getElementById('sourcesRange').value;
+        document.getElementById('sourcesLabel').textContent = `${value} sources`;
+      }
+
+      function showLoading() {
+        document.getElementById('loading').classList.add('active');
+        document.getElementById('searchBtn').disabled = true;
+        document.getElementById('searchBtn').textContent = '🔍';
+      }
+
+      function hideLoading() {
+        document.getElementById('loading').classList.remove('active');
+        document.getElementById('searchBtn').disabled = false;
+        document.getElementById('searchBtn').textContent = '🔍';
+      }
+
+      function showError(message) {
+        document.getElementById('errorMessage').textContent = message;
+        document.getElementById('error').classList.add('active');
+      }
+
+      function hideError() {
+        document.getElementById('error').classList.remove('active');
+      }
+
+      // Initialize
+      updateHistoryDisplay();
+      document.getElementById('searchInput').focus();
+    </script>
   </body>
 </html>

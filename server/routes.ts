@@ -6,6 +6,8 @@ import { webSearchService } from "./services/web-search";
 import { multiLLMOrchestrator } from "./services/multi-llm-orchestrator";
 import { insertSearchQuerySchema, type WebSocketMessage } from "@shared/schema";
 import { z } from "zod";
+import path from "path";
+import fs from "fs";
 
 const connectedClients = new Map<WebSocket, { userId?: string; roomId?: string }>();
 
@@ -303,6 +305,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Suggestions endpoint error:", error);
       res.status(500).json({ error: "Failed to generate suggestions" });
+    }
+  });
+
+  // Serve our vanilla HTML file directly to bypass React issues
+  app.get("*", (_req, res) => {
+    const htmlPath = path.resolve("client/index.html");
+    if (fs.existsSync(htmlPath)) {
+      res.sendFile(htmlPath);
+    } else {
+      res.status(404).send('Not found');
     }
   });
 

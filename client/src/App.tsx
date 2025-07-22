@@ -1,7 +1,7 @@
-import SimpleApp from "@/SimpleApp";
+import PerplexityClone from "@/PerplexityClone";
 
 function App() {
-  return <SimpleApp />;
+  return <PerplexityClone />;
 }
 
 export default App;
