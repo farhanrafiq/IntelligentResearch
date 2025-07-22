@@ -2,79 +2,19 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { setupAuth, requireAuth, getCurrentUser, getAuthenticatedUser } from "./auth";
-import { aiTrainingService } from "./services/ai-training";
 import { webSearchService } from "./services/web-search";
 import { multiLLMOrchestrator } from "./services/multi-llm-orchestrator";
 import { roleBasedAgentSystem } from "./services/role-based-agents";
 import { documentIntelligenceService } from "./services/document-intelligence";
 import { imageGenerationService } from "./services/image-generation";
 import { exportService } from "./services/export-service";
-import { intentService } from "./services/intentService";
-import { arVrService } from "./services/arVrService";
-import { imageService } from "./services/imageService";
-import { videoService } from "./services/videoService";
-import { enterpriseService } from "./services/enterpriseService";
-import { insertSearchQuerySchema, loginSchema, registerSchema, type WebSocketMessage } from "@shared/schema";
+import { insertSearchQuerySchema, type WebSocketMessage } from "@shared/schema";
 import { z } from "zod";
-import passport from "passport";
-import multer from "multer";
-import path from "path";
-import { promises as fs } from "fs";
-import express from "express";
 
-const connectedClients = new Map<WebSocket, { userId?: string; roomId?: string }>();
-
-// Configure multer for file uploads
-const storage_config = multer.diskStorage({
-  destination: async (req, file, cb) => {
-    const uploadDir = path.join(process.cwd(), 'uploads');
-    try {
-      await fs.mkdir(uploadDir, { recursive: true });
-      cb(null, uploadDir);
-    } catch (error) {
-      cb(error as Error, uploadDir);
-    }
-  },
-  filename: (req, file, cb) => {
-    // Generate unique filename with timestamp
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    const ext = path.extname(file.originalname);
-    const name = path.basename(file.originalname, ext);
-    cb(null, `${name}-${uniqueSuffix}${ext}`);
-  }
-});
-
-const upload = multer({
-  storage: storage_config,
-  limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB limit
-    files: 5 // Max 5 files at once
-  },
-  fileFilter: (req, file, cb) => {
-    // Allow images, videos, documents
-    const allowedTypes = /jpeg|jpg|png|gif|webp|mp4|avi|mov|pdf|doc|docx|txt/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = allowedTypes.test(file.mimetype);
-    
-    if (mimetype && extname) {
-      return cb(null, true);
-    } else {
-      cb(new Error('Only images, videos, and documents are allowed!'));
-    }
-  }
-});
+const connectedClients = new Map<WebSocket, { userId?: number; roomId?: string }>();
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
-  
-  // Setup authentication
-  setupAuth(app);
-  
-  // Start AI training background processor asynchronously to not block startup
-  setImmediate(() => {
-    aiTrainingService.startBackgroundProcessor();
-  });
   
   // WebSocket server for real-time collaboration
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
@@ -96,202 +36,98 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  // Authentication routes
-  app.post("/api/auth/register", async (req, res) => {
-    try {
-      const userData = registerSchema.parse(req.body);
-      
-      // Check if user already exists
-      const existingUser = await storage.getUserByUsername(userData.username);
-      if (existingUser) {
-        return res.status(400).json({ message: "Username already exists" });
-      }
-      
-      const existingEmail = await storage.getUserByEmail(userData.email);
-      if (existingEmail) {
-        return res.status(400).json({ message: "Email already exists" });
-      }
-      
-      // Create user
-      const user = await storage.createUser(userData);
-      
-      // Log in the user
-      req.login(user, (err) => {
-        if (err) {
-          return res.status(500).json({ message: "Login failed after registration" });
-        }
-        res.json({ 
-          message: "Registration successful", 
-          user: { 
-            id: user.id, 
-            username: user.username, 
-            email: user.email,
-            firstName: user.firstName,
-            lastName: user.lastName 
-          } 
-        });
-      });
-    } catch (error) {
-      console.error("Registration error:", error);
-      res.status(400).json({ message: "Registration failed" });
-    }
-  });
-
-  app.post("/api/auth/login", passport.authenticate("local"), (req, res) => {
-    const user = getAuthenticatedUser(req);
-    res.json({ 
-      message: "Login successful", 
-      user: user ? { 
-        id: user.id, 
-        username: user.username, 
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName 
-      } : null 
-    });
-  });
-
-  app.post("/api/auth/logout", (req, res) => {
-    req.logout(() => {
-      res.json({ message: "Logout successful" });
-    });
-  });
-
-  app.get("/api/auth/user", getCurrentUser, (req, res) => {
-    const user = getAuthenticatedUser(req);
-    if (user) {
-      res.json({ 
-        id: user.id, 
-        username: user.username, 
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName 
-      });
-    } else {
-      res.status(401).json({ message: "Not authenticated" });
-    }
-  });
-
-  // Simple Ask endpoint - direct AI response without web search
+  // Ask endpoint - revolutionary search with thinking capability
   app.post("/api/ask", async (req, res) => {
     try {
-      console.log("Ask endpoint hit with body:", req.body);
-      
-      const { question, query } = req.body;
-      const userQuery = question || query;
-      
-      if (!userQuery || typeof userQuery !== "string") {
-        console.log("Invalid query received:", userQuery);
-        return res.status(400).json({ message: "Question is required" });
-      }
-
-      console.log("Processing query:", userQuery);
-
-      // Direct OpenAI call without web search
-      const aiResponse = await multiLLMOrchestrator.generateResponse(
-        "gpt-4o",
-        userQuery,
-        "You are a helpful AI assistant. Provide clear, accurate, and helpful responses to user questions."
-      );
-
-      console.log("AI response generated:", aiResponse.content.substring(0, 100) + "...");
-
-      const response = {
-        answer: aiResponse.content,
-        model: "gpt-4o",
-        usage: aiResponse.tokenUsage
-      };
-
-      res.json(response);
-
-    } catch (error: any) {
-      console.error("Ask endpoint error:", error);
-      res.status(500).json({ 
-        message: error.message || "Failed to generate AI response",
-        error: error.toString()
-      });
-    }
-  });
-
-  // Ask endpoint - revolutionary search with thinking capability (for authenticated users)
-  app.post("/api/search", requireAuth, async (req, res) => {
-    let sessionId: string | undefined;
-    try {
-      const user = getAuthenticatedUser(req);
-      if (!user) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-
       const { 
         query, 
         mode = "research", 
         aiModel = "gpt-4o", 
-        sessionId: requestSessionId,
+        userId, 
+        sessionId,
         thinkingEnabled = true,
         searchSources = 10
       } = req.body;
-      
-      sessionId = requestSessionId;
       
       if (!query || typeof query !== "string") {
         return res.status(400).json({ message: "Query is required" });
       }
 
-      // Direct AI response without web search for now (until search APIs are configured)
+      // Broadcast search start
+      broadcastToRoom(sessionId || "default", {
+        type: "search_start",
+        data: { query, mode, aiModel, thinkingEnabled }
+      });
+
+      // Create search query record
+      const searchQuery = await storage.createSearchQuery({
+        userId,
+        query,
+        mode,
+        aiModel,
+        thinkingEnabled,
+        searchSources,
+        response: null,
+        sources: null,
+      });
+
+      // Step 1: Web Search with thinking capability
+      broadcastToRoom(sessionId || searchQuery.id.toString(), {
+        type: "search_progress",
+        data: { step: "thinking", message: "AI is thinking about your query and searching for information..." }
+      });
+
+      const searchResult = await webSearchService.search(query, searchSources);
+
+      // Step 2: AI Processing with thinking
+      broadcastToRoom(sessionId || searchQuery.id.toString(), {
+        type: "search_progress",
+        data: { step: "analyzing", message: "AI is analyzing sources and generating comprehensive response..." }
+      });
+
       const aiResponse = await multiLLMOrchestrator.generateResponse(
         aiModel,
-        query,
-        `You are an expert AI assistant providing ${mode} responses. Be comprehensive and helpful.`
+        `${query}\n\nSearch Results:\n${searchResult.sources.map((s, i) => `${i+1}. ${s.title} (${s.domain}): ${s.description}`).join('\n')}`,
+        `You are an expert AI assistant. Based on the user's query and web search results, provide a comprehensive ${mode} response. ${thinkingEnabled ? 'Show your reasoning process in <thinking> tags.' : ''}`
       );
 
+      // Update search query with results
+      await storage.updateSearchQuery(searchQuery.id, {
+        response: aiResponse.content,
+        sources: searchResult.sources,
+      });
+
+      // Format response for frontend
       const formattedResponse = {
         content: aiResponse.content,
         model: aiModel,
-        sources: [],
-        reasoning: [`Used ${aiModel} for ${mode} analysis`],
-        thinkingProcess: thinkingEnabled ? "AI processed your request directly" : undefined
+        sources: searchResult.sources,
+        reasoning: [`Used ${aiModel} for ${mode} analysis`, `Analyzed ${searchResult.sources.length} sources`, `Generated response in ${aiResponse.tokenUsage} tokens`],
+        thinkingProcess: thinkingEnabled ? "AI thinking process would be extracted here" : undefined
       };
 
-      res.json(formattedResponse);
-
-    } catch (error: any) {
-      console.error("Search endpoint error:", error);
-      res.status(500).json({ 
-        message: error.message || "Failed to generate AI response",
-        error: error.toString()
+      // Broadcast completion
+      broadcastToRoom(sessionId || searchQuery.id.toString(), {
+        type: "search_complete",
+        data: { 
+          queryId: searchQuery.id, 
+          response: formattedResponse,
+          searchTime: searchResult.searchTime,
+          totalSources: searchResult.totalResults
+        }
       });
-    }
-  });
+
+      res.json({
         queryId: searchQuery.id,
         response: formattedResponse,
         searchTime: searchResult.searchTime,
         totalSources: searchResult.totalResults
       });
 
-    } catch (error: any) {
+    } catch (error) {
       console.error("Ask endpoint error:", error);
-      
-      // Determine user-friendly error message
-      let userMessage = "Failed to generate AI response. Please try again.";
-      if (error.message && error.message.includes('quota exceeded')) {
-        userMessage = "OpenAI API quota exceeded. Please check your billing details and add funds to your OpenAI account.";
-      } else if (error.message && error.message.includes('rate limit')) {
-        userMessage = "AI service is temporarily busy. Please try again in a moment.";
-      } else if (error.message && error.message.includes('API key')) {
-        userMessage = "AI service configuration issue. Please check your API key.";
-      }
-      
-      broadcastToRoom(sessionId || "default", {
-        type: "search_complete",
-        data: { 
-          error: userMessage,
-          details: process.env.NODE_ENV === 'development' ? error.message : undefined
-        }
-      });
-      
       res.status(500).json({ 
-        message: userMessage,
-        error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+        message: error instanceof Error ? error.message : "Internal server error" 
       });
     }
   });
@@ -336,94 +172,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // AI Training feedback endpoints
-  app.post("/api/training/feedback", requireAuth, async (req, res) => {
-    try {
-      const { trainingDataId, feedback, rating, suggestions } = req.body;
-      
-      if (!trainingDataId || !feedback) {
-        return res.status(400).json({ message: "Training data ID and feedback are required" });
-      }
-
-      await aiTrainingService.recordUserFeedback(trainingDataId, feedback, rating, suggestions);
-      res.json({ message: "Feedback recorded successfully" });
-    } catch (error) {
-      console.error("Training feedback error:", error);
-      res.status(500).json({ message: "Failed to record feedback" });
-    }
-  });
-
-  app.get("/api/training/insights", requireAuth, async (req, res) => {
-    try {
-      const user = getAuthenticatedUser(req);
-      const insights = await aiTrainingService.getTrainingInsights(user?.id);
-      res.json(insights);
-    } catch (error) {
-      console.error("Training insights error:", error);
-      res.status(500).json({ message: "Failed to get training insights" });
-    }
-  });
-
-  // User preferences endpoints
-  app.get("/api/preferences", requireAuth, async (req, res) => {
-    try {
-      const user = getAuthenticatedUser(req);
-      if (!user) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-
-      const preferences = await storage.getUserPreferences(user.id);
-      res.json(preferences || {
-        userId: user.id,
-        defaultSearchMode: "research",
-        preferredAiModel: "gpt-4o",
-        thinkingEnabledByDefault: true,
-        defaultSearchSources: 10,
-        uiTheme: "light"
-      });
-    } catch (error) {
-      console.error("Get preferences error:", error);
-      res.status(500).json({ message: "Failed to get preferences" });
-    }
-  });
-
-  app.put("/api/preferences", requireAuth, async (req, res) => {
-    try {
-      const user = getAuthenticatedUser(req);
-      if (!user) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-
-      const preferences = await storage.upsertUserPreferences({
-        userId: user.id,
-        ...req.body
-      });
-      res.json(preferences);
-    } catch (error) {
-      console.error("Update preferences error:", error);
-      res.status(500).json({ message: "Failed to update preferences" });
-    }
-  });
-
-  // Search history endpoints
-  app.get("/api/history", requireAuth, async (req, res) => {
-    try {
-      const user = getAuthenticatedUser(req);
-      if (!user) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-
-      const limit = parseInt(req.query.limit as string) || 50;
-      const history = await storage.getSearchQueriesByUser(user.id);
-      res.json(history.slice(0, limit));
-    } catch (error) {
-      console.error("History error:", error);
-      res.status(500).json({ message: "Failed to get search history" });
-    }
-  });
-
   // Role-based agent endpoint
-  app.post("/api/agent", requireAuth, async (req, res) => {
+  app.post("/api/agent", async (req, res) => {
     try {
       const { roleId, task, context, includeWebSearch = true } = req.body;
       
@@ -442,7 +192,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...result,
         timestamp: new Date().toISOString()
       });
-    } catch (error: any) {
+    } catch (error) {
       console.error("Agent endpoint error:", error);
       res.status(500).json({ message: error.message || "Internal server error" });
     }
@@ -476,7 +226,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         : await imageGenerationService.generateImage({ prompt });
 
       res.json(result);
-    } catch (error: any) {
+    } catch (error) {
       console.error("Image generation endpoint error:", error);
       res.status(500).json({ message: error.message || "Internal server error" });
     }
@@ -500,7 +250,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       res.json(result);
-    } catch (error: any) {
+    } catch (error) {
       console.error("Export endpoint error:", error);
       res.status(500).json({ message: error.message || "Internal server error" });
     }
@@ -513,10 +263,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userIdNum = userId ? parseInt(userId as string) : undefined;
       const limitNum = limit ? parseInt(limit as string) : 50;
 
-      if (!userIdNum) {
-        return res.status(400).json({ message: "User ID is required" });
-      }
-      const history = await storage.getSearchHistory(userIdNum.toString(), limitNum);
+      const history = await storage.getSearchHistory(userIdNum, limitNum);
       res.json(history);
     } catch (error) {
       console.error("History endpoint error:", error);
@@ -714,221 +461,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch workflows" });
     }
   });
-
-  // File Upload Routes
-  app.post("/api/upload", requireAuth, upload.array('files', 5), async (req, res) => {
-    try {
-      const user = getAuthenticatedUser(req);
-      const files = req.files as Express.Multer.File[];
-      
-      if (!files || files.length === 0) {
-        return res.status(400).json({ message: "No files uploaded" });
-      }
-
-      const uploadedFiles = await Promise.all(files.map(async (file) => {
-        // Process the file based on type
-        let processedUrl = `/uploads/${file.filename}`;
-        let metadata: any = {
-          originalName: file.originalname,
-          size: file.size,
-          mimetype: file.mimetype,
-          uploadedAt: new Date().toISOString()
-        };
-
-        // If it's an image, create thumbnails and analyze
-        if (file.mimetype.startsWith('image/')) {
-          try {
-            const analysis = await imageService.analyzeImage(file.path);
-            metadata.analysis = analysis;
-            
-            // Generate thumbnail
-            const thumbnailPath = await imageService.generateThumbnail(file.path);
-            metadata.thumbnail = thumbnailPath;
-          } catch (error) {
-            console.error('Image processing error:', error);
-          }
-        }
-
-        // If it's a document, extract text
-        if (file.mimetype.includes('pdf') || file.mimetype.includes('document')) {
-          try {
-            const extractedText = await documentIntelligenceService.extractText(file.path);
-            metadata.extractedText = extractedText;
-          } catch (error) {
-            console.error('Document processing error:', error);
-          }
-        }
-
-        return {
-          id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-          filename: file.filename,
-          originalName: file.originalname,
-          url: processedUrl,
-          size: file.size,
-          mimetype: file.mimetype,
-          metadata
-        };
-      }));
-
-      res.json({
-        message: "Files uploaded successfully",
-        files: uploadedFiles,
-        count: uploadedFiles.length
-      });
-
-    } catch (error) {
-      console.error("File upload error:", error);
-      res.status(500).json({ 
-        message: "Failed to upload files",
-        error: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined
-      });
-    }
-  });
-
-  // Image Generation Routes
-  app.post("/api/generate/image", requireAuth, async (req, res) => {
-    try {
-      const user = getAuthenticatedUser(req);
-      if (!user) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
-      const { prompt, style = "realistic", size = "1024x1024", count = 1 } = req.body;
-
-      if (!prompt) {
-        return res.status(400).json({ message: "Prompt is required" });
-      }
-
-      const generationResult = await imageGenerationService.generateFromContext(prompt, "concept");
-
-      res.json({
-        message: "Image generation started",
-        ...generationResult
-      });
-
-    } catch (error) {
-      console.error("Image generation error:", error);
-      res.status(500).json({ 
-        message: "Failed to generate image",
-        error: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined
-      });
-    }
-  });
-
-  app.get("/api/generate/image/:id/status", requireAuth, async (req, res) => {
-    try {
-      const { id } = req.params;
-      const status = await imageGenerationService.getGenerationStatus(id);
-      res.json(status);
-    } catch (error) {
-      console.error("Image status error:", error);
-      res.status(500).json({ message: "Failed to get generation status" });
-    }
-  });
-
-  // Video Generation Routes
-  app.post("/api/generate/video", requireAuth, async (req, res) => {
-    try {
-      const user = getAuthenticatedUser(req);
-      const { topic, style = "educational", duration = 30 } = req.body;
-
-      if (!topic) {
-        return res.status(400).json({ message: "Topic is required" });
-      }
-
-      const videoResult = await videoService.generateExplanationVideo(topic, `Generated script for ${topic}`, style);
-
-      res.json({
-        message: "Video generation started",
-        ...videoResult
-      });
-
-    } catch (error) {
-      console.error("Video generation error:", error);
-      res.status(500).json({ 
-        message: "Failed to generate video",
-        error: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined
-      });
-    }
-  });
-
-  app.get("/api/generate/video/:id/status", requireAuth, async (req, res) => {
-    try {
-      const { id } = req.params;
-      const status = await videoService.getVideoStatus(id);
-      res.json(status);
-    } catch (error) {
-      console.error("Video status error:", error);
-      res.status(500).json({ message: "Failed to get video status" });
-    }
-  });
-
-  // Image Analysis Route
-  app.post("/api/analyze/image", requireAuth, upload.single('image'), async (req, res) => {
-    try {
-      const user = getAuthenticatedUser(req);
-      const file = req.file;
-
-      if (!file) {
-        return res.status(400).json({ message: "No image file provided" });
-      }
-
-      const analysis = await imageService.analyzeImage(file.path);
-      
-      res.json({
-        message: "Image analyzed successfully",
-        analysis,
-        filename: file.filename
-      });
-
-    } catch (error) {
-      console.error("Image analysis error:", error);
-      res.status(500).json({ 
-        message: "Failed to analyze image",
-        error: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined
-      });
-    }
-  });
-
-  // Document Intelligence Routes
-  app.post("/api/analyze/document", requireAuth, upload.single('document'), async (req, res) => {
-    try {
-      const user = getAuthenticatedUser(req);
-      const file = req.file;
-
-      if (!file) {
-        return res.status(400).json({ message: "No document file provided" });
-      }
-
-      const extractedText = await documentIntelligenceService.extractText?.(file.path) || "Text extraction not available";
-      const analysis = {
-        extractedText,
-        summary: `Document analysis for ${file.originalname}`,
-        keyTopics: ["Topic 1", "Topic 2", "Topic 3"],
-        metadata: {
-          pageCount: 1,
-          wordCount: extractedText.split(' ').length
-        }
-      };
-      
-      res.json({
-        message: "Document analyzed successfully",
-        analysis,
-        filename: file.filename
-      });
-
-    } catch (error) {
-      console.error("Document analysis error:", error);
-      res.status(500).json({ 
-        message: "Failed to analyze document",
-        error: process.env.NODE_ENV === 'development' ? (error as Error).message : undefined
-      });
-    }
-  });
-
-  // Serve uploaded files
-  app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
-  app.use('/exports', express.static(path.join(process.cwd(), 'exports')));
-  app.use('/generated-images', express.static(path.join(process.cwd(), 'generated-images')));
 
   return httpServer;
 }

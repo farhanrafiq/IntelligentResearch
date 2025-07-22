@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import SimpleAskBox from "./components/SimpleAskBox";
+import App from "./App";
 import "./index.css";
 
 // Global error handler for unhandled promise rejections
@@ -14,4 +14,4 @@ window.addEventListener('error', (event) => {
   console.error('Uncaught error:', event.error);
 });
 
-createRoot(document.getElementById("root")!).render(<SimpleAskBox />);
+createRoot(document.getElementById("root")!).render(<App />);

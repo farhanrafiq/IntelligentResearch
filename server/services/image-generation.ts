@@ -9,8 +9,6 @@ export interface ImageGenerationRequest {
   style?: "realistic" | "artistic" | "technical" | "wireframe" | "diagram";
   size?: "1024x1024" | "1792x1024" | "1024x1792";
   quality?: "standard" | "hd";
-  count?: number;
-  userId?: string;
 }
 
 export interface ImageGenerationResult {
@@ -98,12 +96,9 @@ export class ImageGenerationService {
       diagram: "Use an infographic style with icons, clear hierarchy, and educational visual elements."
     };
 
-    const basePrompt = basePrompts[type as keyof typeof basePrompts] || basePrompts.concept;
-    const styleGuide = styleGuides[type as keyof typeof styleGuides] || styleGuides.concept;
-    
-    const fullPrompt = `${basePrompt} ${context.substring(0, 500)}
+    const fullPrompt = `${basePrompts[type]} ${context.substring(0, 500)}
 
-Style: ${styleGuide}
+Style: ${styleGuides[type]}
 
 Make it clear, professional, and visually informative. Avoid text-heavy designs.`;
 
@@ -125,7 +120,7 @@ Make it clear, professional, and visually informative. Avoid text-heavy designs.
       response_format: "url"
     });
 
-    const imageUrl = response.data?.[0]?.url;
+    const imageUrl = response.data[0].url;
     if (!imageUrl) {
       throw new Error("No image URL returned from DALL-E");
     }
@@ -361,91 +356,6 @@ Make it clear, professional, and visually informative. Avoid text-heavy designs.
     if (this.gemini) providers.push("Gemini");
     providers.push("SVG Fallback");
     return providers;
-  }
-  // Add missing methods for compatibility with routes
-  private generationQueue: Map<string, any> = new Map();
-
-  async getGenerationStatus(generationId: string): Promise<any> {
-    const result = this.generationQueue.get(generationId);
-    if (result) {
-      return result;
-    }
-    
-    // If not in queue, assume completed with mock data
-    return {
-      generationId,
-      status: "completed",
-      imageUrls: [`/generated-images/placeholder_${generationId}.png`],
-      thumbnails: [`/generated-images/placeholder_${generationId}_thumb.jpg`]
-    };
-  }
-
-  async generateConceptDiagram(topic: string, style: string = "technical"): Promise<any> {
-    const request: ImageGenerationRequest = {
-      prompt: `Create a detailed concept diagram explaining ${topic}. Include key components, relationships, and flow between elements. Use clear labels and visual hierarchy.`,
-      style: "technical",
-      size: "1024x1024",
-      count: 1
-    };
-
-    const generationId = `concept_${Date.now()}`;
-    const result = {
-      generationId,
-      status: "processing",
-      estimatedTime: 30
-    };
-    
-    this.generationQueue.set(generationId, result);
-    
-    // Process asynchronously
-    setTimeout(async () => {
-      try {
-        const imageResult = await this.generateImage(request);
-        result.status = "completed";
-        result.imageUrls = [imageResult.localPath || imageResult.url];
-        this.generationQueue.set(generationId, result);
-      } catch (error) {
-        result.status = "failed";
-        result.error = (error as Error).message;
-        this.generationQueue.set(generationId, result);
-      }
-    }, 1000);
-
-    return result;
-  }
-
-  async generateInfographic(data: any[], title: string): Promise<any> {
-    const request: ImageGenerationRequest = {
-      prompt: `Create an informative infographic about "${title}". Include charts, statistics, icons, and visual elements. Make it engaging and easy to understand with clear visual hierarchy and modern design.`,
-      style: "artistic",
-      size: "1024x1792",
-      count: 1
-    };
-
-    const generationId = `infographic_${Date.now()}`;
-    const result = {
-      generationId,
-      status: "processing",
-      estimatedTime: 30
-    };
-    
-    this.generationQueue.set(generationId, result);
-    
-    // Process asynchronously
-    setTimeout(async () => {
-      try {
-        const imageResult = await this.generateImage(request);
-        result.status = "completed";
-        result.imageUrls = [imageResult.localPath || imageResult.url];
-        this.generationQueue.set(generationId, result);
-      } catch (error) {
-        result.status = "failed";
-        result.error = (error as Error).message;
-        this.generationQueue.set(generationId, result);
-      }
-    }, 1000);
-
-    return result;
   }
 }
 

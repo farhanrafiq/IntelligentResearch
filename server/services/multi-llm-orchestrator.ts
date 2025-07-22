@@ -219,41 +219,23 @@ export class MultiLLMOrchestrator {
   private async callOpenAI(modelId: string, prompt: string, systemPrompt?: string, maxTokens: number = 4000) {
     if (!this.openai) throw new Error("OpenAI client not initialized");
 
-    try {
-      const messages: any[] = [];
-      if (systemPrompt) {
-        messages.push({ role: "system", content: systemPrompt });
-      }
-      messages.push({ role: "user", content: prompt });
-
-      const response = await this.openai.chat.completions.create({
-        model: modelId,
-        messages,
-        max_tokens: maxTokens,
-        temperature: 0.7
-      });
-
-      return {
-        content: response.choices[0].message.content || "",
-        tokenUsage: response.usage?.total_tokens || 0
-      };
-    } catch (error: any) {
-      console.error('OpenAI API error:', error);
-      
-      // Handle specific OpenAI error types
-      if (error.status === 429) {
-        if (error.code === 'insufficient_quota') {
-          throw new Error('OpenAI API quota exceeded. Please check your billing details and add funds to your OpenAI account.');
-        }
-        throw new Error('OpenAI API rate limit exceeded. Please try again in a moment.');
-      }
-      
-      if (error.status === 401) {
-        throw new Error('Invalid OpenAI API key. Please check your API key configuration.');
-      }
-      
-      throw new Error(`OpenAI API error: ${error.message}`);
+    const messages: any[] = [];
+    if (systemPrompt) {
+      messages.push({ role: "system", content: systemPrompt });
     }
+    messages.push({ role: "user", content: prompt });
+
+    const response = await this.openai.chat.completions.create({
+      model: modelId,
+      messages,
+      max_tokens: maxTokens,
+      temperature: 0.7
+    });
+
+    return {
+      content: response.choices[0].message.content || "",
+      tokenUsage: response.usage?.total_tokens || 0
+    };
   }
 
   private async callAnthropic(modelId: string, prompt: string, systemPrompt?: string, maxTokens: number = 4000) {

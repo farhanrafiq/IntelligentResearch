@@ -68,26 +68,6 @@ export class DocumentIntelligenceService {
     }
   }
 
-  async extractText(filePath: string): Promise<string> {
-    try {
-      const fileExtension = path.extname(filePath).toLowerCase();
-      
-      switch (fileExtension) {
-        case '.pdf':
-          return await this.extractPDFContent(filePath);
-        case '.docx':
-          return await this.extractDOCXContent(filePath);
-        case '.txt':
-          return readFileSync(filePath, 'utf-8');
-        default:
-          return `Text extraction not supported for ${fileExtension} files`;
-      }
-    } catch (error) {
-      console.error('Text extraction error:', error);
-      return `Failed to extract text from ${filePath}`;
-    }
-  }
-
   async analyzeDocument(filePath: string, fileName: string): Promise<DocumentAnalysis> {
     const fileExtension = fileName.split('.').pop()?.toLowerCase();
     const fileType = this.determineFileType(fileExtension || "");

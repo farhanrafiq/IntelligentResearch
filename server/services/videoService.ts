@@ -55,7 +55,7 @@ export class VideoService {
   private generateVideoScript(topic: string, style: string, duration: number): string {
     // Generate script based on topic and style
     const scripts = {
-      educational: `Welcome to our explanation of ${topic}. Let's break this down step by step...`,
+      educational: `Welcome to QuantaFONS AI's explanation of ${topic}. Let's break this down step by step...`,
       entertaining: `Ever wondered about ${topic}? Get ready for an exciting journey through...`,
       professional: `This presentation covers ${topic}, examining key concepts and practical applications...`
     };
