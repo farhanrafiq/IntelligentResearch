@@ -20,20 +20,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log("Processing query:", userQuery);
 
-      // Direct OpenAI call
-      const aiResponse = await multiLLMOrchestrator.generateResponse(
-        "gpt-4o",
-        userQuery,
-        "You are a helpful AI assistant. Provide clear, accurate, and helpful responses to user questions."
-      );
+      // Try OpenAI first, fall back to demo mode if quota exceeded
+      let response;
+      
+      try {
+        const aiResponse = await multiLLMOrchestrator.generateResponse(
+          "gpt-4o",
+          userQuery,
+          "You are a helpful AI assistant. Provide clear, accurate, and helpful responses to user questions."
+        );
 
-      console.log("AI response generated:", aiResponse.content.substring(0, 100) + "...");
+        console.log("AI response generated:", aiResponse.content.substring(0, 100) + "...");
 
-      const response = {
-        answer: aiResponse.content,
-        model: "gpt-4o",
-        usage: aiResponse.tokenUsage
-      };
+        response = {
+          answer: aiResponse.content,
+          model: "gpt-4o",
+          usage: aiResponse.tokenUsage
+        };
+      } catch (error: any) {
+        if (error.message && error.message.includes('quota exceeded')) {
+          console.log("OpenAI quota exceeded, using demo mode");
+          // Demo mode response
+          response = {
+            answer: `Demo Mode: I received your question "${userQuery}" and would normally process it with GPT-4o. However, the OpenAI API quota has been exceeded. To get real AI responses, please ensure your OpenAI account has sufficient credits and billing is properly configured.\n\nFor testing purposes, here's what the system would do:\n1. Send your question to OpenAI's GPT-4o model\n2. Process the response with advanced AI capabilities\n3. Return a comprehensive, helpful answer\n\nThe QuantaFONS AI system is fully functional - it just needs proper API credits to provide real responses.`,
+            model: "demo-mode",
+            usage: 0,
+            demo: true
+          };
+        } else {
+          throw error;
+        }
+      }
 
       res.json(response);
 
