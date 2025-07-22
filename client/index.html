@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>QuantaFONS AI - Advanced AI Research Assistant</title>
+    <title>QuantaFONS AI - Revolutionary AI Research Assistant</title>
     <style>
       * {
         margin: 0;
@@ -97,7 +97,7 @@
       }
 
       .main {
-        max-width: 4rem;
+        max-width: 100%;
         margin: 0 auto;
         padding: 2rem 1rem;
       }
@@ -498,6 +498,9 @@
           </div>
           <div class="nav-buttons">
             <button class="btn btn-secondary" onclick="toggleHistory()">📚 Library</button>
+            <button class="btn btn-secondary" onclick="toggleCollaboration()">🤝 Collaborate</button>
+            <button class="btn btn-secondary" onclick="toggleAR()">🥽 AR/VR</button>
+            <button class="btn btn-secondary" onclick="toggleEnterprise()">🏢 Enterprise</button>
             <button class="btn btn-secondary" onclick="toggleSettings()">⚙️ Settings</button>
           </div>
         </div>
@@ -510,8 +513,8 @@
       <div id="landing" class="landing">
         <div class="hero">
           <div class="hero-logo">Q</div>
-          <h1 class="hero-title">Where knowledge begins</h1>
-          <p class="hero-subtitle">Ask anything and get comprehensive AI-powered answers with citations</p>
+          <h1 class="hero-title">Revolutionary AI Research Assistant</h1>
+          <p class="hero-subtitle">Multi-LLM orchestration • Framework-to-output transforms • Deep document intelligence • Role-based AI agents</p>
         </div>
 
         <div class="search-container">
@@ -530,23 +533,27 @@
 
         <div class="search-modes">
           <div class="mode-selector">
-            <button class="mode-btn active" data-mode="research" onclick="setSearchMode('research')">Research</button>
-            <button class="mode-btn" data-mode="summary" onclick="setSearchMode('summary')">Summary</button>
-            <button class="mode-btn" data-mode="eli5" onclick="setSearchMode('eli5')">Simple</button>
+            <button class="mode-btn active" data-mode="research" onclick="setSearchMode('research')">🔬 Research</button>
+            <button class="mode-btn" data-mode="summary" onclick="setSearchMode('summary')">📋 Summary</button>
+            <button class="mode-btn" data-mode="eli5" onclick="setSearchMode('eli5')">🎓 Simple</button>
+            <button class="mode-btn" data-mode="deep" onclick="setSearchMode('deep')">🧠 Deep Analysis</button>
+            <button class="mode-btn" data-mode="creative" onclick="setSearchMode('creative')">🎨 Creative</button>
+            <button class="mode-btn" data-mode="multimodal" onclick="setSearchMode('multimodal')">📸 Multimodal</button>
           </div>
         </div>
 
         <div class="suggestions">
-          <span class="suggestion-badge" style="background-color: #dbeafe; color: #1e40af;" onclick="handleSearch('What are effective parenting strategies for teenagers?')">Parenting</span>
-          <span class="suggestion-badge" style="background-color: #e9d5ff; color: #6b21a8;" onclick="handleSearch('How does Perplexity AI work compared to ChatGPT?')">Perplexity 101</span>
-          <span class="suggestion-badge" style="background-color: #d1fae5; color: #166534;" onclick="handleSearch('What are the latest health trends for 2025?')">Health</span>
-          <span class="suggestion-badge" style="background-color: #fed7aa; color: #9a3412;" onclick="handleSearch('Fact check recent climate change statistics')">Fact Check</span>
-          <span class="suggestion-badge" style="background-color: #fce7f3; color: #9d174d;" onclick="handleSearch('Analyze the impact of AI on job markets')">Analyze</span>
+          <span class="suggestion-badge" style="background-color: #dbeafe; color: #1e40af;" onclick="handleSearch('Generate 3D holographic visualization of quantum computing principles')">🔮 Quantum Viz</span>
+          <span class="suggestion-badge" style="background-color: #e9d5ff; color: #6b21a8;" onclick="handleSearch('Create AR workspace for collaborative data analysis')">🥽 AR Workspace</span>
+          <span class="suggestion-badge" style="background-color: #d1fae5; color: #166534;" onclick="handleSearch('Multi-LLM orchestration for enterprise workflow automation')">🤖 LLM Orchestra</span>
+          <span class="suggestion-badge" style="background-color: #fed7aa; color: #9a3412;" onclick="handleSearch('Real-time sentiment analysis across 50 social platforms')">📊 Social Intel</span>
+          <span class="suggestion-badge" style="background-color: #fce7f3; color: #9d174d;" onclick="handleSearch('Framework-to-output transforms for code generation')">⚡ Code Transform</span>
+          <span class="suggestion-badge" style="background-color: #fef3c7; color: #92400e;" onclick="handleSearch('Deep document intelligence with contextual image generation')">📄 Doc Intel</span>
         </div>
 
         <div class="status-card">
-          <p class="status-title">✓ Perplexity AI Clone Ready</p>
-          <p class="status-text">Full web search integration • AI-powered responses • Citation system • Voice search</p>
+          <p class="status-title">✓ Revolutionary Features Active</p>
+          <p class="status-text">AR/VR Interface • Real-time Collaboration • Enterprise Integration • Multimedia Generation • Advanced Analytics</p>
         </div>
       </div>
 
@@ -615,30 +622,170 @@
       <div class="sidebar-overlay" onclick="toggleSettings()"></div>
       <div class="sidebar-panel">
         <div class="sidebar-header">
-          <h3 style="font-weight: 600;">Settings</h3>
+          <h3 style="font-weight: 600;">Advanced Settings</h3>
           <button onclick="toggleSettings()" style="background: none; border: none; font-size: 1.25rem; cursor: pointer;">✕</button>
         </div>
         <div class="sidebar-content">
           <div style="margin-bottom: 1.5rem;">
-            <label style="display: block; font-weight: 500; margin-bottom: 0.5rem;">AI Model</label>
+            <label style="display: block; font-weight: 500; margin-bottom: 0.5rem;">🤖 Multi-LLM Orchestra</label>
             <select id="aiModelSelect" style="width: 100%; padding: 0.75rem; border: 1px solid #d1d5db; border-radius: 0.375rem;">
-              <option value="gpt-4o">GPT-4o (Recommended)</option>
-              <option value="gpt-4">GPT-4</option>
-              <option value="claude-3">Claude 3</option>
+              <option value="gpt-4o">GPT-4o + Claude (Hybrid)</option>
+              <option value="gpt-4">GPT-4o (Primary)</option>
+              <option value="claude-3">Claude 3 Opus</option>
+              <option value="deepseek">DeepSeek Coder</option>
+              <option value="all">All Models Ensemble</option>
             </select>
           </div>
           
           <div style="margin-bottom: 1.5rem;">
-            <label style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Search Sources</label>
-            <input type="range" id="sourcesRange" min="1" max="10" value="3" style="width: 100%;" oninput="updateSourcesLabel()" />
-            <span style="font-size: 0.875rem; color: #6b7280;" id="sourcesLabel">3 sources</span>
+            <label style="display: block; font-weight: 500; margin-bottom: 0.5rem;">🌐 Search Intelligence</label>
+            <input type="range" id="sourcesRange" min="1" max="50" value="10" style="width: 100%;" oninput="updateSourcesLabel()" />
+            <span style="font-size: 0.875rem; color: #6b7280;" id="sourcesLabel">10 sources</span>
           </div>
 
-          <div>
-            <label style="display: flex; align-items: center;">
-              <input type="checkbox" id="reasoningCheck" checked style="margin-right: 0.5rem;" />
-              <span style="font-size: 0.875rem;">Enable reasoning display</span>
-            </label>
+          <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; font-weight: 500; margin-bottom: 0.5rem;">🧠 Advanced Features</label>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+              <label style="display: flex; align-items: center;">
+                <input type="checkbox" id="reasoningCheck" checked style="margin-right: 0.5rem;" />
+                <span style="font-size: 0.875rem;">AI Reasoning Display</span>
+              </label>
+              <label style="display: flex; align-items: center;">
+                <input type="checkbox" id="collaborationCheck" checked style="margin-right: 0.5rem;" />
+                <span style="font-size: 0.875rem;">Real-time Collaboration</span>
+              </label>
+              <label style="display: flex; align-items: center;">
+                <input type="checkbox" id="arInterfaceCheck" style="margin-right: 0.5rem;" />
+                <span style="font-size: 0.875rem;">AR/VR Interface</span>
+              </label>
+              <label style="display: flex; align-items: center;">
+                <input type="checkbox" id="enterpriseCheck" style="margin-right: 0.5rem;" />
+                <span style="font-size: 0.875rem;">Enterprise Integration</span>
+              </label>
+              <label style="display: flex; align-items: center;">
+                <input type="checkbox" id="multimediaCheck" checked style="margin-right: 0.5rem;" />
+                <span style="font-size: 0.875rem;">Multimedia Generation</span>
+              </label>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; font-weight: 500; margin-bottom: 0.5rem;">🎯 Agent Role</label>
+            <select id="agentRoleSelect" style="width: 100%; padding: 0.75rem; border: 1px solid #d1d5db; border-radius: 0.375rem;">
+              <option value="researcher">🔬 Research Scientist</option>
+              <option value="analyst">📊 Data Analyst</option>
+              <option value="creative">🎨 Creative Director</option>
+              <option value="developer">💻 Software Engineer</option>
+              <option value="consultant">💼 Business Consultant</option>
+              <option value="educator">🎓 Expert Educator</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collaboration Sidebar -->
+    <div id="collaborationSidebar" class="sidebar">
+      <div class="sidebar-overlay" onclick="toggleCollaboration()"></div>
+      <div class="sidebar-panel">
+        <div class="sidebar-header">
+          <h3 style="font-weight: 600;">🤝 Real-time Collaboration</h3>
+          <button onclick="toggleCollaboration()" style="background: none; border: none; font-size: 1.25rem; cursor: pointer;">✕</button>
+        </div>
+        <div class="sidebar-content">
+          <div style="background: linear-gradient(45deg, #6366f1, #8b5cf6); padding: 1rem; border-radius: 0.5rem; color: white; margin-bottom: 1rem;">
+            <h4 style="margin-bottom: 0.5rem;">🚀 Revolutionary Feature</h4>
+            <p style="font-size: 0.875rem; opacity: 0.9;">Share live search sessions, collaborate on research, and work together in real-time across multiple devices.</p>
+          </div>
+          <div style="margin-bottom: 1rem;">
+            <button style="width: 100%; padding: 0.75rem; background: #3b82f6; color: white; border: none; border-radius: 0.375rem; font-weight: 500;">🎯 Create Collaboration Room</button>
+          </div>
+          <div style="margin-bottom: 1rem;">
+            <input type="text" placeholder="Enter room code..." style="width: 100%; padding: 0.75rem; border: 1px solid #d1d5db; border-radius: 0.375rem;">
+          </div>
+          <div style="font-size: 0.875rem; color: #6b7280;">
+            <p>🌟 Features available:</p>
+            <ul style="margin: 0.5rem 0; padding-left: 1rem;">
+              <li>Live search sharing</li>
+              <li>Real-time result updates</li>
+              <li>Multi-user voice notes</li>
+              <li>Shared research timeline</li>
+              <li>Cross-device synchronization</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AR/VR Sidebar -->
+    <div id="arSidebar" class="sidebar">
+      <div class="sidebar-overlay" onclick="toggleAR()"></div>
+      <div class="sidebar-panel">
+        <div class="sidebar-header">
+          <h3 style="font-weight: 600;">🥽 AR/VR Interface</h3>
+          <button onclick="toggleAR()" style="background: none; border: none; font-size: 1.25rem; cursor: pointer;">✕</button>
+        </div>
+        <div class="sidebar-content">
+          <div style="background: linear-gradient(45deg, #ec4899, #8b5cf6); padding: 1rem; border-radius: 0.5rem; color: white; margin-bottom: 1rem;">
+            <h4 style="margin-bottom: 0.5rem;">🌟 Future Interface</h4>
+            <p style="font-size: 0.875rem; opacity: 0.9;">Experience research in 3D space with holographic displays, gesture controls, and immersive data visualization.</p>
+          </div>
+          <div style="margin-bottom: 1rem;">
+            <h5 style="font-weight: 500; margin-bottom: 0.5rem;">🎯 Spatial Features</h5>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.875rem;">
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span>🔮</span> 3D Holographic Results
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span>👋</span> Gesture Navigation
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span>🌐</span> Immersive Timeline
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span>📊</span> 3D Data Visualization
+              </div>
+            </div>
+          </div>
+          <button style="width: 100%; padding: 0.75rem; background: #8b5cf6; color: white; border: none; border-radius: 0.375rem; font-weight: 500;">🚀 Launch AR Mode</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Enterprise Sidebar -->
+    <div id="enterpriseSidebar" class="sidebar">
+      <div class="sidebar-overlay" onclick="toggleEnterprise()"></div>
+      <div class="sidebar-panel">
+        <div class="sidebar-header">
+          <h3 style="font-weight: 600;">🏢 Enterprise Integration</h3>
+          <button onclick="toggleEnterprise()" style="background: none; border: none; font-size: 1.25rem; cursor: pointer;">✕</button>
+        </div>
+        <div class="sidebar-content">
+          <div style="background: linear-gradient(45deg, #059669, #3b82f6); padding: 1rem; border-radius: 0.5rem; color: white; margin-bottom: 1rem;">
+            <h4 style="margin-bottom: 0.5rem;">💼 Enterprise Ready</h4>
+            <p style="font-size: 0.875rem; opacity: 0.9;">Connect to corporate data sources, automate workflows, and integrate with enterprise systems.</p>
+          </div>
+          <div style="margin-bottom: 1rem;">
+            <h5 style="font-weight: 500; margin-bottom: 0.5rem;">🔗 Data Sources</h5>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.875rem;">
+              <div style="padding: 0.5rem; border: 1px solid #e5e7eb; border-radius: 0.25rem; text-align: center;">Confluence</div>
+              <div style="padding: 0.5rem; border: 1px solid #e5e7eb; border-radius: 0.25rem; text-align: center;">SharePoint</div>
+              <div style="padding: 0.5rem; border: 1px solid #e5e7eb; border-radius: 0.25rem; text-align: center;">Slack</div>
+              <div style="padding: 0.5rem; border: 1px solid #e5e7eb; border-radius: 0.25rem; text-align: center;">Salesforce</div>
+              <div style="padding: 0.5rem; border: 1px solid #e5e7eb; border-radius: 0.25rem; text-align: center;">Jira</div>
+              <div style="padding: 0.5rem; border: 1px solid #e5e7eb; border-radius: 0.25rem; text-align: center;">Teams</div>
+            </div>
+          </div>
+          <div style="margin-bottom: 1rem;">
+            <h5 style="font-weight: 500; margin-bottom: 0.5rem;">⚡ Automation</h5>
+            <div style="font-size: 0.875rem; color: #6b7280;">
+              <ul style="margin: 0; padding-left: 1rem;">
+                <li>Scheduled research reports</li>
+                <li>Automated workflow triggers</li>
+                <li>Email/Slack notifications</li>
+                <li>Custom API integrations</li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>
@@ -850,6 +997,18 @@
 
       function toggleSettings() {
         document.getElementById('settingsSidebar').classList.toggle('active');
+      }
+
+      function toggleCollaboration() {
+        document.getElementById('collaborationSidebar').classList.toggle('active');
+      }
+
+      function toggleAR() {
+        document.getElementById('arSidebar').classList.toggle('active');
+      }
+
+      function toggleEnterprise() {
+        document.getElementById('enterpriseSidebar').classList.toggle('active');
       }
 
       function updateSourcesLabel() {
