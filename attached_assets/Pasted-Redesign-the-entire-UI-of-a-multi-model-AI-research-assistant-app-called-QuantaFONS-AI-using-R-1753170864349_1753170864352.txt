@@ -1,0 +1,145 @@
+Redesign the entire UI of a multi-model AI research assistant app called **QuantaFONS AI** using **React + Tailwind CSS**.
+
+The interface must be **minimalist**, **premium**, and **clean**, but also include all advanced features clearly and intuitively. Prioritize whitespace, sharp UX, and modern design patterns. It should compete visually with OpenAI, Perplexity, Claude, and Gemini.
+
+---
+
+## 🎯 PRIMARY OBJECTIVES:
+
+- All critical features must be accessible up-front.
+- UI must feel fast, intelligent, and elegant — not bulky or cluttered.
+- Must support advanced interactions (model switching, modes, citation handling, session history, reasoning toggles, etc.)
+
+---
+
+## 🧱 LAYOUT STRUCTURE:
+
+### 🔝 TOP NAVIGATION BAR (Fixed):
+- **Left:** QuantaFONS Logo (Q+F icon) + App Title
+- **Center:**
+  - Model Selector Dropdown (OpenAI GPT, Claude, Gemini, Mistral)
+  - Version Selector (e.g., GPT-3.5, GPT-4o, Claude 3, Gemini Pro)
+  - Mode Selector (Researcher, Analyst, Critic, ELI5)
+- **Right:**
+  - Login / Signup buttons (with Auth handling)
+  - Profile Dropdown (for Pro users)
+  - Theme Toggle (Dark/Light)
+
+---
+
+## 🔍 MAIN BODY:
+
+### 📥 GLOBAL SEARCH BAR:
+- Always fixed and centered at the top of the main panel.
+- Large, focus-animated input bar.
+- Search triggers:
+  - Fetches real-time web data via API
+  - Routes to selected model/version
+  - Renders answer + citations below
+
+---
+
+### 📤 OUTPUT PANEL (Dynamic):
+Each AI response should render inside a **Card Component** with:
+- Markdown-formatted rich text
+- Code highlighting support
+- Source citations as pill-style links with on-hover preview
+- Toggle buttons:
+  - Show/Hide Reasoning Process
+  - Show/Hide Sources
+- Action Buttons:
+  - Copy Answer
+  - Export as PDF
+  - Save to History
+
+---
+
+## 🧩 SIDE PANELS:
+
+### 📚 LEFT SIDEBAR (Session History):
+- List of saved chats (title, date, model, mode)
+- Filter by model / mode / date
+- Optional pin/favorite option
+- Scrollable with collapsible toggle
+
+### ⚙️ RIGHT SIDEBAR (Optional Drawer):
+- Future features, beta flags
+- Version changelog
+- Support/contact
+- Personalization settings (font size, compact mode, history sync)
+
+---
+
+## 🔐 USER AUTH + ROLE-BASED UI:
+
+- Use Supabase for login/signup
+- If logged in:
+  - Show name + avatar
+  - Display “Free” or “Pro” tag
+  - Free users can only access GPT-3.5 with limits (5 queries/day)
+  - Pro users unlock:
+    - All models
+    - Unlimited queries
+    - Full export
+    - History persistence
+
+---
+
+## 🧠 ADVANCED FEATURES (Visible):
+
+- Multi-model selector (GPT, Claude, Gemini, Mistral)
+- Version selector for each provider
+- Mode-based cognitive prompts:
+  - Researcher = Longform, objective
+  - Analyst = Trends, insights, visuals
+  - Critic = Contradictions, logical tension
+  - ELI5 = Layperson-friendly
+- Show step-by-step reasoning toggle
+- Real-time citation rendering
+- PDF export
+- Chat memory (stored with timestamp, model, mode, and input)
+
+---
+
+## 🖼️ DESIGN SYSTEM:
+
+- Font: `Inter`, `IBM Plex`, or `Space Grotesk`
+- Primary color: Steel Blue `#1f2a44`
+- Accent: Mint `#48D1A8` or Gold `#FFCB47`
+- Background: Glassmorphism panels on blur/frosted surface
+- Cards: Rounded corners (2xl), hover shadow, soft motion
+- Animations: Use Framer Motion for:
+  - Page transitions
+  - Button hovers
+  - Message loading
+- Dark mode: Full theme switch with localStorage persistence
+
+---
+
+## 📱 RESPONSIVENESS:
+
+- Mobile view:
+  - Left and right sidebars become bottom drawers
+  - Input stays fixed on top
+  - All actions must be one-thumb accessible
+
+---
+
+## 🚫 AVOID:
+
+- Over-cluttered UI
+- Icon overload
+- Plain monochrome designs with no hierarchy
+- Hiding core features behind too many layers
+
+---
+
+## 📌 FINAL NOTES:
+
+- Brand Identity: Scientific, Clean, Functional, Premium
+- App Name: **QuantaFONS AI**
+- Tagline: *Every Brain. One Interface.*
+- The UI must look like an intelligent workspace, not a generic chatbot.
+
+Deliver a **fully structured React + Tailwind app** with all above components broken into modular folders, reusable states, and a visual hierarchy ready to scale into production.
+
