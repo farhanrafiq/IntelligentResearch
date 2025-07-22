@@ -81,22 +81,22 @@
       }
 
       .btn-primary {
-        background-color: #3b82f6;
+        background-color: #1a1a1a;
         color: white;
       }
 
       .btn-primary:hover:not(:disabled) {
-        background-color: #2563eb;
+        background-color: #333;
       }
 
       .btn-secondary {
-        background-color: #f3f4f6;
-        color: #374151;
-        border: 1px solid #d1d5db;
+        background-color: #ffffff;
+        color: #1a1a1a;
+        border: 1px solid #e5e5e5;
       }
 
       .btn-secondary:hover:not(:disabled) {
-        background-color: #e5e7eb;
+        background-color: #f8f9fa;
       }
 
       .btn:disabled {
@@ -123,13 +123,13 @@
       }
 
       .hero-logo {
-        width: 3rem;
-        height: 3rem;
+        width: 4rem;
+        height: 4rem;
         background-image: url('@assets/logo qf_1753166824848.png');
         background-size: contain;
         background-repeat: no-repeat;
         background-position: center;
-        margin: 0 auto 1.5rem;
+        margin: 0 auto 2rem;
       }
 
       .hero-title {
@@ -187,7 +187,9 @@
         top: 50%;
         transform: translateY(-50%);
         color: #666;
-        font-size: 1.125rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
 
       .icon-btn {
@@ -197,11 +199,11 @@
         border: none;
         cursor: pointer;
         border-radius: 50%;
-        font-size: 0.875rem;
         transition: background-color 0.2s;
         display: flex;
         align-items: center;
         justify-content: center;
+        color: #1a1a1a;
       }
 
       .icon-btn:hover {
@@ -608,7 +610,12 @@
         </div>
 
         <div class="search-container">
-          <div class="search-icon">🔍</div>
+          <div class="search-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.35-4.35"></path>
+            </svg>
+          </div>
           <input 
             type="text" 
             id="searchInput"
@@ -618,8 +625,17 @@
           />
           <div class="search-buttons">
             <input type="file" id="fileInput" multiple accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.mp4,.mp3" style="display: none;" onchange="handleFileUpload(event)" />
-            <button class="icon-btn" onclick="document.getElementById('fileInput').click()" title="Upload files">📎</button>
-            <button class="icon-btn" onclick="startVoiceSearch()" title="Voice search">🎤</button>
+            <button class="icon-btn" onclick="document.getElementById('fileInput').click()" title="Upload files">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66L9.64 16.2a2 2 0 0 1-2.83-2.83l8.49-8.49"></path>
+              </svg>
+            </button>
+            <button class="icon-btn" onclick="startVoiceSearch()" title="Voice search">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m12 1 0 22"></path>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+              </svg>
+            </button>
             <button class="btn btn-primary" onclick="handleSearch()" id="searchBtn">Send</button>
           </div>
         </div>
