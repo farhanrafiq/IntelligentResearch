@@ -507,6 +507,81 @@
       .hidden {
         display: none;
       }
+
+      /* Advanced Features Grid */
+      .features-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin: 3rem 0;
+        max-width: 1000px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .feature-card {
+        background: #ffffff;
+        border: 1px solid #e5e5e5;
+        border-radius: 0.75rem;
+        padding: 2rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-align: left;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      }
+
+      .feature-card:hover {
+        border-color: #1a1a1a;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+      }
+
+      .feature-card h3 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #1a1a1a;
+        margin-bottom: 0.75rem;
+        letter-spacing: -0.02em;
+      }
+
+      .feature-card p {
+        color: #666;
+        line-height: 1.6;
+        font-size: 0.95rem;
+      }
+
+      /* Quick Features */
+      .quick-features {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        justify-content: center;
+        margin: 2rem 0;
+      }
+
+      .quick-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1.5rem;
+        background: #ffffff;
+        border: 1px solid #e5e5e5;
+        border-radius: 0.5rem;
+        color: #1a1a1a;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-weight: 500;
+        text-decoration: none;
+      }
+
+      .quick-btn:hover {
+        background: #f8f9fa;
+        border-color: #1a1a1a;
+      }
+
+      .quick-icon {
+        font-size: 1rem;
+      }
     </style>
   </head>
   <body>
@@ -519,11 +594,8 @@
             <span class="logo-text">QuantaFONS</span>
           </div>
           <div class="nav-buttons">
-            <button class="btn btn-secondary" onclick="toggleHistory()">Library</button>
-            <button class="btn btn-secondary" onclick="toggleCollaboration()">Collaborate</button>
-            <button class="btn btn-secondary" onclick="toggleAR()">AR/VR</button>
-            <button class="btn btn-secondary" onclick="toggleEnterprise()">Enterprise</button>
-            <button class="btn btn-secondary" onclick="toggleSettings()">Settings</button>
+            <button class="btn btn-secondary" onclick="toggleHistory()">History</button>
+            <button class="btn btn-secondary" onclick="showLogin()">Login</button>
           </div>
         </div>
       </div>
@@ -564,18 +636,52 @@
           </div>
         </div>
 
-        <div class="suggestions">
-          <span class="suggestion-badge" style="background-color: #ffffff; color: #1a1a1a; border: 1px solid #e5e5e5;" onclick="handleSearch('Multi-LLM orchestration for enterprise workflows')">Multi-LLM Orchestra</span>
-          <span class="suggestion-badge" style="background-color: #ffffff; color: #1a1a1a; border: 1px solid #e5e5e5;" onclick="handleSearch('AR workspace collaboration platform')">AR Workspace</span>
-          <span class="suggestion-badge" style="background-color: #ffffff; color: #1a1a1a; border: 1px solid #e5e5e5;" onclick="handleSearch('Deep document intelligence analysis')">Document Intelligence</span>
-          <span class="suggestion-badge" style="background-color: #ffffff; color: #1a1a1a; border: 1px solid #e5e5e5;" onclick="handleSearch('Framework-to-output transforms')">Code Transform</span>
-          <span class="suggestion-badge" style="background-color: #ffffff; color: #1a1a1a; border: 1px solid #e5e5e5;" onclick="handleSearch('Real-time sentiment analysis platform')">Analytics</span>
-          <span class="suggestion-badge" style="background-color: #ffffff; color: #1a1a1a; border: 1px solid #e5e5e5;" onclick="handleSearch('Enterprise integration solutions')">Enterprise</span>
+        <!-- Advanced Features Grid -->
+        <div class="features-grid">
+          <div class="feature-card" onclick="activateFeature('multi-llm')">
+            <h3>Multi-LLM Orchestration</h3>
+            <p>Coordinate multiple AI models simultaneously for comprehensive analysis and cross-validation of results</p>
+          </div>
+          <div class="feature-card" onclick="activateFeature('ar-interface')">
+            <h3>AR/VR Interface</h3>
+            <p>Immersive 3D workspace for data visualization and spatial interaction with research materials</p>
+          </div>
+          <div class="feature-card" onclick="activateFeature('collaboration')">
+            <h3>Real-time Collaboration</h3>
+            <p>Live collaborative research sessions with team members across multiple devices and platforms</p>
+          </div>
+          <div class="feature-card" onclick="activateFeature('enterprise')">
+            <h3>Enterprise Integration</h3>
+            <p>Connect to corporate data sources, workflows, and enterprise systems for seamless integration</p>
+          </div>
+          <div class="feature-card" onclick="activateFeature('framework')">
+            <h3>Framework-to-Output Transforms</h3>
+            <p>Intelligent code generation and framework conversion with automated optimization processes</p>
+          </div>
+          <div class="feature-card" onclick="activateFeature('document-intel')">
+            <h3>Deep Document Intelligence</h3>
+            <p>Advanced document analysis with contextual understanding and automated insight extraction</p>
+          </div>
         </div>
 
-        <div class="status-card">
-          <p class="status-title">Advanced AI Research Platform</p>
-          <p class="status-text">Multi-model orchestration • Real-time collaboration • Enterprise integration • Advanced analytics • Framework transforms</p>
+        <!-- Quick Access Features -->
+        <div class="quick-features">
+          <button class="quick-btn" onclick="toggleSettings()">
+            <span class="quick-icon">⚙️</span>
+            <span>Advanced Settings</span>
+          </button>
+          <button class="quick-btn" onclick="toggleCollaboration()">
+            <span class="quick-icon">👥</span>
+            <span>Collaboration Hub</span>
+          </button>
+          <button class="quick-btn" onclick="toggleAnalytics()">
+            <span class="quick-icon">📊</span>
+            <span>Analytics Dashboard</span>
+          </button>
+          <button class="quick-btn" onclick="toggleWorkflows()">
+            <span class="quick-icon">🔄</span>
+            <span>Workflow Automation</span>
+          </button>
         </div>
       </div>
 
@@ -1031,6 +1137,43 @@
 
       function toggleEnterprise() {
         document.getElementById('enterpriseSidebar').classList.toggle('active');
+      }
+
+      function showLogin() {
+        alert('Login functionality - would redirect to authentication page');
+      }
+
+      function activateFeature(feature) {
+        console.log(`Activating feature: ${feature}`);
+        // Add specific feature activation logic here
+        switch(feature) {
+          case 'multi-llm':
+            toggleSettings();
+            break;
+          case 'ar-interface':
+            toggleAR();
+            break;
+          case 'collaboration':
+            toggleCollaboration();
+            break;
+          case 'enterprise':
+            toggleEnterprise();
+            break;
+          case 'framework':
+            alert('Framework-to-Output Transforms - Advanced code generation system');
+            break;
+          case 'document-intel':
+            alert('Deep Document Intelligence - Advanced document analysis system');
+            break;
+        }
+      }
+
+      function toggleAnalytics() {
+        alert('Analytics Dashboard - Advanced research analytics and insights');
+      }
+
+      function toggleWorkflows() {
+        alert('Workflow Automation - Automated research and analysis workflows');
       }
 
       function updateSourcesLabel() {
