@@ -1,129 +1,110 @@
-import { SearchSource } from "@shared/schema";
+import type { SearchSource } from "@shared/schema";
 
-export interface SearchResult {
-  title: string;
-  url: string;
-  description: string;
-  domain: string;
-  date?: string;
+export interface WebSearchResult {
+  sources: SearchSource[];
+  totalResults: number;
+  searchTime: number;
 }
 
-class WebSearchService {
-  private async searchBing(query: string, count: number = 10): Promise<SearchResult[]> {
-    if (!process.env.BING_SEARCH_API_KEY) {
-      console.log("Bing Search API key not found, using demo mode");
-      return this.getDemoResults(query);
-    }
+export class WebSearchService {
+  private bingApiKey: string | undefined;
+  private serpApiKey: string | undefined;
 
+  constructor() {
+    this.bingApiKey = process.env.BING_SEARCH_API_KEY;
+    this.serpApiKey = process.env.SERP_API_KEY;
+  }
+
+  async search(query: string, maxResults: number = 10): Promise<WebSearchResult> {
+    const startTime = Date.now();
+    
     try {
-      const response = await fetch(
-        `https://api.bing.microsoft.com/v7.0/search?q=${encodeURIComponent(query)}&count=${count}&responseFilter=Webpages`,
-        {
-          headers: {
-            'Ocp-Apim-Subscription-Key': process.env.BING_SEARCH_API_KEY,
-          },
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`Bing API error: ${response.status}`);
+      // Try Bing Search first
+      if (this.bingApiKey) {
+        return await this.searchWithBing(query, maxResults);
       }
-
-      const data = await response.json();
       
-      return data.webPages?.value?.map((item: any) => ({
-        title: item.name,
-        url: item.url,
-        description: item.snippet,
-        domain: new URL(item.url).hostname,
-        date: item.dateLastCrawled || undefined,
-      })) || [];
-    } catch (error) {
-      console.error("Bing search error:", error);
-      return this.getDemoResults(query);
-    }
-  }
-
-  private async searchSerp(query: string, count: number = 10): Promise<SearchResult[]> {
-    if (!process.env.SERP_API_KEY) {
-      console.log("SerpAPI key not found, using demo mode");
-      return this.getDemoResults(query);
-    }
-
-    try {
-      const response = await fetch(
-        `https://serpapi.com/search?q=${encodeURIComponent(query)}&num=${count}&api_key=${process.env.SERP_API_KEY}`
-      );
-
-      if (!response.ok) {
-        throw new Error(`SerpAPI error: ${response.status}`);
+      // Fallback to SerpAPI
+      if (this.serpApiKey) {
+        return await this.searchWithSerpAPI(query, maxResults);
       }
-
-      const data = await response.json();
       
-      return data.organic_results?.map((item: any) => ({
-        title: item.title,
-        url: item.link,
-        description: item.snippet,
-        domain: item.displayed_link || new URL(item.link).hostname,
-        date: item.date || undefined,
-      })) || [];
+      throw new Error("No search API keys configured");
     } catch (error) {
-      console.error("SerpAPI search error:", error);
-      return this.getDemoResults(query);
+      console.error("Web search failed:", error);
+      return {
+        sources: [],
+        totalResults: 0,
+        searchTime: Date.now() - startTime
+      };
     }
   }
 
-  private getDemoResults(query: string): SearchResult[] {
-    // Provide realistic demo results based on query topic
-    const demoResults = [
-      {
-        title: `Understanding ${query}: A Comprehensive Guide`,
-        url: `https://example.com/guide-${query.replace(/\s+/g, '-').toLowerCase()}`,
-        description: `Learn everything about ${query} with this detailed guide covering key concepts, applications, and best practices.`,
-        domain: "example.com",
-        date: new Date().toISOString(),
-      },
-      {
-        title: `Latest Research on ${query}`,
-        url: `https://research.example.org/${query.replace(/\s+/g, '-').toLowerCase()}`,
-        description: `Recent scientific findings and academic research related to ${query}, including methodology and conclusions.`,
-        domain: "research.example.org",
-        date: new Date(Date.now() - 86400000).toISOString(),
-      },
-      {
-        title: `${query}: Expert Analysis and Insights`,
-        url: `https://experts.example.net/analysis/${query.replace(/\s+/g, '-').toLowerCase()}`,
-        description: `Professional analysis and expert opinions on ${query}, featuring industry leaders and thought leaders.`,
-        domain: "experts.example.net",
-        date: new Date(Date.now() - 172800000).toISOString(),
-      },
-    ];
+  private async searchWithBing(query: string, maxResults: number): Promise<WebSearchResult> {
+    const startTime = Date.now();
+    
+    const response = await fetch(`https://api.bing.microsoft.com/v7.0/search?q=${encodeURIComponent(query)}&count=${maxResults}`, {
+      headers: {
+        'Ocp-Apim-Subscription-Key': this.bingApiKey!,
+        'Content-Type': 'application/json'
+      }
+    });
 
-    return demoResults.slice(0, 3);
-  }
-
-  async search(query: string, count: number = 10): Promise<SearchResult[]> {
-    // Try Bing first, then SerpAPI as fallback
-    if (process.env.BING_SEARCH_API_KEY) {
-      return await this.searchBing(query, count);
-    } else if (process.env.SERP_API_KEY) {
-      return await this.searchSerp(query, count);
-    } else {
-      console.log("No search API keys found, using demo mode");
-      return this.getDemoResults(query);
+    if (!response.ok) {
+      throw new Error(`Bing Search API error: ${response.status}`);
     }
-  }
 
-  async getTopSources(query: string, count: number = 3): Promise<SearchSource[]> {
-    const results = await this.search(query, count);
-    return results.map(result => ({
-      title: result.title,
+    const data = await response.json();
+    const sources: SearchSource[] = (data.webPages?.value || []).map((result: any) => ({
+      title: result.name,
       url: result.url,
-      description: result.description,
-      domain: result.domain,
-      date: result.date,
+      description: result.snippet,
+      domain: new URL(result.url).hostname,
+      date: result.dateLastCrawled?.split('T')[0]
     }));
+
+    return {
+      sources,
+      totalResults: data.webPages?.totalEstimatedMatches || 0,
+      searchTime: Date.now() - startTime
+    };
+  }
+
+  private async searchWithSerpAPI(query: string, maxResults: number): Promise<WebSearchResult> {
+    const startTime = Date.now();
+    
+    const response = await fetch(`https://serpapi.com/search.json?engine=google&q=${encodeURIComponent(query)}&num=${maxResults}&api_key=${this.serpApiKey}`);
+
+    if (!response.ok) {
+      throw new Error(`SerpAPI error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const sources: SearchSource[] = (data.organic_results || []).map((result: any) => ({
+      title: result.title,
+      url: result.link,
+      description: result.snippet,
+      domain: new URL(result.link).hostname,
+      date: result.date
+    }));
+
+    return {
+      sources,
+      totalResults: data.search_information?.total_results || 0,
+      searchTime: Date.now() - startTime
+    };
+  }
+
+  async getRecentNews(topic: string, maxResults: number = 5): Promise<SearchSource[]> {
+    const newsQuery = `${topic} news recent 2025`;
+    const result = await this.search(newsQuery, maxResults);
+    return result.sources;
+  }
+
+  async getResearchPapers(topic: string, maxResults: number = 5): Promise<SearchSource[]> {
+    const researchQuery = `${topic} research paper academic study site:arxiv.org OR site:scholar.google.com`;
+    const result = await this.search(researchQuery, maxResults);
+    return result.sources;
   }
 }
 

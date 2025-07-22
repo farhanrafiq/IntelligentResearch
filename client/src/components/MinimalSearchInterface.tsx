@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Search, Mic, Settings, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import quantaFonsLogo from "@assets/logo qf_1753142366223.png";
+import quantaFonsLogo from "@assets/logo qf_1753121791973.png";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";

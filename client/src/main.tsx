@@ -1,23 +1,17 @@
 import { createRoot } from "react-dom/client";
-import App from "./App";
-
-// Revolutionary AI Interface Loading...
-console.log("QuantaFONS AI Revolutionary Interface Loading...");
+import SimpleAskBox from "./components/SimpleAskBox";
+import "./index.css";
 
 // Global error handler for unhandled promise rejections
 window.addEventListener('unhandledrejection', (event) => {
-  console.log('Handled promise rejection silently');
+  console.error('Unhandled promise rejection:', event.reason);
+  // Prevent the default handling (which logs to console)
   event.preventDefault();
 });
 
 // Global error handler for uncaught exceptions
 window.addEventListener('error', (event) => {
-  console.log('Handled error silently');
-  event.preventDefault();
+  console.error('Uncaught error:', event.error);
 });
 
-// Render minimal React app (hidden) to prevent conflicts with our HTML interface
-const root = createRoot(document.getElementById("root")!);
-root.render(<App />);
-
-console.log("Revolutionary AI interface ready with all advanced features!");
+createRoot(document.getElementById("root")!).render(<SimpleAskBox />);

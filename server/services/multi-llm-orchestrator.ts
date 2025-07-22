@@ -1,226 +1,319 @@
 import OpenAI from "openai";
-import { SearchSource, AIResponse } from "@shared/schema";
+import Anthropic from '@anthropic-ai/sdk';
+import { GoogleGenAI } from "@google/genai";
+import type { SearchSource } from "@shared/schema";
 
-interface LLMOptions {
-  model: string;
-  mode: "research" | "summary" | "eli5";
-  thinkingEnabled: boolean;
-  agentRole: string;
+export interface LLMModel {
+  id: string;
+  name: string;
+  provider: string;
+  strengths: string[];
+  costPerToken: number;
+  maxTokens: number;
+  available: boolean;
 }
 
-class MultiLLMOrchestrator {
+export interface TaskType {
+  id: string;
+  name: string;
+  preferredModels: string[];
+  description: string;
+}
+
+export const AVAILABLE_MODELS: LLMModel[] = [
+  // OpenAI Models
+  {
+    id: "gpt-4o",
+    name: "GPT-4o",
+    provider: "OpenAI",
+    strengths: ["writing", "general", "creative"],
+    costPerToken: 0.00003,
+    maxTokens: 128000,
+    available: !!process.env.OPENAI_API_KEY
+  },
+  {
+    id: "o1-preview",
+    name: "o1 Preview",
+    provider: "OpenAI",
+    strengths: ["reasoning", "complex-problems", "analysis"],
+    costPerToken: 0.00015,
+    maxTokens: 128000,
+    available: !!process.env.OPENAI_API_KEY
+  },
+
+  // Anthropic Claude Models
+  {
+    id: "claude-sonnet-4-20250514",
+    name: "Claude 4.0 Sonnet",
+    provider: "Anthropic",
+    strengths: ["reasoning", "analysis", "critique", "coding"],
+    costPerToken: 0.00003,
+    maxTokens: 200000,
+    available: !!process.env.ANTHROPIC_API_KEY
+  },
+  {
+    id: "claude-3-5-sonnet-20241022",
+    name: "Claude 3.5 Sonnet",
+    provider: "Anthropic",
+    strengths: ["coding", "technical", "reasoning"],
+    costPerToken: 0.00003,
+    maxTokens: 200000,
+    available: !!process.env.ANTHROPIC_API_KEY
+  },
+
+  // Google Gemini Models
+  {
+    id: "gemini-2.5-pro",
+    name: "Gemini 2.5 Pro",
+    provider: "Google", 
+    strengths: ["multimodal", "vision", "research", "analysis"],
+    costPerToken: 0.000035,
+    maxTokens: 2000000,
+    available: !!process.env.GEMINI_API_KEY
+  },
+
+  // DeepSeek Models
+  {
+    id: "deepseek-chat",
+    name: "DeepSeek Chat",
+    provider: "DeepSeek",
+    strengths: ["coding", "development", "technical"],
+    costPerToken: 0.00001,
+    maxTokens: 64000,
+    available: !!process.env.DEEPSEEK_API_KEY
+  },
+
+  // Mistral Models
+  {
+    id: "mistral-large",
+    name: "Mistral Large",
+    provider: "Mistral",
+    strengths: ["efficiency", "cost-effective", "general"],
+    costPerToken: 0.00002,
+    maxTokens: 32000,
+    available: !!process.env.MISTRAL_API_KEY
+  }
+];
+
+export const TASK_TYPES: TaskType[] = [
+  {
+    id: "reasoning",
+    name: "Deep Reasoning & Analysis",
+    preferredModels: ["claude-sonnet-4-20250514", "o1-preview", "gemini-2.5-pro"],
+    description: "Complex problem solving, logical analysis, critical thinking"
+  },
+  {
+    id: "coding",
+    name: "Code Development",
+    preferredModels: ["deepseek-chat", "claude-3-5-sonnet-20241022", "gpt-4o"],
+    description: "Programming, code review, technical implementation"
+  },
+  {
+    id: "writing",
+    name: "Creative Writing",
+    preferredModels: ["gpt-4o", "claude-sonnet-4-20250514", "mistral-large"],
+    description: "Content creation, copywriting, creative tasks"
+  },
+  {
+    id: "research",
+    name: "Research & Analysis",
+    preferredModels: ["gemini-2.5-pro", "claude-sonnet-4-20250514", "o1-preview"],
+    description: "Information gathering, data analysis, research synthesis"
+  },
+  {
+    id: "multimodal",
+    name: "Vision & Multimodal",
+    preferredModels: ["gemini-2.5-pro", "gpt-4o", "claude-sonnet-4-20250514"],
+    description: "Image analysis, visual content, multimodal tasks"
+  }
+];
+
+export class MultiLLMOrchestrator {
   private openai: OpenAI | null = null;
+  private anthropic: Anthropic | null = null;
+  private gemini: GoogleGenAI | null = null;
+  private tokenUsage: Map<string, number> = new Map();
 
   constructor() {
     if (process.env.OPENAI_API_KEY) {
-      this.openai = new OpenAI({ 
-        apiKey: process.env.OPENAI_API_KEY 
-      });
+      this.openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
     }
-  }
-
-  private getSystemPrompt(mode: string, agentRole: string): string {
-    const basePrompt = `You are QuantaFONS AI, an advanced AI research assistant. Your role is: ${agentRole}.`;
     
-    switch (mode) {
-      case "research":
-        return `${basePrompt} Provide comprehensive, well-researched analysis with multiple perspectives. Include detailed explanations, cite sources thoroughly, and explore various angles of the topic. Structure your response with clear sections and subsections.`;
-      case "summary":
-        return `${basePrompt} Provide a concise, focused summary that captures the key points and actionable insights. Be clear and direct while maintaining accuracy. Prioritize the most important information.`;
-      case "eli5":
-        return `${basePrompt} Explain complex topics using simple language, analogies, and everyday examples that anyone can understand. Avoid jargon and technical terms. Make it engaging and easy to follow.`;
-      default:
-        return basePrompt;
+    if (process.env.ANTHROPIC_API_KEY) {
+      this.anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    }
+    
+    if (process.env.GEMINI_API_KEY) {
+      this.gemini = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     }
   }
 
-  private async generateWithOpenAI(
-    query: string, 
-    sources: SearchSource[], 
-    options: LLMOptions
-  ): Promise<AIResponse> {
-    if (!this.openai || !process.env.OPENAI_API_KEY) {
-      // Return demo response immediately without making API calls
-      return this.generateFallbackResponse(query, sources, options);
+  selectOptimalModel(taskType: string, userPreference?: string): string {
+    if (userPreference && this.isModelAvailable(userPreference)) {
+      return userPreference;
     }
 
-    const systemPrompt = this.getSystemPrompt(options.mode, options.agentRole);
-    const sourcesContext = sources.map((source, index) => 
-      `[${index + 1}] ${source.title}\n${source.description}\nSource: ${source.url}\nDomain: ${source.domain}\n`
-    ).join('\n');
+    const task = TASK_TYPES.find(t => t.id === taskType);
+    if (!task) {
+      return this.getDefaultModel();
+    }
 
-    const userPrompt = `Query: ${query}
-
-Available sources:
-${sourcesContext}
-
-Please provide a comprehensive response based on the query and available sources. ${options.thinkingEnabled ? 'Include your reasoning process.' : ''} Make sure to:
-
-1. Directly address the user's question
-2. Use information from the provided sources
-3. Cite sources using [1], [2], [3] format
-4. Provide actionable insights where applicable
-5. Structure your response clearly
-
-${options.mode === "research" ? "Provide a thorough analysis with multiple perspectives and detailed explanations." : ""}
-${options.mode === "summary" ? "Focus on the key points and most important information." : ""}
-${options.mode === "eli5" ? "Use simple language and analogies that anyone can understand." : ""}`;
-
-    try {
-      const response = await this.openai.chat.completions.create({
-        model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt }
-        ],
-        temperature: 0.7,
-        max_tokens: options.mode === "summary" ? 800 : 1500,
-      });
-
-      const content = response.choices[0].message.content || "";
-      
-      // Extract reasoning if thinking is enabled
-      let reasoning: string[] = [];
-      if (options.thinkingEnabled && content.includes("reasoning:") || content.includes("thinking:")) {
-        // Simple extraction - in production, you might want more sophisticated parsing
-        reasoning = ["AI reasoning and analysis process integrated into response"];
-      }
-
-      return {
-        content,
-        reasoning: reasoning.length > 0 ? reasoning : undefined,
-        sources,
-        model: options.model,
-        mode: options.mode,
-      };
-    } catch (error: any) {
-      console.error("OpenAI API error:", error);
-      
-      // Provide detailed error information
-      if (error.code === 'insufficient_quota') {
-        throw new Error("OpenAI API quota exceeded. Please check your API key credits and billing settings.");
-      } else if (error.code === 'invalid_api_key') {
-        throw new Error("Invalid OpenAI API key. Please check your API key configuration.");
-      } else if (error.status === 429) {
-        throw new Error("OpenAI API rate limit exceeded. Please try again in a moment.");
-      } else {
-        throw new Error(`OpenAI API error: ${error.message}`);
+    // Find first available preferred model
+    for (const modelId of task.preferredModels) {
+      if (this.isModelAvailable(modelId)) {
+        return modelId;
       }
     }
-  }
 
-  private generateFallbackResponse(
-    query: string, 
-    sources: SearchSource[], 
-    options: LLMOptions
-  ): AIResponse {
-    const fallbackContent = `I apologize, but I'm currently unable to process your query "${query}" due to API limitations. 
-
-Based on the search results, here's what I found:
-
-${sources.map((source, index) => `**[${index + 1}] ${source.title}**
-${source.description}
-Source: ${source.url}
-`).join('\n')}
-
-To get full AI-powered responses, please ensure:
-1. OpenAI API key is configured with sufficient credits
-2. API key has proper permissions
-3. Network connectivity is stable
-
-You can still browse the search results above for relevant information about your query.`;
-
-    return {
-      content: fallbackContent,
-      sources,
-      model: options.model,
-      mode: options.mode,
-    };
+    return this.getDefaultModel();
   }
 
   async generateResponse(
-    query: string,
-    sources: SearchSource[],
-    options: LLMOptions
-  ): Promise<AIResponse> {
-    // Check if OpenAI API key is available first to prevent wasting credits
-    if (!process.env.OPENAI_API_KEY) {
-      console.log("No OpenAI API key found, using demo mode to prevent credit usage");
-      return this.generateFallbackResponse(query, sources, options);
+    modelId: string,
+    prompt: string,
+    systemPrompt?: string,
+    maxTokens: number = 4000
+  ): Promise<{content: string, tokenUsage: number, cost: number}> {
+    const model = AVAILABLE_MODELS.find(m => m.id === modelId);
+    if (!model || !model.available) {
+      throw new Error(`Model ${modelId} is not available`);
     }
-    
+
+    let content: string;
+    let tokenUsage: number;
+
     try {
-      // Always try OpenAI first
-      if (options.model.startsWith('gpt')) {
-        return await this.generateWithOpenAI(query, sources, options);
+      switch (model.provider) {
+        case "OpenAI":
+          const openaiResult = await this.callOpenAI(modelId, prompt, systemPrompt, maxTokens);
+          content = openaiResult.content;
+          tokenUsage = openaiResult.tokenUsage;
+          break;
+        case "Anthropic":
+          const anthropicResult = await this.callAnthropic(modelId, prompt, systemPrompt, maxTokens);
+          content = anthropicResult.content;
+          tokenUsage = anthropicResult.tokenUsage;
+          break;
+        case "Google":
+          const geminiResult = await this.callGemini(modelId, prompt, systemPrompt, maxTokens);
+          content = geminiResult.content;
+          tokenUsage = geminiResult.tokenUsage;
+          break;
+        default:
+          throw new Error(`Provider ${model.provider} not implemented`);
       }
-      
-      // Fallback for other models (Claude, DeepSeek, etc.)
-      // For now, we'll use the fallback response
-      console.log(`Model ${options.model} not yet implemented, using fallback`);
-      return this.generateFallbackResponse(query, sources, options);
-      
+
+      // Track usage
+      const currentUsage = this.tokenUsage.get(modelId) || 0;
+      this.tokenUsage.set(modelId, currentUsage + tokenUsage);
+
+      const cost = tokenUsage * model.costPerToken;
+
+      return { content, tokenUsage, cost };
     } catch (error) {
-      console.error("LLM generation error:", error);
-      return this.generateFallbackResponse(query, sources, options);
+      console.error(`LLM generation failed for ${modelId}:`, error);
+      throw error;
     }
   }
 
-  async generateStreamingResponse(
-    query: string,
-    sources: SearchSource[],
-    options: LLMOptions,
-    onChunk: (chunk: string) => void
-  ): Promise<AIResponse> {
-    if (!this.openai || !options.model.startsWith('gpt')) {
-      // For non-OpenAI models or missing API key, return regular response
-      return this.generateResponse(query, sources, options);
-    }
-
-    const systemPrompt = this.getSystemPrompt(options.mode, options.agentRole);
-    const sourcesContext = sources.map((source, index) => 
-      `[${index + 1}] ${source.title}\n${source.description}\nSource: ${source.url}\n`
-    ).join('\n');
-
-    const userPrompt = `Query: ${query}
-
-Available sources:
-${sourcesContext}
-
-Please provide a comprehensive response based on the query and available sources.`;
+  private async callOpenAI(modelId: string, prompt: string, systemPrompt?: string, maxTokens: number = 4000) {
+    if (!this.openai) throw new Error("OpenAI client not initialized");
 
     try {
-      const stream = await this.openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt }
-        ],
-        temperature: 0.7,
-        max_tokens: options.mode === "summary" ? 800 : 1500,
-        stream: true,
+      const messages: any[] = [];
+      if (systemPrompt) {
+        messages.push({ role: "system", content: systemPrompt });
+      }
+      messages.push({ role: "user", content: prompt });
+
+      const response = await this.openai.chat.completions.create({
+        model: modelId,
+        messages,
+        max_tokens: maxTokens,
+        temperature: 0.7
       });
 
-      let fullContent = "";
-      
-      for await (const chunk of stream) {
-        const content = chunk.choices[0]?.delta?.content || "";
-        if (content) {
-          fullContent += content;
-          onChunk(content);
-        }
-      }
-
       return {
-        content: fullContent,
-        sources,
-        model: options.model,
-        mode: options.mode,
+        content: response.choices[0].message.content || "",
+        tokenUsage: response.usage?.total_tokens || 0
       };
-    } catch (error) {
-      console.error("Streaming error:", error);
-      return this.generateResponse(query, sources, options);
+    } catch (error: any) {
+      console.error('OpenAI API error:', error);
+      
+      // Handle specific OpenAI error types
+      if (error.status === 429) {
+        if (error.code === 'insufficient_quota') {
+          throw new Error('OpenAI API quota exceeded. Please check your billing details and add funds to your OpenAI account.');
+        }
+        throw new Error('OpenAI API rate limit exceeded. Please try again in a moment.');
+      }
+      
+      if (error.status === 401) {
+        throw new Error('Invalid OpenAI API key. Please check your API key configuration.');
+      }
+      
+      throw new Error(`OpenAI API error: ${error.message}`);
     }
+  }
+
+  private async callAnthropic(modelId: string, prompt: string, systemPrompt?: string, maxTokens: number = 4000) {
+    if (!this.anthropic) throw new Error("Anthropic client not initialized");
+
+    const response = await this.anthropic.messages.create({
+      model: modelId,
+      system: systemPrompt || "You are a helpful AI assistant.",
+      messages: [{ role: "user", content: prompt }],
+      max_tokens: maxTokens,
+      temperature: 0.7
+    });
+
+    return {
+      content: response.content[0].type === "text" ? response.content[0].text : "",
+      tokenUsage: response.usage.input_tokens + response.usage.output_tokens
+    };
+  }
+
+  private async callGemini(modelId: string, prompt: string, systemPrompt?: string, maxTokens: number = 4000) {
+    if (!this.gemini) throw new Error("Gemini client not initialized");
+
+    const fullPrompt = systemPrompt ? `${systemPrompt}\n\nUser: ${prompt}` : prompt;
+
+    const response = await this.gemini.models.generateContent({
+      model: modelId,
+      config: {
+        temperature: 0.7,
+        maxOutputTokens: maxTokens
+      },
+      contents: fullPrompt
+    });
+
+    return {
+      content: response.text || "",
+      tokenUsage: 1000 // Estimate since Gemini doesn't return exact token count
+    };
+  }
+
+  private isModelAvailable(modelId: string): boolean {
+    const model = AVAILABLE_MODELS.find(m => m.id === modelId);
+    return model ? model.available : false;
+  }
+
+  private getDefaultModel(): string {
+    const availableModels = AVAILABLE_MODELS.filter(m => m.available);
+    return availableModels.length > 0 ? availableModels[0].id : "gpt-4o";
+  }
+
+  getAvailableModels(): LLMModel[] {
+    return AVAILABLE_MODELS.filter(model => model.available);
+  }
+
+  getTokenUsageStats(): Map<string, number> {
+    return this.tokenUsage;
+  }
+
+  estimateCost(modelId: string, tokens: number): number {
+    const model = AVAILABLE_MODELS.find(m => m.id === modelId);
+    return model ? tokens * model.costPerToken : 0;
   }
 }
 
