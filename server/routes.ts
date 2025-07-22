@@ -172,33 +172,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Simple Ask endpoint - direct AI response without web search
+  // Ask endpoint - Full AI-powered answer engine with web search
   app.post("/api/ask", async (req, res) => {
     try {
       console.log("Ask endpoint hit with body:", req.body);
       
-      const { question, query } = req.body;
-      const userQuery = question || query;
+      const { 
+        query, 
+        question,
+        mode = "research" 
+      } = req.body;
+      
+      const userQuery = query || question;
       
       if (!userQuery || typeof userQuery !== "string") {
         console.log("Invalid query received:", userQuery);
         return res.status(400).json({ message: "Question is required" });
       }
 
-      console.log("Processing query:", userQuery);
+      console.log("Processing query:", userQuery, "in mode:", mode);
 
-      // Direct OpenAI call without web search
-      const aiResponse = await multiLLMOrchestrator.generateResponse(
-        "gpt-4o",
-        userQuery,
-        "You are a helpful AI assistant. Provide clear, accurate, and helpful responses to user questions."
-      );
+      // Step 1: Web Search
+      const searchResult = await webSearchService.search(userQuery, 3);
+      console.log("Search completed, found", searchResult.sources.length, "sources");
+
+      // Step 2: AI Processing with search context
+      let systemPrompt = "You are an expert AI assistant. Based on the user's query and web search results, provide a comprehensive response.";
+      
+      if (mode === "summary") {
+        systemPrompt = "You are an expert AI assistant. Provide a concise summary based on the search results.";
+      } else if (mode === "eli5") {
+        systemPrompt = "You are an expert AI assistant. Explain the topic in simple terms that a 5-year-old could understand, based on the search results.";
+      }
+
+      const contextPrompt = searchResult.sources.length > 0 
+        ? `${userQuery}\n\nSearch Results:\n${searchResult.sources.map((s, i) => `${i+1}. ${s.title} (${s.domain}): ${s.description}`).join('\n')}`
+        : userQuery;
+
+      let aiResponse;
+      try {
+        aiResponse = await multiLLMOrchestrator.generateResponse(
+          "gpt-4o",
+          contextPrompt,
+          systemPrompt
+        );
+      } catch (error: any) {
+        if (error.message && error.message.includes('quota exceeded')) {
+          // Demo mode fallback
+          aiResponse = {
+            content: `Demo Mode: I received your question "${userQuery}" and found ${searchResult.sources.length} relevant sources. However, the OpenAI API quota has been exceeded. To get real AI responses, please ensure your OpenAI account has sufficient credits and billing is properly configured.\n\nSources found:\n${searchResult.sources.map((s, i) => `${i+1}. ${s.title} - ${s.domain}`).join('\n')}\n\nThe QuantaFONS AI system is fully functional - it just needs proper API credits to provide real responses.`,
+            tokenUsage: 0
+          };
+        } else {
+          throw error;
+        }
+      }
 
       console.log("AI response generated:", aiResponse.content.substring(0, 100) + "...");
 
       const response = {
         answer: aiResponse.content,
+        sources: searchResult.sources,
+        searchTime: searchResult.searchTime,
+        totalResults: searchResult.totalResults,
         model: "gpt-4o",
+        mode: mode,
         usage: aiResponse.tokenUsage
       };
 

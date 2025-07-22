@@ -258,15 +258,15 @@ export default function MinimalResponseArea({
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-1">
                         <Clock className="h-3 w-3" />
-                        <span>{response.searchTime}ms search time</span>
+                        <span>{response.searchTime || 0}ms search time</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <BookOpen className="h-3 w-3" />
-                        <span>{response.response.sources.length} sources analyzed</span>
+                        <span>{response.sources?.length || 0} sources analyzed</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <Zap className="h-3 w-3" />
-                        <span>{response.totalSources.toLocaleString()} total results</span>
+                        <span>{response.totalResults?.toLocaleString() || 0} total results</span>
                       </div>
                     </div>
                   </div>
@@ -300,13 +300,13 @@ export default function MinimalResponseArea({
             </Card>
 
             {/* Sources */}
-            {response && response.response.sources.length > 0 && (
+            {response && response.sources && response.sources.length > 0 && (
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">Sources</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  {response.response.sources.map((source, index) => (
+                  {response.sources.map((source, index) => (
                     <div key={index} className="space-y-2">
                       <div className="flex items-start gap-2">
                         <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
@@ -336,7 +336,7 @@ export default function MinimalResponseArea({
                           </div>
                         </div>
                       </div>
-                      {index < response.response.sources.length - 1 && (
+                      {index < response.sources.length - 1 && (
                         <Separator className="my-2" />
                       )}
                     </div>
