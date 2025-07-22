@@ -13,7 +13,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Optional
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -351,8 +351,9 @@ class QFCoreMinimal:
 class RequestHandler(BaseHTTPRequestHandler):
     """HTTP Request Handler for QF Core Engine"""
     
-    def __init__(self, *args, qf_core=None, **kwargs):
-        self.qf_core = qf_core
+    qf_core: Optional['QFCoreMinimal'] = None  # Class variable to store the QF Core instance
+    
+    def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
     
     def _set_headers(self, status=200):
@@ -376,19 +377,42 @@ class RequestHandler(BaseHTTPRequestHandler):
     
     def do_POST(self):
         if self.path == '/process':
-            content_length = int(self.headers['Content-Length'])
-            post_data = self.rfile.read(content_length)
-            
             try:
-                data = json.loads(post_data.decode('utf-8'))
+                content_length = int(self.headers.get('Content-Length', 0))
+                if content_length == 0:
+                    self._set_headers(400)
+                    self.wfile.write(json.dumps({"error": "No content provided"}).encode())
+                    return
+                    
+                post_data = self.rfile.read(content_length)
+                
+                try:
+                    data = json.loads(post_data.decode('utf-8'))
+                except json.JSONDecodeError:
+                    self._set_headers(400)
+                    self.wfile.write(json.dumps({"error": "Invalid JSON"}).encode())
+                    return
+                    
                 query = data.get('query', '')
+                if not query:
+                    self._set_headers(400)
+                    self.wfile.write(json.dumps({"error": "Query is required"}).encode())
+                    return
                 
                 # Process the query
-                result = self.qf_core.process_query(query)
+                if RequestHandler.qf_core is None:
+                    self._set_headers(500)
+                    self.wfile.write(json.dumps({"error": "QF Core not initialized"}).encode())
+                    return
+                    
+                result = RequestHandler.qf_core.process_query(query)
                 
                 self._set_headers()
                 self.wfile.write(json.dumps(result).encode())
             except Exception as e:
+                logger.error(f"Error processing request: {e}")
+                import traceback
+                traceback.print_exc()
                 self._set_headers(500)
                 self.wfile.write(json.dumps({"error": str(e)}).encode())
         else:
@@ -400,11 +424,10 @@ def main():
     port = 8001
     qf_core = QFCoreMinimal()
     
-    # Create handler with QF Core instance
-    def handler(*args, **kwargs):
-        return RequestHandler(*args, qf_core=qf_core, **kwargs)
+    # Set the QF Core instance as a class variable
+    RequestHandler.qf_core = qf_core
     
-    server = HTTPServer(('0.0.0.0', port), handler)
+    server = HTTPServer(('0.0.0.0', port), RequestHandler)
     
     print(f"""
 ╔═══════════════════════════════════════════════════════════╗
