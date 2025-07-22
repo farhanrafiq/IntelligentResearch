@@ -604,51 +604,123 @@
         font-size: 1rem;
       }
 
-      /* Advanced Settings Panel */
-      .advanced-settings {
+      /* Advanced Professional Panel */
+      .advanced-panel {
         max-width: 42rem;
-        margin: 1rem auto 2rem auto;
-        background: #f8f9fa;
-        border: 1px solid #e9ecef;
-        border-radius: 0.5rem;
-        padding: 1rem;
+        margin: 1.5rem auto 2rem auto;
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 1rem;
+        padding: 1.5rem;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
       }
 
-      .settings-row {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 1rem;
-        align-items: end;
-      }
-
-      .setting-group {
+      .control-section {
         display: flex;
         flex-direction: column;
-        gap: 0.25rem;
+        gap: 1.5rem;
       }
 
-      .setting-label {
-        font-size: 0.75rem;
-        font-weight: 500;
+      .control-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .control-label {
+        font-size: 0.6rem;
+        font-weight: 600;
         color: #6b7280;
         text-transform: uppercase;
-        letter-spacing: 0.025em;
+        letter-spacing: 0.1em;
+        margin-left: 0.25rem;
       }
 
-      .setting-select {
-        padding: 0.375rem 0.75rem;
-        border: 1px solid #d1d5db;
-        border-radius: 0.375rem;
-        background-color: white;
+      .mode-buttons {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+
+      .mode-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem;
+        background: rgba(255, 255, 255, 0.8);
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 0.75rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
         font-size: 0.875rem;
+        font-weight: 500;
         color: #374151;
-        outline: none;
-        transition: border-color 0.2s;
+        backdrop-filter: blur(8px);
       }
 
-      .setting-select:focus {
+      .mode-btn:hover {
+        background: rgba(59, 130, 246, 0.05);
+        border-color: rgba(59, 130, 246, 0.2);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      }
+
+      .mode-btn.active {
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
         border-color: #3b82f6;
-        box-shadow: 0 0 0 1px #3b82f6;
+        color: white;
+        box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
+      }
+
+      .mode-icon {
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .workspace-buttons {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+
+      .workspace-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.625rem 0.875rem;
+        background: rgba(255, 255, 255, 0.8);
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 0.625rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: #374151;
+        backdrop-filter: blur(8px);
+      }
+
+      .workspace-btn:hover {
+        background: rgba(16, 185, 129, 0.05);
+        border-color: rgba(16, 185, 129, 0.2);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      }
+
+      .workspace-btn.active {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        border-color: #10b981;
+        color: white;
+        box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
+      }
+
+      .workspace-icon {
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
 
       /* File Upload Area */
@@ -741,45 +813,65 @@
           </div>
         </div>
 
-        <!-- Advanced Settings Panel - Below Search -->
-        <div class="advanced-settings">
-          <div class="settings-row">
-            <div class="setting-group">
-              <label class="setting-label">AI Model</label>
-              <select class="setting-select" id="modelSelect">
-                <option value="gpt-4">GPT-4</option>
-                <option value="claude">Claude</option>
-                <option value="deepseek">DeepSeek</option>
-              </select>
+        <!-- Advanced Controls Panel -->
+        <div class="advanced-panel">
+          <div class="control-section">
+            <div class="control-group">
+              <span class="control-label">AI MODEL</span>
+              <div class="mode-buttons">
+                <button class="mode-btn active" data-model="gpt-4" onclick="selectModel('gpt-4')">
+                  <div class="mode-icon">🧠</div>
+                  <span>GPT-4</span>
+                </button>
+                <button class="mode-btn" data-model="claude" onclick="selectModel('claude')">
+                  <div class="mode-icon">🔮</div>
+                  <span>Claude</span>
+                </button>
+                <button class="mode-btn" data-model="deepseek" onclick="selectModel('deepseek')">
+                  <div class="mode-icon">🚀</div>
+                  <span>DeepSeek</span>
+                </button>
+              </div>
             </div>
-            <div class="setting-group">
-              <label class="setting-label">Search Mode</label>
-              <select class="setting-select" id="searchMode">
-                <option value="research">Research</option>
-                <option value="summary">Summary</option>
-                <option value="creative">Creative</option>
-              </select>
+
+            <div class="control-group">
+              <span class="control-label">SEARCH MODE</span>
+              <div class="mode-buttons">
+                <button class="mode-btn active" data-mode="research" onclick="selectSearchMode('research')">
+                  <div class="mode-icon">🔬</div>
+                  <span>Research</span>
+                </button>
+                <button class="mode-btn" data-mode="summary" onclick="selectSearchMode('summary')">
+                  <div class="mode-icon">📝</div>
+                  <span>Summary</span>
+                </button>
+                <button class="mode-btn" data-mode="creative" onclick="selectSearchMode('creative')">
+                  <div class="mode-icon">✨</div>
+                  <span>Creative</span>
+                </button>
+              </div>
             </div>
-            <div class="setting-group">
-              <label class="setting-label">Workspace</label>
-              <select class="setting-select" id="workspaceSelect">
-                <option value="default">Default</option>
-                <option value="enterprise">Enterprise</option>
-                <option value="collaborative">Collaborative</option>
-                <option value="research">Research Lab</option>
-                <option value="development">Development</option>
-              </select>
-            </div>
-            <div class="setting-group">
-              <label class="setting-label">Language</label>
-              <select class="setting-select" id="languageSelect">
-                <option value="en">English</option>
-                <option value="es">Español</option>
-                <option value="fr">Français</option>
-                <option value="de">Deutsch</option>
-                <option value="zh">中文</option>
-                <option value="ja">日本語</option>
-              </select>
+
+            <div class="control-group">
+              <span class="control-label">WORKSPACE</span>
+              <div class="workspace-buttons">
+                <button class="workspace-btn active" data-workspace="default" onclick="selectWorkspace('default')">
+                  <div class="workspace-icon">🏠</div>
+                  <span>Default</span>
+                </button>
+                <button class="workspace-btn" data-workspace="enterprise" onclick="selectWorkspace('enterprise')">
+                  <div class="workspace-icon">🏢</div>
+                  <span>Enterprise</span>
+                </button>
+                <button class="workspace-btn" data-workspace="collaborative" onclick="selectWorkspace('collaborative')">
+                  <div class="workspace-icon">👥</div>
+                  <span>Team</span>
+                </button>
+                <button class="workspace-btn" data-workspace="research" onclick="selectWorkspace('research')">
+                  <div class="workspace-icon">🧪</div>
+                  <span>Research</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
