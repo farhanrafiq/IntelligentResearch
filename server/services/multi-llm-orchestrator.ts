@@ -132,6 +132,7 @@ export class MultiLLMOrchestrator {
   private openai: OpenAI | null = null;
   private anthropic: Anthropic | null = null;
   private gemini: GoogleGenAI | null = null;
+  private deepseekClient: OpenAI | null = null;
   private tokenUsage: Map<string, number> = new Map();
 
   constructor() {
@@ -145,6 +146,13 @@ export class MultiLLMOrchestrator {
     
     if (process.env.GEMINI_API_KEY) {
       this.gemini = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    }
+    
+    if (process.env.DEEPSEEK_API_KEY) {
+      this.deepseekClient = new OpenAI({ 
+        baseURL: "https://api.deepseek.com",
+        apiKey: process.env.DEEPSEEK_API_KEY 
+      });
     }
   }
 
@@ -198,6 +206,11 @@ export class MultiLLMOrchestrator {
           const geminiResult = await this.callGemini(modelId, prompt, systemPrompt, maxTokens);
           content = geminiResult.content;
           tokenUsage = geminiResult.tokenUsage;
+          break;
+        case "DeepSeek":
+          const deepseekResult = await this.callDeepSeek(modelId, prompt, systemPrompt, maxTokens);
+          content = deepseekResult.content;
+          tokenUsage = deepseekResult.tokenUsage;
           break;
         default:
           throw new Error(`Provider ${model.provider} not implemented`);
@@ -272,6 +285,28 @@ export class MultiLLMOrchestrator {
     return {
       content: response.text || "",
       tokenUsage: 1000 // Estimate since Gemini doesn't return exact token count
+    };
+  }
+
+  private async callDeepSeek(modelId: string, prompt: string, systemPrompt?: string, maxTokens: number = 4000) {
+    if (!this.deepseekClient) throw new Error("DeepSeek client not initialized");
+
+    const messages: any[] = [];
+    if (systemPrompt) {
+      messages.push({ role: "system", content: systemPrompt });
+    }
+    messages.push({ role: "user", content: prompt });
+
+    const response = await this.deepseekClient.chat.completions.create({
+      model: modelId,
+      messages,
+      max_tokens: maxTokens,
+      temperature: 0.7
+    });
+
+    return {
+      content: response.choices[0].message.content || "",
+      tokenUsage: response.usage?.total_tokens || 0
     };
   }
 

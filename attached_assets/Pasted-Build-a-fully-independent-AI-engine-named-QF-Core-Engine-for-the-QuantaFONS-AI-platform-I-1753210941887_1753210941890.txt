@@ -1,0 +1,71 @@
+Build a fully independent AI engine named **QF Core Engine** for the QuantaFONS AI platform.
+
+⚠️ IMPORTANT: Do **not** touch or change any part of the existing UI or backend routes. This module must be completely self-contained, added in a **separate directory**, and triggered only when the user selects it via the model selector dropdown.
+
+---
+
+### 🎯 OBJECTIVE
+
+Create a self-contained AI engine that:
+
+1. Accepts a user query
+2. Searches the web using real-time scraping from Google, DuckDuckGo, or Brave
+3. Extracts, cleans, and deduplicates textual content from the top 5 articles
+4. Analyzes and arranges this data into:
+   - A coherent summary
+   - Bullet-pointed key facts
+   - Source list with confidence scoring
+   - Contradictions and conflicting claims
+5. Returns the structured result to the frontend
+
+---
+
+### 🧠 BACKGROUND LEARNING SYSTEM (MUST-HAVE):
+
+In addition to answering queries, the QF Core Engine must include a **background learning engine** that:
+- Stores all user queries and generated outputs
+- Tracks user feedback (thumbs up/down)
+- Analyzes which sources and facts are frequently useful or rejected
+- Periodically re-clusters the stored data and **re-trains the internal representation**
+- Refines future outputs using this continuously expanding local knowledge base
+- All learning must occur **locally**, using **open-source tools only**
+
+---
+
+### 🔧 STACK:
+
+- **Backend**: Python + FastAPI
+- **Web Search**: `requests` + `BeautifulSoup4`, fallback to `serpapi` (optional)
+- **Parsing**: `newspaper3k`, `html2text`
+- **NLP**: `spaCy`, `nltk`, `sentence-transformers`, `scikit-learn`
+- **Summarization**: Local HuggingFace models (`t5-base`, `distilbart-cnn-12-6`)
+- **Vector Database**: `FAISS` or `ChromaDB` for semantic memory
+- **Feedback Engine**: `sqlite3` or JSON logging
+- **Learning Loop**: Daily/weekly cron-based process that analyzes past queries, embeds them, refines data clusters, updates fact prioritization
+
+---
+
+### 🧩 ROUTES:
+
+- `/qf-core/ask` → Accepts query, returns summary, facts, sources, contradictions
+- `/qf-core/feedback` → Accepts positive/negative feedback, links it to session
+- `/qf-core/train` → Background callable or cron-triggered task for re-clustering and improving future inference based on saved history
+
+---
+
+### 💻 FRONTEND INTEGRATION (MINIMAL):
+
+- Do not change any existing frontend structure
+- Only add a **new option** in the existing model dropdown: `"QF Core Engine (Local AI)"`
+- When selected, calls `/qf-core/ask` and displays the structured JSON response:
+  - Summary
+  - Key Facts
+  - Sources
+  - Contradictions
+  - Feedback buttons
+
+---
+
+### 📁 FILE STRUCTURE:
+
+All code for QF Core Engine must be inside its own isolated folder:

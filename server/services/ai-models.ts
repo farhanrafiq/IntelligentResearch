@@ -165,6 +165,37 @@ export const AVAILABLE_MODELS: AIModel[] = [
     capabilities: ["text", "web-search", "reasoning"],
     contextWindow: 128000,
     available: !!process.env.PERPLEXITY_API_KEY
+  },
+  
+  // DeepSeek Models
+  {
+    id: "deepseek-chat",
+    name: "DeepSeek V3",
+    provider: "DeepSeek",
+    version: "2025",
+    capabilities: ["text", "reasoning", "analysis", "coding"],
+    contextWindow: 64000,
+    available: !!process.env.DEEPSEEK_API_KEY
+  },
+  {
+    id: "deepseek-reasoner",
+    name: "DeepSeek R1",
+    provider: "DeepSeek",
+    version: "2025",
+    capabilities: ["reasoning", "complex-problem-solving", "math", "step-by-step"],
+    contextWindow: 64000,
+    available: !!process.env.DEEPSEEK_API_KEY
+  },
+  
+  // QF Core Engine - Local AI
+  {
+    id: "qf-core-engine",
+    name: "QF Core Engine (Local AI)",
+    provider: "QuantaFONS",
+    version: "1.0.0",
+    capabilities: ["local", "no-api", "self-training", "web-search", "fact-extraction"],
+    contextWindow: 10000,
+    available: true  // Always available as it's local
   }
 ];
 
@@ -173,6 +204,7 @@ export class AIService {
   private anthropic: Anthropic | null = null;
   private gemini: GoogleGenAI | null = null;
   private xaiClient: OpenAI | null = null;
+  private deepseekClient: OpenAI | null = null;
 
   constructor() {
     if (process.env.OPENAI_API_KEY) {
@@ -191,6 +223,13 @@ export class AIService {
       this.xaiClient = new OpenAI({ 
         baseURL: "https://api.x.ai/v1", 
         apiKey: process.env.XAI_API_KEY 
+      });
+    }
+    
+    if (process.env.DEEPSEEK_API_KEY) {
+      this.deepseekClient = new OpenAI({ 
+        baseURL: "https://api.deepseek.com",
+        apiKey: process.env.DEEPSEEK_API_KEY 
       });
     }
   }
@@ -229,6 +268,12 @@ export class AIService {
           break;
         case "Perplexity":
           response = await this.callPerplexity(modelId, systemPrompt, userPrompt);
+          break;
+        case "DeepSeek":
+          response = await this.callDeepSeek(modelId, systemPrompt, userPrompt);
+          break;
+        case "QuantaFONS":
+          response = await this.callQFCore(modelId, systemPrompt, userPrompt, sources);
           break;
         default:
           throw new Error(`Unsupported provider: ${model.provider}`);
@@ -373,6 +418,94 @@ Please analyze this query using the provided sources and your knowledge.${enable
 
     const data = await response.json();
     return data.choices[0].message.content || "";
+  }
+
+  private async callDeepSeek(modelId: string, systemPrompt: string, userPrompt: string): Promise<string> {
+    if (!this.deepseekClient) {
+      throw new Error("DeepSeek client not initialized. Please add DEEPSEEK_API_KEY to your environment.");
+    }
+
+    const response = await this.deepseekClient.chat.completions.create({
+      model: modelId,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt }
+      ],
+      temperature: 0.7,
+      max_tokens: 4000
+    });
+
+    return response.choices[0].message.content || "";
+  }
+
+  private async callQFCore(modelId: string, systemPrompt: string, userPrompt: string, sources: SearchSource[]): Promise<string> {
+    // Call the QF Core Engine API running on port 8001
+    try {
+      const response = await fetch('http://localhost:8001/qf-core/ask', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          query: userPrompt
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`QF Core Engine error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      // Format the response from QF Core Engine
+      let formattedResponse = `**Summary:**\n${data.summary}\n\n`;
+      
+      if (data.key_facts && data.key_facts.length > 0) {
+        formattedResponse += `**Key Facts:**\n`;
+        data.key_facts.forEach((fact: string, index: number) => {
+          formattedResponse += `${index + 1}. ${fact}\n`;
+        });
+        formattedResponse += '\n';
+      }
+      
+      if (data.contradictions && data.contradictions.length > 0) {
+        formattedResponse += `**Contradictions Found:**\n`;
+        data.contradictions.forEach((contradiction: any) => {
+          formattedResponse += `- ${contradiction.source1}: "${contradiction.statement1}"\n`;
+          formattedResponse += `  vs ${contradiction.source2}: "${contradiction.statement2}"\n\n`;
+        });
+      }
+      
+      if (data.sources && data.sources.length > 0) {
+        formattedResponse += `**Sources (by relevance):**\n`;
+        data.sources.forEach((source: any) => {
+          formattedResponse += `- [${source.title}](${source.url}) - Relevance: ${(source.relevance_score * 100).toFixed(0)}%\n`;
+        });
+      }
+      
+      formattedResponse += `\n*Confidence: ${(data.confidence * 100).toFixed(0)}%*`;
+      if (data.cached) {
+        formattedResponse += ` *(Cached response)*`;
+      }
+      
+      return formattedResponse;
+    } catch (error) {
+      console.error("QF Core Engine error:", error);
+      // Fallback response if QF Core Engine is not running
+      return `The QF Core Engine is not currently running. To use this local AI engine:
+
+1. Open a new terminal
+2. Navigate to the qf-core-engine directory
+3. Run: python start_server.py
+
+The QF Core Engine provides:
+- Completely independent AI without external APIs
+- Local web search and content extraction
+- Self-training based on user feedback
+- No API keys required
+
+Error: ${error instanceof Error ? error.message : String(error)}`;
+    }
   }
 
   private extractReasoning(content: string): string[] {
