@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, Send } from "lucide-react";
-import quantaFonsLogo from "@assets/logo qf_1753121791973.png";
+import quantaFonsLogo from "@assets/logo qf_1753142366223.png";
 
 export default function SimpleAskBox() {
   const [question, setQuestion] = useState("");
@@ -70,7 +70,7 @@ export default function SimpleAskBox() {
           <img 
             src={quantaFonsLogo} 
             alt="QuantaFONS AI Logo" 
-            className="w-16 h-16 mx-auto mb-4"
+            className="w-20 h-20 mx-auto mb-4 object-contain"
           />
           <h1 className="text-3xl font-bold text-gray-800 mb-2">QuantaFONS AI</h1>
           <p className="text-gray-600">Ask me anything!</p>
