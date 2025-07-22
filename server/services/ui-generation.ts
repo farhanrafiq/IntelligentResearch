@@ -71,7 +71,25 @@ class UIGenerationService {
           path: savedPath
         }
       };
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.code === 'insufficient_quota' || error?.message?.includes('quota')) {
+        // Return a helpful template when quota is exceeded
+        const basicTemplate = this.getBasicTemplate(description, type, framework, style);
+        return {
+          code: basicTemplate,
+          preview: undefined,
+          assets: [],
+          framework,
+          type,
+          metadata: {
+            description,
+            style,
+            timestamp: new Date().toISOString(),
+            path: null,
+            note: "Generated with limited API access"
+          }
+        };
+      }
       throw new Error(`UI generation failed: ${error instanceof Error ? error.message : "Unknown error"}`);
     }
   }
@@ -288,6 +306,63 @@ Respond in JSON format: { "type": "", "style": "", "description": "", "features"
         timestamp: new Date().toISOString()
       }
     };
+  }
+
+  private getBasicTemplate(description: string, type: string, framework: string, style: string): string {
+    if (framework === "react") {
+      return `import React from 'react';
+
+const Generated${type.charAt(0).toUpperCase() + type.slice(1)} = () => {
+  return (
+    <div className="p-6 max-w-4xl mx-auto">
+      <h1 className="text-2xl font-bold mb-4">${description}</h1>
+      <div className="space-y-4">
+        <p className="text-gray-600">
+          This ${type} was generated with limited API access.
+          Customize it according to your needs.
+        </p>
+        ${type === 'form' ? `
+        <form className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">Name</label>
+            <input type="text" className="w-full px-3 py-2 border rounded-md" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Email</label>
+            <input type="email" className="w-full px-3 py-2 border rounded-md" />
+          </div>
+          <button type="submit" className="px-4 py-2 bg-blue-500 text-white rounded-md">
+            Submit
+          </button>
+        </form>` : ''}
+        ${type === 'dashboard' ? `
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="p-4 bg-white rounded-lg shadow">
+            <h3 className="font-semibold">Total Users</h3>
+            <p className="text-2xl">1,234</p>
+          </div>
+          <div className="p-4 bg-white rounded-lg shadow">
+            <h3 className="font-semibold">Revenue</h3>
+            <p className="text-2xl">$12,345</p>
+          </div>
+          <div className="p-4 bg-white rounded-lg shadow">
+            <h3 className="font-semibold">Growth</h3>
+            <p className="text-2xl">+23%</p>
+          </div>
+        </div>` : ''}
+      </div>
+    </div>
+  );
+};
+
+export default Generated${type.charAt(0).toUpperCase() + type.slice(1)};`;
+    }
+    
+    return `<!-- ${framework} ${type} template for: ${description} -->
+<div class="${style}-style">
+  <h1>${description}</h1>
+  <p>Template generated with limited API access</p>
+</div>`;
   }
 }
 

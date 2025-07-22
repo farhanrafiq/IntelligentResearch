@@ -72,8 +72,27 @@ class VideoGenerationService {
           timestamp: new Date().toISOString()
         }
       };
-    } catch (error) {
+    } catch (error: any) {
       console.error("Video generation error:", error);
+      
+      if (error?.code === 'insufficient_quota' || error?.message?.includes('quota')) {
+        // Return a helpful message when quota is exceeded
+        return {
+          url: "",
+          path: "",
+          metadata: {
+            prompt,
+            duration,
+            style,
+            resolution,
+            fps,
+            frameCount: 0,
+            timestamp: new Date().toISOString(),
+            message: "Video generation temporarily unavailable due to API quota limits. Please try again later or upgrade your OpenAI plan."
+          }
+        };
+      }
+      
       throw new Error(`Failed to generate video: ${error instanceof Error ? error.message : "Unknown error"}`);
     }
   }

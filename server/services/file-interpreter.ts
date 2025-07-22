@@ -273,7 +273,16 @@ class FileInterpreterService {
           fileSize: imageBuffer.length
         }
       };
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.code === 'insufficient_quota' || error?.message?.includes('quota')) {
+        return {
+          description: "AI analysis temporarily unavailable. This appears to be an image file.",
+          metadata: {
+            hasText: false,
+            note: "Full AI analysis requires OpenAI API access"
+          }
+        };
+      }
       throw new Error(`Image analysis failed: ${error instanceof Error ? error.message : "Unknown error"}`);
     }
   }
@@ -319,8 +328,17 @@ Respond in JSON format with keys: summary, keyPoints, entities, suggestions
       });
 
       return JSON.parse(response.choices[0].message.content || "{}");
-    } catch (error) {
-      // Fallback analysis
+    } catch (error: any) {
+      // Fallback analysis when AI is unavailable
+      if (error?.code === 'insufficient_quota' || error?.message?.includes('quota')) {
+        return {
+          summary: "AI analysis temporarily unavailable. Document uploaded successfully.",
+          keyPoints: ["File type: " + metadata.mimeType, "File size: " + metadata.fileSize + " bytes", "AI features limited due to API quota"],
+          entities: {},
+          suggestions: ["View full content", "Search within document", "Try again later when API quota is available"]
+        };
+      }
+      // Other errors - still provide basic analysis
       return {
         summary: "Document uploaded successfully. Content analysis in progress.",
         keyPoints: ["File type: " + metadata.mimeType, "File size: " + metadata.fileSize + " bytes"],

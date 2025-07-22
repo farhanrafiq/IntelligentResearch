@@ -32,8 +32,17 @@ export class ImageService {
         url: response.data[0].url || "",
         revisedPrompt: response.data[0].revised_prompt
       };
-    } catch (error) {
+    } catch (error: any) {
       console.error("Image generation failed:", error);
+      
+      if (error?.code === 'insufficient_quota' || error?.message?.includes('quota')) {
+        // Return a placeholder when quota is exceeded
+        return {
+          url: "/api/placeholder-image",
+          revisedPrompt: "Image generation temporarily unavailable due to API quota limits"
+        };
+      }
+      
       throw new Error("Failed to generate image");
     }
   }
@@ -132,7 +141,7 @@ export class ImageService {
     Based on: ${description}. Bold text overlay, engaging visuals, YouTube-style thumbnail design. 
     Bright colors, high contrast, professional design.`;
     
-    return await this.generateImage(thumbnailPrompt, "artistic");
+    return await this.generateImage({ prompt: thumbnailPrompt, style: "artistic" });
   }
 
   async createSearchMindMap(centralTopic: string, relatedTopics: string[]): Promise<{ url: string }> {
@@ -140,7 +149,7 @@ export class ImageService {
     ${relatedTopics.join(", ")}. Modern design with clean connections, varied colors for different branches, 
     professional layout suitable for presentations.`;
     
-    return await this.generateImage(mindMapPrompt, "diagram");
+    return await this.generateImage({ prompt: mindMapPrompt, style: "diagram" });
   }
 }
 

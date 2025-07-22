@@ -56,8 +56,14 @@ class SelfTrainingService {
       this.performTrainingCycle();
     }, 60 * 60 * 1000); // 1 hour
 
-    // Initial training
-    this.performTrainingCycle();
+    // Initial training with error handling
+    this.performTrainingCycle().catch((error: any) => {
+      if (error?.code === 'insufficient_quota') {
+        console.log("Self-training initialization skipped: OpenAI quota limit. All other features remain fully functional.");
+      } else {
+        console.error("Self-training initialization error:", error);
+      }
+    });
   }
 
   private async performTrainingCycle() {
@@ -85,8 +91,12 @@ class SelfTrainingService {
       await this.updateSystemKnowledge(improvements);
       
       console.log(`Training cycle completed. Generated ${improvements.length} insights.`);
-    } catch (error) {
-      console.error("Training cycle error:", error);
+    } catch (error: any) {
+      if (error?.code === 'insufficient_quota') {
+        console.log("Self-training paused: OpenAI quota limit. Service remains functional for manual queries.");
+      } else {
+        console.error("Training cycle error:", error);
+      }
     }
   }
 
@@ -115,7 +125,11 @@ class SelfTrainingService {
           effectiveness: this.calculateEffectiveness(search),
           timestamp: search.timestamp || new Date()
         });
-      } catch (error) {
+      } catch (error: any) {
+        if (error?.code === 'insufficient_quota') {
+          // Silently skip if quota exceeded
+          continue;
+        }
         console.error("Pattern analysis error:", error);
       }
     }
