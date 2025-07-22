@@ -14,4 +14,5 @@ window.addEventListener('error', (event) => {
   console.error('Uncaught error:', event.error);
 });
 
+// Force SimpleAskBox component only
 createRoot(document.getElementById("root")!).render(<SimpleAskBox />);

@@ -53,12 +53,34 @@ export default function SimpleAskBox() {
     }
   };
 
-  // Test connection on component mount
+  // Test connection with demo question
   const testConnection = async () => {
     setQuestion("What is artificial intelligence?");
-    setTimeout(() => {
-      handleSubmit(new Event('submit') as any);
-    }, 1000);
+    setLoading(true);
+    setError("");
+    setAnswer("");
+
+    try {
+      const response = await fetch("/api/ask", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ question: "What is artificial intelligence?" }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || `HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      setAnswer(data.answer || "No response generated");
+    } catch (err: any) {
+      setError(err.message || "Failed to get AI response");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
