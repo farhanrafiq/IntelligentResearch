@@ -79,7 +79,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sessionId,
         thinkingEnabled = true,
         searchSources = 10,
-        previousContext
+        previousContext,
+        agentRole
       } = req.body;
       
       if (!query || typeof query !== "string") {
@@ -169,11 +170,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? contextMessage
         : `${contextMessage}\n\nSearch Results:\n${searchResult.sources.map((s, i) => `${i+1}. ${s.title} (${s.domain}): ${s.description}`).join('\n')}`;
       
-      const aiResponse = await multiLLMOrchestrator.generateResponse(
-        aiModel,
-        promptMessage,
-        systemPrompt
-      );
+      let aiResponse;
+      let actualModel = aiModel;
+      
+      // Use role-based agent system if agentRole is specified
+      if (agentRole && agentRole !== 'none') {
+        const agentResult = await roleBasedAgentSystem.executeWithRole(
+          agentRole,
+          query,
+          previousContext,
+          !isConversational // Include web search unless it's conversational
+        );
+        
+        aiResponse = {
+          content: agentResult.response,
+          tokenUsage: agentResult.tokenUsage,
+          cost: agentResult.cost
+        };
+        actualModel = agentResult.model;
+        
+        // Update search result sources if agent provided them
+        if (agentResult.sources) {
+          searchResult.sources = agentResult.sources;
+        }
+      } else {
+        // Use regular multi-LLM orchestrator
+        aiResponse = await multiLLMOrchestrator.generateResponse(
+          aiModel,
+          promptMessage,
+          systemPrompt
+        );
+      }
 
       // Update search query with results
       await storage.updateSearchQuery(searchQuery.id, {
@@ -186,7 +213,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await architectureEngine.recordInteraction({
           query: query,
           response: aiResponse.content,
-          model: aiModel,
+          model: actualModel,
           mode: mode,
           sources: searchResult.sources.length,
           timestamp: new Date()
@@ -198,9 +225,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Format response for frontend
       const formattedResponse = {
         content: aiResponse.content,
-        model: aiModel,
+        model: actualModel,
         sources: searchResult.sources,
-        reasoning: [`Used ${aiModel} for ${mode} analysis`, `Analyzed ${searchResult.sources.length} sources`, `Generated response in ${aiResponse.tokenUsage} tokens`],
+        reasoning: [`Used ${actualModel} for ${mode} analysis`, `Analyzed ${searchResult.sources.length} sources`, `Generated response in ${aiResponse.tokenUsage} tokens`],
         thinkingProcess: thinkingEnabled ? "AI thinking process would be extracted here" : undefined
       };
 

@@ -37,7 +37,7 @@ interface SearchResponse {
 
 interface MinimalResponseAreaProps {
   query: string;
-  searchMode: "research" | "summary" | "eli5";
+  searchMode: "research" | "summary" | "eli5" | "normal";
   aiModel: string;
   onBack: () => void;
   onNewSearch: (query: string, options: any) => void;

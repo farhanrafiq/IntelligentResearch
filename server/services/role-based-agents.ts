@@ -26,7 +26,7 @@ export const AGENT_ROLES: AgentRole[] = [
 6. Suggest follow-up research directions
 
 Always maintain objectivity, cite all sources, and indicate confidence levels for different claims.`,
-    preferredModels: ["gemini-2.5-pro", "claude-sonnet-4-20250514", "o1-preview"],
+    preferredModels: ["qf-core-engine", "gemini-2.5-pro", "claude-sonnet-4-20250514"],
     capabilities: ["web-search", "citation", "analysis", "fact-checking"]
   },
   {
@@ -43,7 +43,7 @@ Always maintain objectivity, cite all sources, and indicate confidence levels fo
 6. Business intelligence and insights
 
 Present your analysis in clear frameworks with actionable recommendations and supporting data.`,
-    preferredModels: ["claude-sonnet-4-20250514", "o1-preview", "gemini-2.5-pro"],
+    preferredModels: ["qf-core-engine", "claude-sonnet-4-20250514", "o1-preview"],
     capabilities: ["analysis", "frameworks", "comparison", "strategy"]
   },
   {
@@ -60,7 +60,7 @@ Present your analysis in clear frameworks with actionable recommendations and su
 6. Offer alternative perspectives and approaches
 
 Be thorough but constructive, focusing on helping improve ideas rather than just pointing out problems.`,
-    preferredModels: ["claude-sonnet-4-20250514", "o1-preview", "gpt-4o"],
+    preferredModels: ["qf-core-engine", "claude-sonnet-4-20250514", "o1-preview"],
     capabilities: ["evaluation", "critique", "risk-assessment", "improvement"]
   },
   {
@@ -77,7 +77,7 @@ Be thorough but constructive, focusing on helping improve ideas rather than just
 6. Creating visual descriptions for image generation
 
 Focus on user-centered design principles, accessibility, and modern design trends.`,
-    preferredModels: ["gpt-4o", "gemini-2.5-pro", "claude-3-5-sonnet-20241022"],
+    preferredModels: ["qf-core-engine", "gpt-4o", "gemini-2.5-pro"],
     capabilities: ["design", "ui-ux", "accessibility", "visual", "wireframing"]
   },
   {
@@ -94,7 +94,7 @@ Focus on user-centered design principles, accessibility, and modern design trend
 6. Performance optimization and security considerations
 
 Write clean, maintainable, well-documented code following industry best practices.`,
-    preferredModels: ["deepseek-chat", "claude-3-5-sonnet-20241022", "gpt-4o"],
+    preferredModels: ["qf-core-engine", "deepseek-chat", "claude-3-5-sonnet-20241022"],
     capabilities: ["coding", "development", "refactoring", "architecture", "debugging"]
   },
   {
@@ -111,7 +111,7 @@ Write clean, maintainable, well-documented code following industry best practice
 6. Artistic and aesthetic guidance
 
 Think outside the box, embrace unconventional approaches, and prioritize originality and impact.`,
-    preferredModels: ["gpt-4o", "claude-sonnet-4-20250514", "mistral-large"],
+    preferredModels: ["qf-core-engine", "gpt-4o", "claude-sonnet-4-20250514"],
     capabilities: ["creativity", "ideation", "content", "storytelling", "innovation"]
   }
 ];
