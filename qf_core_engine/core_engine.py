@@ -26,6 +26,14 @@ import numpy as np
 # Advanced reasoning modules
 from .thinker import Thinker
 
+# Import logic engine
+try:
+    from .logic_engine import LogicalReasoner
+    LOGIC_ENGINE_AVAILABLE = True
+except ImportError:
+    LOGIC_ENGINE_AVAILABLE = False
+    logger.warning("Logic engine not available")
+
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -66,12 +74,38 @@ class QFCoreEngine:
         self.thinker = Thinker(sentence_model=self.sentence_model)
         logger.info("Advanced reasoning engine initialized")
         
+        # Initialize logic engine if available
+        if LOGIC_ENGINE_AVAILABLE:
+            self.logic_reasoner = LogicalReasoner()
+            logger.info("Ultra-Hyper Logical Reasoning Module (Q-Eli 1.0) initialized")
+        else:
+            self.logic_reasoner = None
+        
     async def process_query(self, query: str) -> Dict[str, Any]:
         """Process a query with real web search and content analysis"""
         logger.info(f"Processing query: {query}")
         
         try:
-            # Step 1: Try advanced reasoning first
+            # Step 1: Check if this is a logic query
+            if self.logic_reasoner and self._is_logic_query(query):
+                logger.info("Detected logic query, routing to Q-Eli 1.0")
+                logic_response = self.logic_reasoner.analyze(query)
+                
+                return {
+                    "answer": logic_response,
+                    "bullets": self._extract_logic_bullets(logic_response),
+                    "sources": [{
+                        "title": "Q-Eli 1.0 Ultra-Hyper Logical Reasoning",
+                        "url": "#logic-engine",
+                        "snippet": "Formal logic analysis using Q-Eli 1.0",
+                        "confidence": 1.0
+                    }],
+                    "contradictions": [],
+                    "intent": {"type": "logical_reasoning", "source": "Q-Eli"},
+                    "timestamp": datetime.now().isoformat()
+                }
+            
+            # Step 2: Try advanced reasoning
             thinking_result = self.thinker.think(query)
             
             # If high confidence answer from reasoning, use it directly
@@ -93,18 +127,18 @@ class QFCoreEngine:
                     "timestamp": datetime.now().isoformat()
                 }
             
-            # Step 2: Understand query intent (enhanced)
+            # Step 3: Understand query intent (enhanced)
             intent = self._analyze_query_intent(query)
             logger.info(f"Query intent: {intent}")
             
-            # Step 3: Search the web
+            # Step 4: Search the web
             search_results = await self._search_web(query)
             logger.info(f"Found {len(search_results)} search results")
             
-            # Step 4: Extract and analyze content from top results
+            # Step 5: Extract and analyze content from top results
             analyzed_content = await self._extract_and_analyze_content(search_results[:5])
             
-            # Step 5: Enhance with thinking if we have web content
+            # Step 6: Enhance with thinking if we have web content
             if analyzed_content:
                 # Get combined text for thinking
                 combined_text = ' '.join([c.get('content', '')[:1000] for c in analyzed_content])
@@ -123,11 +157,11 @@ class QFCoreEngine:
                 # No web results, use pure thinking
                 response = thinking_result.get('response', self._generate_response(query, intent, []))
             
-            # Step 6: Extract key points and contradictions
+            # Step 7: Extract key points and contradictions
             bullets = self._extract_key_points(analyzed_content)
             contradictions = self._find_contradictions(analyzed_content)
             
-            # Step 7: Format sources with confidence scores
+            # Step 8: Format sources with confidence scores
             sources = self._format_sources(analyzed_content)
             
             # Add thinking source if used
@@ -639,3 +673,80 @@ class QFCoreEngine:
         logger.info("Updating learning model based on feedback...")
         # This would implement actual learning algorithms
         pass
+    
+    def _is_logic_query(self, query: str) -> bool:
+        """Check if query is a logical reasoning query"""
+        query_lower = query.lower()
+        
+        # Logic keywords and patterns
+        logic_indicators = [
+            # Explicit logic markers
+            'logic:', 'evaluate:', 'reason:', 'analyze:',
+            # Syllogisms
+            'all men are', 'all humans are', 'no one is', 'some are',
+            'socrates', 'mortal',
+            # Conditional logic
+            'if .* then', 'implies', 'only if', 'iff',
+            'if a implies b', 'if p then q',
+            # Validity checks
+            'is this valid', 'is this argument', 'follows from',
+            'therefore', 'thus', 'hence',
+            # Fallacy detection
+            'fallacy', 'invalid reasoning', 'error in logic',
+            'affirming the consequent', 'denying the antecedent',
+            # Truth tables
+            'truth table', 'truth value', 'tautology', 'contradiction',
+            'satisfiable',
+            # Formal logic
+            '∧', '∨', '¬', '→', '↔', 'and', 'or', 'not',
+            # Logic problems
+            'what can we say about', 'is .* honest', 'is .* true'
+        ]
+        
+        # Check for any logic indicator
+        for indicator in logic_indicators:
+            if re.search(indicator, query_lower):
+                return True
+                
+        return False
+    
+    def _extract_logic_bullets(self, logic_response: str) -> List[str]:
+        """Extract bullet points from logic engine response"""
+        bullets = []
+        
+        # Extract key sections from markdown response
+        lines = logic_response.split('\n')
+        
+        current_section = None
+        for line in lines:
+            line = line.strip()
+            
+            # Skip empty lines
+            if not line:
+                continue
+                
+            # Section headers
+            if line.startswith('##'):
+                current_section = line.replace('#', '').strip()
+                continue
+                
+            # Bullet points
+            if line.startswith('- ') or line.startswith('* '):
+                bullet = line[2:].strip()
+                if bullet and len(bullet) > 10:  # Skip very short bullets
+                    bullets.append(bullet)
+                    
+            # Step indicators
+            elif line.startswith('Step ') and ':' in line:
+                bullets.append(line)
+                
+            # Key findings
+            elif any(key in line for key in ['Valid', 'Invalid', 'Tautology', 'Contradiction', 'Fallacy']):
+                if len(line) > 10:
+                    bullets.append(line)
+                    
+        # Limit to most important bullets
+        if len(bullets) > 10:
+            bullets = bullets[:10]
+            
+        return bullets

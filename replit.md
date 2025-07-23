@@ -253,6 +253,31 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
   - Intent classification: routes queries to appropriate reasoning method
   - High-confidence direct answers without web search when possible
 
+### Ultra-Hyper Logical Reasoning Module (Q-Eli 1.0) - July 23, 2025
+✓ **Added formal logic processing capabilities to QF Core Engine**:
+  - Complete self-contained module in qf_core_engine/logic_engine/
+  - No changes to frontend UI or existing backend structure
+  - Detects logic queries automatically and routes to specialized processor
+✓ **Logical Reasoning Features**:
+  - **Syllogism Analysis**: Evaluates arguments like "All men are mortal. Socrates is a man."
+  - **Conditional Logic**: Handles if-then statements, implications, contrapositive reasoning
+  - **Truth Table Generation**: Creates and analyzes truth tables for propositional logic
+  - **Fallacy Detection**: Identifies 15+ logical fallacies including:
+    - Affirming the consequent
+    - Denying the antecedent
+    - Circular reasoning
+    - Ad hominem, straw man, false dilemma, etc.
+  - **Validity Checking**: Determines if conclusions follow from premises
+  - **Step-by-Step Reasoning**: Provides formal proofs with inference rules
+✓ **Module Structure**:
+  - formalizer.py: Converts natural language to logical expressions
+  - evaluator.py: Applies rules of inference (modus ponens, modus tollens, etc.)
+  - fallacy_detector.py: Pattern-based detection of logical errors
+  - truth_table_solver.py: Propositional logic solver with full truth table generation
+  - reasoner.py: Main orchestrator producing chat-style explanations
+✓ **Works completely offline** - no external API dependencies
+✓ **Responds like a trained logical analyst** with structured, educational explanations
+
 ### Enhanced Mode Differentiation - July 23, 2025
 ✓ Fixed mode differentiation issue - research, summary, and ELI5 now produce distinct outputs
 ✓ **ELI5 Mode**: Simple explanations with analogies, fun facts, and child-friendly language
