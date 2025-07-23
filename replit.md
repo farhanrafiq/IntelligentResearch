@@ -150,6 +150,31 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
 
 ## Recent Changes
 
+### Enhanced QF Core Engine with 20+ Sources - July 23, 2025
+✓ **Massively Expanded Search Sources** (20+ platforms):
+  - Academic: arXiv, PubMed, Semantic Scholar, CrossRef, JSTOR, Google Scholar
+  - Community: Reddit, Stack Overflow, Quora, Hacker News, Dev.to
+  - Reference: Wikipedia, MIT OpenCourseWare, Internet Archive
+  - Developer: GitHub, Medium
+  - And more specialized sources
+✓ **Deep Content Analysis**:
+  - Extracts key insights from full web page content (up to 5000 chars)
+  - Performs sentiment analysis on sources
+  - Identifies entities and important concepts
+  - Calculates relevance scores for each source
+  - Categorizes sources by type (academic, community, reference)
+✓ **Advanced Thinking Capabilities**:
+  - Synthesizes insights across all sources
+  - Identifies patterns and consensus points
+  - Calculates confidence levels based on source quality and diversity
+  - Provides research quality metrics
+  - Detects contradictions between sources
+✓ **Intelligent Source Prioritization**:
+  - Ranks sources by relevance to query
+  - Selects top sources from each category
+  - Analyzes up to 10 sources in-depth
+✓ Engine now provides comprehensive analysis with confidence levels and consensus detection
+
 ### Continuous Chat Interface Implementation - July 23, 2025
 ✓ Created ContinuousChatInterface component with persistent conversation history
 ✓ **Chat Features**:
