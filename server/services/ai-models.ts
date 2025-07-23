@@ -190,10 +190,10 @@ export const AVAILABLE_MODELS: AIModel[] = [
   // QF Core Engine - Local AI
   {
     id: "qf-core-engine",
-    name: "QF Core Engine (Local AI)",
-    provider: "QuantaFONS",
+    name: "Q-Eli 1.0",
+    provider: "Q-FONS",
     version: "1.0.0",
-    capabilities: ["local", "no-api", "self-training", "web-search", "fact-extraction"],
+    capabilities: ["local", "no-api", "self-training", "web-search", "fact-extraction", "thinking", "reasoning", "math", "common-sense", "logic-puzzles"],
     contextWindow: 10000,
     available: true  // Always available as it's local
   }

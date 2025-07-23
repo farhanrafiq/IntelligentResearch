@@ -1,332 +1,290 @@
 """
-Math Interpreter for QF Core Engine
-Handles mathematical reasoning and computation
+Mathematical Reasoning Module for QF Core Engine
+Handles arithmetic, percentages, unit conversions, and word problems
 """
 
 import re
 import logging
-from typing import Dict, Any, List, Tuple, Optional
-import sympy as sp
-from sympy import symbols, solve, simplify, parse_expr
-import math
-import numexpr as ne
+from typing import Dict, Any, Optional
 
 logger = logging.getLogger(__name__)
 
 class MathInterpreter:
-    """Interprets and solves mathematical expressions and word problems"""
+    """
+    Interprets and solves mathematical queries without external dependencies.
+    """
     
     def __init__(self):
-        # Common unit conversions
-        self.unit_conversions = {
+        # Unit conversion factors
+        self.conversions = {
             # Length
-            "meter_to_feet": 3.28084,
-            "feet_to_meter": 0.3048,
-            "mile_to_km": 1.60934,
-            "km_to_mile": 0.621371,
-            "inch_to_cm": 2.54,
-            "cm_to_inch": 0.393701,
+            'miles_to_kilometers': 1.60934,
+            'kilometers_to_miles': 0.621371,
+            'feet_to_meters': 0.3048,
+            'meters_to_feet': 3.28084,
+            'inches_to_centimeters': 2.54,
+            'centimeters_to_inches': 0.393701,
             
             # Weight
-            "kg_to_pound": 2.20462,
-            "pound_to_kg": 0.453592,
-            "gram_to_ounce": 0.035274,
-            "ounce_to_gram": 28.3495,
-            
-            # Temperature (special handling needed)
-            "celsius_to_fahrenheit": lambda c: (c * 9/5) + 32,
-            "fahrenheit_to_celsius": lambda f: (f - 32) * 5/9,
+            'pounds_to_kilograms': 0.453592,
+            'kilograms_to_pounds': 2.20462,
+            'ounces_to_grams': 28.3495,
+            'grams_to_ounces': 0.035274,
             
             # Volume
-            "liter_to_gallon": 0.264172,
-            "gallon_to_liter": 3.78541,
-            "ml_to_cup": 0.00422675,
-            "cup_to_ml": 236.588,
+            'gallons_to_liters': 3.78541,
+            'liters_to_gallons': 0.264172,
+            'cups_to_milliliters': 236.588,
+            'milliliters_to_cups': 0.00422675,
         }
         
-        # Word problem patterns
-        self.word_patterns = {
-            "addition": [
-                r'(\d+)\s+(?:plus|and|added to|combined with)\s+(\d+)',
-                r'sum of\s+(\d+)\s+and\s+(\d+)',
-                r'total of\s+(\d+)\s+and\s+(\d+)',
-            ],
-            "subtraction": [
-                r'(\d+)\s+(?:minus|less|subtract)\s+(\d+)',
-                r'difference between\s+(\d+)\s+and\s+(\d+)',
-                r'(\d+)\s+take away\s+(\d+)',
-            ],
-            "multiplication": [
-                r'(\d+)\s+(?:times|multiplied by|x)\s+(\d+)',
-                r'product of\s+(\d+)\s+and\s+(\d+)',
-            ],
-            "division": [
-                r'(\d+)\s+(?:divided by|over|÷)\s+(\d+)',
-                r'quotient of\s+(\d+)\s+and\s+(\d+)',
-            ],
-            "percentage": [
-                r'(\d+(?:\.\d+)?)\s*%\s*of\s+(\d+(?:\.\d+)?)',
-                r'(\d+(?:\.\d+)?)\s+percent of\s+(\d+(?:\.\d+)?)',
-            ]
+        # Temperature conversion functions
+        self.temp_conversions = {
+            'celsius_to_fahrenheit': lambda c: (c * 9/5) + 32,
+            'fahrenheit_to_celsius': lambda f: (f - 32) * 5/9,
+            'celsius_to_kelvin': lambda c: c + 273.15,
+            'kelvin_to_celsius': lambda k: k - 273.15,
         }
+    
+    def solve(self, query: str) -> Optional[Dict[str, Any]]:
+        """
+        Solve a mathematical query.
         
-    def solve_math(self, query: str) -> Dict[str, Any]:
+        Args:
+            query: The mathematical query to solve
+            
+        Returns:
+            Dict with response and confidence, or None if cannot solve
         """
-        Main entry point for solving mathematical queries
-        Returns: {
-            'solution': computed result,
-            'explanation': step-by-step explanation,
-            'method': how it was solved
-        }
-        """
-        query_lower = query.lower().strip()
+        query_lower = query.lower()
         
         # Try different solving methods
-        # 1. Direct arithmetic
-        result = self._try_direct_arithmetic(query_lower)
-        if result:
-            return result
-            
-        # 2. Word problems
-        result = self._try_word_problem(query_lower)
-        if result:
-            return result
-            
-        # 3. Percentage calculations
-        result = self._try_percentage(query_lower)
-        if result:
-            return result
-            
-        # 4. Unit conversions
-        result = self._try_unit_conversion(query_lower)
-        if result:
-            return result
-            
-        # 5. Algebraic expressions
-        result = self._try_algebra(query_lower)
-        if result:
-            return result
-            
-        # 6. Logic/comparison
-        result = self._try_comparison(query_lower)
-        if result:
-            return result
-            
-        return {
-            'solution': None,
-            'explanation': "I couldn't parse this as a mathematical problem.",
-            'method': 'failed'
-        }
-    
-    def _try_direct_arithmetic(self, query: str) -> Optional[Dict[str, Any]]:
-        """Try to solve direct arithmetic expressions"""
-        # Extract mathematical expression
-        math_pattern = r'[\d\+\-\*\/\(\)\.\s%^]+'
-        matches = re.findall(math_pattern, query)
+        result = None
         
-        for match in matches:
-            try:
-                # Clean the expression
-                expr = match.strip()
-                expr = expr.replace('^', '**')  # Convert ^ to Python power operator
-                expr = expr.replace('x', '*')   # Handle 'x' as multiplication
-                
-                # Skip if too short or just a number
-                if len(expr) < 3 or not any(op in expr for op in ['+', '-', '*', '/', '**', '%']):
-                    continue
-                
-                # Evaluate using numexpr for safety
-                result = ne.evaluate(expr)
-                
-                return {
-                    'solution': float(result),
-                    'explanation': f"Calculating {match.strip()} = {result}",
-                    'method': 'direct_arithmetic'
-                }
-            except:
-                continue
+        # Basic arithmetic
+        result = self._solve_arithmetic(query)
+        if result:
+            return result
+        
+        # Percentages
+        result = self._solve_percentage(query)
+        if result:
+            return result
+        
+        # Unit conversions
+        result = self._solve_conversion(query)
+        if result:
+            return result
+        
+        # Word problems
+        result = self._solve_word_problem(query)
+        if result:
+            return result
         
         return None
     
-    def _try_word_problem(self, query: str) -> Optional[Dict[str, Any]]:
-        """Solve word problems"""
-        for operation, patterns in self.word_patterns.items():
-            for pattern in patterns:
-                match = re.search(pattern, query)
-                if match:
-                    nums = [float(g) for g in match.groups()]
-                    
-                    if operation == "addition":
-                        result = sum(nums)
-                        explanation = f"Adding {nums[0]} + {nums[1]} = {result}"
-                    elif operation == "subtraction":
-                        result = nums[0] - nums[1]
-                        explanation = f"Subtracting {nums[1]} from {nums[0]} = {result}"
-                    elif operation == "multiplication":
-                        result = nums[0] * nums[1]
-                        explanation = f"Multiplying {nums[0]} × {nums[1]} = {result}"
-                    elif operation == "division":
-                        if nums[1] == 0:
-                            return {
-                                'solution': "undefined",
-                                'explanation': "Cannot divide by zero",
-                                'method': 'word_problem_error'
-                            }
-                        result = nums[0] / nums[1]
-                        explanation = f"Dividing {nums[0]} ÷ {nums[1]} = {result}"
-                    
-                    return {
-                        'solution': result,
-                        'explanation': explanation,
-                        'method': f'word_problem_{operation}'
-                    }
-        
-        # Try more complex word problems
-        if "if" in query and ("how many" in query or "how much" in query):
-            return self._solve_conditional_problem(query)
-        
-        return None
-    
-    def _try_percentage(self, query: str) -> Optional[Dict[str, Any]]:
-        """Calculate percentages"""
+    def _solve_arithmetic(self, query: str) -> Optional[Dict[str, Any]]:
+        """Solve basic arithmetic operations"""
+        # Pattern for arithmetic expressions
         patterns = [
-            r'(\d+(?:\.\d+)?)\s*%\s*of\s+(\d+(?:\.\d+)?)',
-            r'(\d+(?:\.\d+)?)\s+percent of\s+(\d+(?:\.\d+)?)',
-            r'what is\s+(\d+(?:\.\d+)?)\s*%\s*of\s+(\d+(?:\.\d+)?)',
+            (r'(\d+(?:\.\d+)?)\s*\+\s*(\d+(?:\.\d+)?)', 'add'),
+            (r'(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)', 'subtract'),
+            (r'(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)', 'multiply'),
+            (r'(\d+(?:\.\d+)?)\s*×\s*(\d+(?:\.\d+)?)', 'multiply'),
+            (r'(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)', 'divide'),
+            (r'(\d+(?:\.\d+)?)\s*÷\s*(\d+(?:\.\d+)?)', 'divide'),
         ]
         
-        for pattern in patterns:
+        for pattern, operation in patterns:
             match = re.search(pattern, query)
             if match:
-                percent = float(match.group(1))
-                value = float(match.group(2))
-                result = (percent / 100) * value
+                a = float(match.group(1))
+                b = float(match.group(2))
+                
+                if operation == 'add':
+                    result = a + b
+                    explanation = f"{a} + {b} = {result}"
+                elif operation == 'subtract':
+                    result = a - b
+                    explanation = f"{a} - {b} = {result}"
+                elif operation == 'multiply':
+                    result = a * b
+                    explanation = f"{a} × {b} = {result}"
+                elif operation == 'divide':
+                    if b == 0:
+                        return {
+                            'response': "❌ Cannot divide by zero. Division by zero is undefined in mathematics.",
+                            'confidence': 1.0
+                        }
+                    result = a / b
+                    explanation = f"{a} ÷ {b} = {result}"
+                
+                # Format result nicely
+                if result == int(result):
+                    result = int(result)
                 
                 return {
-                    'solution': result,
-                    'explanation': f"{percent}% of {value} = {percent}/100 × {value} = {result}",
-                    'method': 'percentage'
+                    'response': f"**Mathematical Solution:**\n\n{explanation}\n\nThe answer is **{result}**.",
+                    'confidence': 0.95
                 }
         
         return None
     
-    def _try_unit_conversion(self, query: str) -> Optional[Dict[str, Any]]:
-        """Handle unit conversions"""
+    def _solve_percentage(self, query: str) -> Optional[Dict[str, Any]]:
+        """Solve percentage calculations"""
+        # Pattern: X% of Y
+        pattern = r'(\d+(?:\.\d+)?)\s*%\s*of\s+(\d+(?:\.\d+)?)'
+        match = re.search(pattern, query, re.IGNORECASE)
+        
+        if match:
+            percent = float(match.group(1))
+            value = float(match.group(2))
+            result = (percent / 100) * value
+            
+            # Format result nicely
+            if result == int(result):
+                result = int(result)
+            
+            return {
+                'response': f"""**Percentage Calculation:**
+
+{percent}% of {value} = {percent}/100 × {value} = **{result}**
+
+Explanation: To find a percentage of a number, convert the percentage to a decimal by dividing by 100, then multiply by the number.""",
+                'confidence': 0.95
+            }
+        
+        # Pattern: What percentage is X of Y
+        pattern2 = r'what\s*percentage\s*is\s*(\d+(?:\.\d+)?)\s*of\s*(\d+(?:\.\d+)?)'
+        match2 = re.search(pattern2, query, re.IGNORECASE)
+        
+        if match2:
+            part = float(match2.group(1))
+            whole = float(match2.group(2))
+            if whole == 0:
+                return {
+                    'response': "❌ Cannot calculate percentage when the whole is zero.",
+                    'confidence': 1.0
+                }
+            percentage = (part / whole) * 100
+            
+            return {
+                'response': f"""**Percentage Calculation:**
+
+{part} is **{percentage:.1f}%** of {whole}
+
+Formula: (part ÷ whole) × 100 = ({part} ÷ {whole}) × 100 = {percentage:.1f}%""",
+                'confidence': 0.95
+            }
+        
+        return None
+    
+    def _solve_conversion(self, query: str) -> Optional[Dict[str, Any]]:
+        """Solve unit conversion problems"""
         pattern = r'convert\s+(\d+(?:\.\d+)?)\s+(\w+)\s+to\s+(\w+)'
-        match = re.search(pattern, query)
+        match = re.search(pattern, query, re.IGNORECASE)
         
         if match:
             value = float(match.group(1))
             from_unit = match.group(2).lower()
             to_unit = match.group(3).lower()
             
-            # Try to find conversion
+            # Check regular conversions
             conversion_key = f"{from_unit}_to_{to_unit}"
-            if conversion_key in self.unit_conversions:
-                converter = self.unit_conversions[conversion_key]
-                if callable(converter):
-                    result = converter(value)
-                else:
-                    result = value * converter
-                
+            if conversion_key in self.conversions:
+                result = value * self.conversions[conversion_key]
                 return {
-                    'solution': result,
-                    'explanation': f"Converting {value} {from_unit} to {to_unit}: {value} × conversion factor = {result} {to_unit}",
-                    'method': 'unit_conversion'
+                    'response': f"""**Unit Conversion:**
+
+{value} {from_unit} = **{result:.2f} {to_unit}**
+
+Conversion factor: 1 {from_unit} = {self.conversions[conversion_key]} {to_unit}""",
+                    'confidence': 0.95
+                }
+            
+            # Check temperature conversions
+            if conversion_key in self.temp_conversions:
+                result = self.temp_conversions[conversion_key](value)
+                formula = self._get_temp_formula(conversion_key, value)
+                return {
+                    'response': f"""**Temperature Conversion:**
+
+{value}° {from_unit.capitalize()} = **{result:.1f}° {to_unit.capitalize()}**
+
+Formula: {formula}""",
+                    'confidence': 0.95
                 }
         
         return None
     
-    def _try_algebra(self, query: str) -> Optional[Dict[str, Any]]:
-        """Solve algebraic equations"""
-        # Look for equations with variables
-        equation_pattern = r'solve\s+(.+?)\s+for\s+(\w+)'
-        match = re.search(equation_pattern, query)
+    def _solve_word_problem(self, query: str) -> Optional[Dict[str, Any]]:
+        """Solve word problems"""
+        query_lower = query.lower()
         
+        # Pattern: If I have X and buy/get Y more
+        add_pattern = r'if\s+(?:i\s+)?have\s+(\d+)\s+(\w+)\s+and\s+(?:i\s+)?(?:buy|get|receive|add)\s+(\d+)\s+more'
+        match = re.search(add_pattern, query_lower)
         if match:
-            equation_str = match.group(1)
-            variable = match.group(2)
-            
-            try:
-                # Parse the equation
-                var_symbol = symbols(variable)
-                
-                # Handle equation format (e.g., "2x + 5 = 15")
-                if '=' in equation_str:
-                    left, right = equation_str.split('=')
-                    equation = parse_expr(left) - parse_expr(right)
-                else:
-                    equation = parse_expr(equation_str)
-                
-                # Solve the equation
-                solutions = solve(equation, var_symbol)
-                
-                if solutions:
-                    return {
-                        'solution': float(solutions[0]) if len(solutions) == 1 else [float(s) for s in solutions],
-                        'explanation': f"Solving {equation_str} for {variable}: {variable} = {solutions}",
-                        'method': 'algebra'
-                    }
-            except:
-                pass
-        
-        return None
-    
-    def _try_comparison(self, query: str) -> Optional[Dict[str, Any]]:
-        """Handle comparisons and logical reasoning"""
-        # Simple numeric comparisons
-        pattern = r'is\s+(\d+(?:\.\d+)?)\s+(greater|less|equal|bigger|smaller)\s+than\s+(\d+(?:\.\d+)?)'
-        match = re.search(pattern, query)
-        
-        if match:
-            num1 = float(match.group(1))
-            comparison = match.group(2)
-            num2 = float(match.group(3))
-            
-            if comparison in ['greater', 'bigger']:
-                result = num1 > num2
-                symbol = '>'
-            elif comparison in ['less', 'smaller']:
-                result = num1 < num2
-                symbol = '<'
-            else:  # equal
-                result = num1 == num2
-                symbol = '='
+            initial = int(match.group(1))
+            item = match.group(2)
+            additional = int(match.group(3))
+            total = initial + additional
             
             return {
-                'solution': result,
-                'explanation': f"Comparing {num1} {symbol} {num2}: {result}",
-                'method': 'comparison'
+                'response': f"""**Word Problem Solution:**
+
+Starting with: {initial} {item}
+Adding: {additional} more
+
+{initial} + {additional} = **{total} {item}**
+
+So you would have {total} {item} in total.""",
+                'confidence': 0.9
+            }
+        
+        # Pattern: If I have X and sell/give Y
+        subtract_pattern = r'if\s+(?:i\s+)?have\s+(\d+)\s+(\w+)\s+and\s+(?:i\s+)?(?:sell|give|lose|remove)\s+(\d+)'
+        match = re.search(subtract_pattern, query_lower)
+        if match:
+            initial = int(match.group(1))
+            item = match.group(2)
+            removed = int(match.group(3))
+            remaining = initial - removed
+            
+            if remaining < 0:
+                return {
+                    'response': f"""**Word Problem Solution:**
+
+Starting with: {initial} {item}
+Trying to remove: {removed}
+
+This is not possible! You cannot remove {removed} {item} when you only have {initial}.
+You would need {removed - initial} more {item} to do this.""",
+                    'confidence': 0.9
+                }
+            
+            return {
+                'response': f"""**Word Problem Solution:**
+
+Starting with: {initial} {item}
+Removing: {removed}
+
+{initial} - {removed} = **{remaining} {item}**
+
+So you would have {remaining} {item} left.""",
+                'confidence': 0.9
             }
         
         return None
     
-    def _solve_conditional_problem(self, query: str) -> Optional[Dict[str, Any]]:
-        """Solve if-then word problems"""
-        # Pattern: "If I have X and Y happens, how many/much Z?"
-        patterns = [
-            r'if\s+(?:i\s+)?have\s+(\d+)\s+(\w+)\s+and\s+(?:i\s+)?(?:buy|get|receive|add)\s+(\d+)\s+more',
-            r'if\s+(?:i\s+)?have\s+(\d+)\s+(\w+)\s+and\s+(?:i\s+)?(?:sell|give|lose|remove)\s+(\d+)',
-        ]
-        
-        for i, pattern in enumerate(patterns):
-            match = re.search(pattern, query)
-            if match:
-                initial = float(match.group(1))
-                item = match.group(2)
-                change = float(match.group(3))
-                
-                if i == 0:  # Addition scenario
-                    result = initial + change
-                    explanation = f"Starting with {initial} {item}, adding {change} more: {initial} + {change} = {result}"
-                else:  # Subtraction scenario
-                    result = initial - change
-                    explanation = f"Starting with {initial} {item}, removing {change}: {initial} - {change} = {result}"
-                
-                return {
-                    'solution': result,
-                    'explanation': explanation,
-                    'method': 'conditional_word_problem'
-                }
-        
-        return None
+    def _get_temp_formula(self, conversion_key: str, value: float) -> str:
+        """Get temperature conversion formula"""
+        if conversion_key == 'celsius_to_fahrenheit':
+            return f"({value} × 9/5) + 32"
+        elif conversion_key == 'fahrenheit_to_celsius':
+            return f"({value} - 32) × 5/9"
+        elif conversion_key == 'celsius_to_kelvin':
+            return f"{value} + 273.15"
+        elif conversion_key == 'kelvin_to_celsius':
+            return f"{value} - 273.15"
+        return ""

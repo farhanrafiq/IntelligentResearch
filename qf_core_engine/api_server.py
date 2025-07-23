@@ -8,8 +8,10 @@ from pydantic import BaseModel
 from typing import Optional, List, Dict, Any
 import logging
 import uvicorn
+from datetime import datetime
 
-from core_engine import QFCoreEngine
+from qf_core_engine import QFCoreEngine
+from thinker import Thinker
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -29,6 +31,7 @@ app.add_middleware(
 
 # Initialize the core engine
 engine = QFCoreEngine()
+thinker = Thinker()
 
 # Request/Response models
 class QueryRequest(BaseModel):
@@ -60,7 +63,22 @@ async def ask_question(request: QueryRequest):
     try:
         logger.info(f"Received query: {request.query}")
         
-        # Process the query
+        # First try advanced thinking
+        thinking_result = thinker.think(request.query)
+        
+        if thinking_result and thinking_result.get('response') and thinking_result.get('confidence', 0) > 0.8:
+            # Return direct thinking result
+            logger.info(f"Using thinking result with confidence {thinking_result['confidence']}")
+            return QueryResponse(
+                answer=thinking_result['response'],
+                bullets=[f"Answered using {thinking_result.get('reasoning_type', 'reasoning')}"],
+                sources=[],
+                contradictions=[],
+                intent=thinking_result.get('intent'),
+                timestamp=str(datetime.now())
+            )
+        
+        # Process with regular engine if thinking didn't provide high-confidence answer
         result = await engine.process_query(request.query)
         
         return QueryResponse(**result)

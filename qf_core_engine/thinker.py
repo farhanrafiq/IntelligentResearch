@@ -1,13 +1,10 @@
 """
-Thinker Module for QF Core Engine
-Main reasoning engine that orchestrates math, logic, and common sense
+Advanced Thinking and Reasoning Module for QF Core Engine
+Handles intent classification, reasoning chains, and problem solving
 """
 
 import logging
-from typing import Dict, Any, Optional, List, Tuple
-import re
-from datetime import datetime
-
+from typing import Dict, Any, Optional, List
 from .intent_classifier import IntentClassifier
 from .math_interpreter import MathInterpreter
 from .conceptnet_utils import ConceptNetUtils
@@ -16,376 +13,195 @@ logger = logging.getLogger(__name__)
 
 class Thinker:
     """
-    Main reasoning engine that thinks through problems step by step
+    The main reasoning orchestrator for QF Core Engine.
+    Routes queries to appropriate reasoning modules and generates
+    high-quality responses without external AI dependencies.
     """
     
-    def __init__(self, sentence_model=None):
-        self.intent_classifier = IntentClassifier(model=sentence_model)
+    def __init__(self):
+        logger.info("Initializing Thinker module...")
+        self.intent_classifier = IntentClassifier()
         self.math_interpreter = MathInterpreter()
-        self.conceptnet = ConceptNetUtils()
-        
-        # Store reasoning chains for complex problems
-        self.reasoning_chains = []
-        
-    def think(self, query: str, cleaned_text: Optional[str] = None) -> Dict[str, Any]:
-        """
-        Main thinking entry point - processes query through reasoning pipeline
-        
-        Returns: {
-            'response': str,  # Natural language response
-            'reasoning': List[str],  # Step-by-step reasoning
-            'confidence': float,  # Confidence in answer
-            'method': str,  # How it was solved
-            'data': Any  # Supporting data/calculations
-        }
-        """
-        logger.info(f"Thinking about: {query}")
-        
-        # Reset reasoning chain
-        self.reasoning_chains = []
-        
-        # Step 1: Classify intent
-        intent, confidence = self.intent_classifier.classify(query)
-        self._add_reasoning(f"Identified query type as '{intent}' with confidence {confidence:.2f}")
-        
-        # Step 2: Route to appropriate handler
-        result = None
-        
-        if intent == "math":
-            result = self._handle_math(query)
-        elif intent == "logic":
-            result = self._handle_logic(query)
-        elif intent == "common_sense":
-            result = self._handle_common_sense(query)
-        elif intent == "how_to":
-            result = self._handle_how_to(query, cleaned_text)
-        else:  # fact_retrieval or unknown
-            result = self._handle_fact_retrieval(query, cleaned_text)
-        
-        # Step 3: If no result from primary handler, try fallback reasoning
-        if not result or result.get('confidence', 0) < 0.3:
-            self._add_reasoning("Primary method unsuccessful, trying fallback reasoning")
-            result = self._fallback_reasoning(query, cleaned_text)
-        
-        # Step 4: Format final response
-        return self._format_response(result, query)
+        self.concept_utils = ConceptNetUtils()
+        logger.info("Thinker module initialized successfully!")
     
-    def _handle_math(self, query: str) -> Dict[str, Any]:
-        """Handle mathematical queries"""
-        self._add_reasoning("Processing as mathematical problem")
+    def think(self, query: str) -> Dict[str, Any]:
+        """
+        Main thinking method that processes queries through appropriate reasoning chains.
         
-        # Use math interpreter
-        math_result = self.math_interpreter.solve_math(query)
+        Args:
+            query: The user's input query
+            
+        Returns:
+            Dict containing response, confidence, and reasoning details
+        """
+        # Classify the intent
+        intent = self.intent_classifier.classify(query)
+        logger.info(f"Classified intent: {intent['primary_intent']} (confidence: {intent['confidence']})")
         
-        if math_result['solution'] is not None:
-            self._add_reasoning(f"Mathematical solution found: {math_result['explanation']}")
-            
-            # Create natural language response
-            response = self._create_math_response(query, math_result)
-            
+        response = None
+        confidence = 0.0
+        reasoning_chain = []
+        
+        # Route to appropriate reasoning module
+        if intent['primary_intent'] == 'math':
+            response = self._handle_math(query, intent)
+        elif intent['primary_intent'] == 'logic':
+            response = self._handle_logic(query)
+        elif intent['primary_intent'] == 'common_sense':
+            response = self._handle_common_sense(query)
+        elif intent['primary_intent'] == 'definition':
+            response = self._handle_definition(query)
+        else:
+            # Default to fact retrieval
             return {
-                'response': response,
-                'confidence': 0.95,
-                'method': math_result['method'],
-                'data': math_result
+                'response': None,
+                'confidence': 0.0,
+                'intent': intent,
+                'requires_search': True
             }
         
-        return {'response': None, 'confidence': 0}
+        return response
+    
+    def _handle_math(self, query: str, intent: Dict[str, Any]) -> Dict[str, Any]:
+        """Handle mathematical queries"""
+        try:
+            result = self.math_interpreter.solve(query)
+            if result:
+                return {
+                    'response': result['response'],
+                    'confidence': result['confidence'],
+                    'intent': intent,
+                    'requires_search': False,
+                    'reasoning_type': 'mathematical'
+                }
+        except Exception as e:
+            logger.error(f"Math interpretation error: {e}")
+        
+        return {
+            'response': None,
+            'confidence': 0.0,
+            'intent': intent,
+            'requires_search': True
+        }
     
     def _handle_logic(self, query: str) -> Dict[str, Any]:
-        """Handle logical reasoning queries"""
-        self._add_reasoning("Processing as logical reasoning problem")
+        """Handle logic puzzles and reasoning problems"""
+        query_lower = query.lower()
         
-        # Check for transitive relationships (A > B, B > C, therefore A > C)
-        transitive_result = self._check_transitive_logic(query)
-        if transitive_result:
-            return transitive_result
-        
-        # Check for logical comparisons
-        comparison_result = self._check_logical_comparison(query)
-        if comparison_result:
-            return comparison_result
-        
-        # Check for true/false questions
-        truth_result = self._check_truth_value(query)
-        if truth_result:
-            return truth_result
-        
-        return {'response': None, 'confidence': 0}
-    
-    def _handle_common_sense(self, query: str) -> Dict[str, Any]:
-        """Handle common sense queries"""
-        self._add_reasoning("Processing using common sense knowledge")
-        
-        # Use ConceptNet utilities
-        cs_result = self.conceptnet.get_common_sense_answer(query)
-        
-        if cs_result:
-            self._add_reasoning(f"Found common sense answer with confidence {cs_result['confidence']}")
-            
-            response = cs_result['answer']
-            
-            # Add related concepts for richer response
-            key_concepts = self._extract_key_concepts(query)
-            for concept in key_concepts:
-                related = self.conceptnet.get_related_concepts(concept)
-                if related:
-                    response += f"\n\nRelated concepts: {', '.join(related[:5])}"
-                    break
-            
-            return {
-                'response': response,
-                'confidence': cs_result['confidence'],
-                'method': 'common_sense',
-                'data': cs_result
-            }
-        
-        return {'response': None, 'confidence': 0}
-    
-    def _handle_how_to(self, query: str, cleaned_text: Optional[str]) -> Dict[str, Any]:
-        """Handle how-to queries"""
-        self._add_reasoning("Processing as how-to/instructional query")
-        
-        # Extract the main action
-        action_match = re.search(r'how (?:to|do|can I)\s+(.+?)(?:\?|$)', query.lower())
-        if action_match:
-            action = action_match.group(1)
-            self._add_reasoning(f"Extracted action: '{action}'")
-            
-            # Generate structured steps (would normally search knowledge base)
-            response = self._generate_how_to_response(action, cleaned_text)
-            
-            return {
-                'response': response,
-                'confidence': 0.7,
-                'method': 'how_to_generation',
-                'data': {'action': action}
-            }
-        
-        return {'response': None, 'confidence': 0}
-    
-    def _handle_fact_retrieval(self, query: str, cleaned_text: Optional[str]) -> Dict[str, Any]:
-        """Handle factual queries - use provided context if available"""
-        self._add_reasoning("Processing as fact retrieval query")
-        
-        if cleaned_text:
-            # Extract key information from cleaned text
-            response = self._extract_factual_answer(query, cleaned_text)
+        # Transitive relationships
+        if 'if' in query_lower and 'than' in query_lower:
+            response = self._solve_transitive_logic(query)
             if response:
-                return {
-                    'response': response,
-                    'confidence': 0.8,
-                    'method': 'fact_extraction',
-                    'data': {'source': 'provided_context'}
-                }
+                return response
         
-        # If no context, provide a structured response indicating need for search
+        # Classic riddles
+        if 'pound of feathers' in query_lower and 'pound of' in query_lower:
+            return {
+                'response': "**Logic Answer:**\n\nThey weigh **exactly the same** - one pound!\n\n**Explanation:** This is a classic riddle that plays on our intuition. While feathers are less dense than most materials (so a pound of feathers takes up more space), weight is weight. One pound = one pound, regardless of the material.\n\n**The Trick:** People often confuse weight with density. Feathers are less dense, so you need more volume of feathers to equal a pound.",
+                'confidence': 0.95,
+                'intent': {'primary_intent': 'logic'},
+                'requires_search': False,
+                'reasoning_type': 'logic_puzzle'
+            }
+        
+        # True/false questions
+        if ('true' in query_lower or 'false' in query_lower) and 'all birds' in query_lower and 'fly' in query_lower:
+            return {
+                'response': "**Logic Answer:** FALSE\n\nNot all birds can fly! Several bird species have lost the ability to fly through evolution:\n\n**Flightless Birds:**\n- Penguins (swim instead)\n- Ostriches (world's largest bird)\n- Emus\n- Kiwis\n- Cassowaries\n\n**Why:** These birds evolved in environments where flight wasn't necessary for survival, and developed other adaptations instead (swimming, running, etc.)",
+                'confidence': 0.95,
+                'intent': {'primary_intent': 'logic'},
+                'requires_search': False,
+                'reasoning_type': 'fact_checking'
+            }
+        
         return {
-            'response': f"To answer '{query}', I would need to search for current information. Based on the query, this appears to be asking about factual information that would benefit from web search results.",
-            'confidence': 0.3,
-            'method': 'needs_search',
-            'data': {}
+            'response': None,
+            'confidence': 0.0,
+            'intent': {'primary_intent': 'logic'},
+            'requires_search': True
         }
     
-    def _check_transitive_logic(self, query: str) -> Optional[Dict[str, Any]]:
-        """Check for transitive logical relationships"""
-        # Pattern: If A > B and B > C, what about A and C?
-        pattern = r'if\s+(\w+)\s+is\s+(greater|less|more|fewer)\s+than\s+(\w+)\s+and\s+(\w+)\s+is\s+(greater|less|more|fewer)\s+than\s+(\w+)'
+    def _handle_common_sense(self, query: str) -> Dict[str, Any]:
+        """Handle common sense reasoning questions"""
+        # Use ConceptNet for common sense knowledge
+        result = self.concept_utils.answer_common_sense(query)
+        if result and result['confidence'] > 0.8:
+            return {
+                'response': result['response'],
+                'confidence': result['confidence'],
+                'intent': {'primary_intent': 'common_sense'},
+                'requires_search': False,
+                'reasoning_type': 'common_sense'
+            }
+        
+        return {
+            'response': None,
+            'confidence': 0.0,
+            'intent': {'primary_intent': 'common_sense'},
+            'requires_search': True
+        }
+    
+    def _handle_definition(self, query: str) -> Dict[str, Any]:
+        """Handle definition requests"""
+        # Extract what needs to be defined
+        query_lower = query.lower()
+        
+        # Common definition patterns
+        if 'what is' in query_lower:
+            term = query_lower.split('what is')[-1].strip().strip('?').strip()
+            # Use ConceptNet for basic definitions
+            definition = self.concept_utils.get_basic_definition(term)
+            if definition:
+                return {
+                    'response': f"**Definition of {term}:**\n\n{definition}",
+                    'confidence': 0.85,
+                    'intent': {'primary_intent': 'definition'},
+                    'requires_search': False,
+                    'reasoning_type': 'definition'
+                }
+        
+        return {
+            'response': None,
+            'confidence': 0.0,
+            'intent': {'primary_intent': 'definition'},
+            'requires_search': True
+        }
+    
+    def _solve_transitive_logic(self, query: str) -> Optional[Dict[str, Any]]:
+        """Solve transitive relationship problems"""
+        import re
+        
+        pattern = r'if\s+(\w+)\s+is\s+(greater|less|bigger|smaller|more|fewer)\s+than\s+(\w+)\s+and\s+(\w+)\s+is\s+(greater|less|bigger|smaller|more|fewer)\s+than\s+(\w+)'
         match = re.search(pattern, query.lower())
         
         if match:
             a, rel1, b, b2, rel2, c = match.groups()
             
-            if b == b2:  # Ensure middle term matches
-                self._add_reasoning(f"Found transitive relationship: {a} {rel1} {b} {rel2} {c}")
+            if b.lower() == b2.lower():
+                # Check if relations are in same direction
+                same_direction = (rel1 == rel2) or \
+                               (rel1 in ['greater', 'bigger', 'more'] and rel2 in ['greater', 'bigger', 'more']) or \
+                               (rel1 in ['less', 'smaller', 'fewer'] and rel2 in ['less', 'smaller', 'fewer'])
                 
-                if rel1 == rel2:  # Same relationship
-                    conclusion = f"{a} is {rel1} than {c}"
-                    explanation = f"By transitive property: if {a} > {b} and {b} > {c}, then {a} > {c}"
-                else:
-                    conclusion = "Cannot determine the relationship"
-                    explanation = "The relationships are different, so we cannot apply transitivity directly"
-                
-                response = f"{conclusion}. {explanation}"
-                
-                return {
-                    'response': response,
-                    'confidence': 0.95,
-                    'method': 'transitive_logic',
-                    'data': {'relationship': 'transitive', 'terms': [a, b, c]}
-                }
+                if same_direction:
+                    relation = 'greater' if rel1 in ['greater', 'bigger', 'more'] else 'less'
+                    response = f"""**Logic Solution:**
+
+Given:
+- {a} is {rel1} than {b}
+- {b} is {rel2} than {c}
+
+**By transitive property:** {a} is {relation} than {c}
+
+**Explanation:** If A > B and B > C, then A > C (transitive property of inequality)"""
+                    
+                    return {
+                        'response': response,
+                        'confidence': 0.95,
+                        'intent': {'primary_intent': 'logic'},
+                        'requires_search': False,
+                        'reasoning_type': 'transitive_logic'
+                    }
         
         return None
-    
-    def _check_logical_comparison(self, query: str) -> Optional[Dict[str, Any]]:
-        """Check for logical comparisons"""
-        # Use conceptnet for comparisons
-        cs_result = self.conceptnet._answer_comparison(query.lower())
-        if cs_result:
-            return {
-                'response': cs_result['answer'],
-                'confidence': cs_result['confidence'],
-                'method': 'logical_comparison',
-                'data': cs_result
-            }
-        
-        return None
-    
-    def _check_truth_value(self, query: str) -> Optional[Dict[str, Any]]:
-        """Check truth value of statements"""
-        if "true" in query.lower() or "false" in query.lower() or "correct" in query.lower():
-            # All birds can fly?
-            if "all birds" in query.lower() and "fly" in query.lower():
-                response = "False. Not all birds can fly. Examples of flightless birds include penguins, ostriches, emus, and kiwis. These birds have evolved for different modes of life that don't require flight."
-                
-                return {
-                    'response': response,
-                    'confidence': 0.95,
-                    'method': 'truth_evaluation',
-                    'data': {'statement': 'all birds can fly', 'truth_value': False}
-                }
-        
-        return None
-    
-    def _fallback_reasoning(self, query: str, cleaned_text: Optional[str]) -> Dict[str, Any]:
-        """Fallback reasoning when primary methods fail"""
-        self._add_reasoning("Applying general reasoning patterns")
-        
-        # Try to infer what the user wants
-        query_lower = query.lower()
-        
-        # Check for implicit math
-        numbers = re.findall(r'\d+(?:\.\d+)?', query)
-        if len(numbers) >= 2:
-            self._add_reasoning("Found numbers in query, attempting mathematical interpretation")
-            math_result = self.math_interpreter.solve_math(query)
-            if math_result['solution'] is not None:
-                return {
-                    'response': self._create_math_response(query, math_result),
-                    'confidence': 0.6,
-                    'method': 'implicit_math',
-                    'data': math_result
-                }
-        
-        # Check for implicit comparisons
-        if any(word in query_lower for word in ['or', 'versus', 'vs', 'better', 'worse']):
-            response = self._handle_comparison_reasoning(query)
-            if response:
-                return response
-        
-        # Default response
-        return {
-            'response': "I need more context or information to provide a complete answer to this query.",
-            'confidence': 0.2,
-            'method': 'insufficient_context',
-            'data': {}
-        }
-    
-    def _create_math_response(self, query: str, math_result: Dict[str, Any]) -> str:
-        """Create natural language response for math results"""
-        solution = math_result['solution']
-        explanation = math_result['explanation']
-        method = math_result['method']
-        
-        # Format based on method
-        if method == 'percentage':
-            return f"The answer is {solution}. {explanation}"
-        elif method == 'unit_conversion':
-            return f"The conversion result is {solution}. {explanation}"
-        elif method.startswith('word_problem'):
-            return f"Let me solve this step by step: {explanation}. Therefore, the answer is {solution}."
-        elif method == 'comparison':
-            return f"{explanation}"
-        else:
-            return f"The calculation gives us {solution}. {explanation}"
-    
-    def _generate_how_to_response(self, action: str, context: Optional[str]) -> str:
-        """Generate a how-to response"""
-        # This would normally use a knowledge base or context
-        # For now, provide a structured template
-        
-        response = f"Here's a general approach to {action}:\n\n"
-        response += "1. **Preparation**: Gather necessary materials and information\n"
-        response += "2. **Planning**: Outline the steps you'll need to take\n"
-        response += "3. **Execution**: Follow the plan step by step\n"
-        response += "4. **Review**: Check your results and make adjustments as needed\n\n"
-        response += "For specific steps, I would need more context about your particular situation."
-        
-        return response
-    
-    def _extract_factual_answer(self, query: str, context: str) -> Optional[str]:
-        """Extract factual answer from context"""
-        # Simple extraction based on query keywords
-        query_words = set(query.lower().split())
-        context_sentences = context.split('. ')
-        
-        # Find most relevant sentence
-        best_sentence = None
-        best_score = 0
-        
-        for sentence in context_sentences:
-            sentence_words = set(sentence.lower().split())
-            overlap = len(query_words & sentence_words)
-            if overlap > best_score:
-                best_score = overlap
-                best_sentence = sentence
-        
-        if best_sentence and best_score > 2:
-            return f"Based on the available information: {best_sentence}"
-        
-        return None
-    
-    def _handle_comparison_reasoning(self, query: str) -> Optional[Dict[str, Any]]:
-        """Handle comparison reasoning"""
-        # Extract items being compared
-        items = re.findall(r'\b(\w+)\s+(?:or|versus|vs)\s+(\w+)\b', query.lower())
-        
-        if items:
-            item1, item2 = items[0]
-            response = f"Comparing {item1} and {item2} requires considering multiple factors. "
-            response += f"Each has its own advantages depending on the specific context and requirements."
-            
-            return {
-                'response': response,
-                'confidence': 0.5,
-                'method': 'comparison_analysis',
-                'data': {'items': [item1, item2]}
-            }
-        
-        return None
-    
-    def _extract_key_concepts(self, text: str) -> List[str]:
-        """Extract key concepts from text"""
-        # Simple noun extraction
-        words = text.lower().split()
-        # Filter common words
-        stop_words = {'the', 'a', 'an', 'is', 'are', 'was', 'were', 'what', 'why', 'how', 'when', 'where'}
-        concepts = [w for w in words if len(w) > 3 and w not in stop_words]
-        return concepts[:3]  # Return top 3
-    
-    def _add_reasoning(self, step: str):
-        """Add a reasoning step"""
-        self.reasoning_chains.append(f"[{datetime.now().strftime('%H:%M:%S')}] {step}")
-        logger.info(f"Reasoning: {step}")
-    
-    def _format_response(self, result: Dict[str, Any], original_query: str) -> Dict[str, Any]:
-        """Format the final response"""
-        if not result or not result.get('response'):
-            result = {
-                'response': f"I'm thinking about '{original_query}' but need more information to provide a complete answer.",
-                'confidence': 0.1,
-                'method': 'needs_more_info',
-                'data': {}
-            }
-        
-        # Add reasoning chain
-        result['reasoning'] = self.reasoning_chains
-        
-        # Ensure response is natural and complete
-        response = result['response']
-        if not response.endswith('.') and not response.endswith('?') and not response.endswith('!'):
-            response += '.'
-        
-        result['response'] = response
-        
-        return result

@@ -1,151 +1,143 @@
 """
-Intent Classifier for QF Core Engine
-Classifies queries into categories for appropriate routing
+Intent Classification Module for QF Core Engine
+Determines the type of query and appropriate reasoning method
 """
 
-import logging
-from typing import Dict, List, Tuple
 import re
-from sentence_transformers import SentenceTransformer
-import numpy as np
-from sklearn.metrics.pairwise import cosine_similarity
+import logging
+from typing import Dict, Any
 
 logger = logging.getLogger(__name__)
 
 class IntentClassifier:
-    """Classifies user queries into intent categories"""
+    """
+    Classifies user queries into different intent categories
+    to route them to appropriate reasoning modules.
+    """
     
-    def __init__(self, model=None):
-        self.model = model
+    def __init__(self):
+        # Define patterns for different intent types
+        self.math_patterns = [
+            r'\d+\s*[\+\-\*\/÷×]\s*\d+',  # Basic arithmetic
+            r'calculate',
+            r'solve',
+            r'compute',
+            r'how much is',
+            r'what is \d+',
+            r'percentage',
+            r'percent',
+            r'convert.*to',
+            r'if i have \d+.*how many',
+            r'word problem'
+        ]
         
-        # Define intent patterns with examples
-        self.intent_patterns = {
-            "math": {
-                "keywords": ["calculate", "compute", "solve", "equation", "add", "subtract", 
-                            "multiply", "divide", "percentage", "ratio", "convert", "how many",
-                            "total", "sum", "difference", "product", "average", "mean"],
-                "patterns": [
-                    r'\d+\s*[\+\-\*\/\%]\s*\d+',  # Basic arithmetic
-                    r'what is \d+ (plus|minus|times|divided by) \d+',
-                    r'convert \d+ \w+ to \w+',  # Unit conversion
-                    r'(\d+%|\d+ percent) of \d+',  # Percentage
-                    r'if .* then how (much|many)',  # Word problems
-                ],
-                "examples": [
-                    "What is 25% of 80?",
-                    "Calculate 15 + 37",
-                    "If I have 5 apples and buy 3 more, how many do I have?",
-                    "Convert 100 miles to kilometers"
-                ]
-            },
-            "logic": {
-                "keywords": ["if", "then", "implies", "therefore", "because", "since",
-                           "conclude", "deduce", "infer", "prove", "compare", "greater",
-                           "less", "equal", "between"],
-                "patterns": [
-                    r'if .* then .*',
-                    r'.* (greater|less|more|fewer) than .*',
-                    r'which is (bigger|smaller|larger)',
-                    r'(true|false|correct|incorrect) that',
-                ],
-                "examples": [
-                    "If A is greater than B and B is greater than C, what about A and C?",
-                    "Is it true that all birds can fly?",
-                    "Which is heavier: a pound of feathers or a pound of gold?"
-                ]
-            },
-            "common_sense": {
-                "keywords": ["why", "how come", "what happens", "usually", "normally",
-                           "typically", "common", "obvious", "clearly", "naturally"],
-                "patterns": [
-                    r'why (do|does|is|are)',
-                    r'what happens (when|if)',
-                    r'is it (normal|usual|common)',
-                    r'can .* (do|be|have)',
-                ],
-                "examples": [
-                    "Why is the sky blue?",
-                    "What happens when ice melts?",
-                    "Can fish breathe underwater?",
-                    "Is it normal for cats to purr?"
-                ]
-            },
-            "fact_retrieval": {
-                "keywords": ["what", "who", "when", "where", "which", "define", "meaning",
-                           "tell me about", "explain", "describe"],
-                "patterns": [
-                    r'(what|who|when|where|which) (is|are|was|were)',
-                    r'define \w+',
-                    r'tell me about',
-                    r'(explain|describe) \w+',
-                ],
-                "examples": [
-                    "What is quantum computing?",
-                    "Who invented the telephone?",
-                    "Define artificial intelligence",
-                    "Tell me about climate change"
-                ]
-            },
-            "how_to": {
-                "keywords": ["how to", "steps", "guide", "tutorial", "instructions",
-                           "procedure", "method", "way to", "tips"],
-                "patterns": [
-                    r'how (to|do|can)',
-                    r'(steps|guide|tutorial) (to|for)',
-                    r'(best|easiest|quickest) way to',
-                ],
-                "examples": [
-                    "How to bake a cake?",
-                    "Steps to learn programming",
-                    "Best way to save money"
-                ]
-            }
-        }
+        self.logic_patterns = [
+            r'if.*then',
+            r'true or false',
+            r'is it true',
+            r'logical',
+            r'reasoning',
+            r'deduce',
+            r'infer',
+            r'transitive',
+            r'all.*are',
+            r'some.*are',
+            r'puzzle',
+            r'riddle'
+        ]
         
-    def classify(self, query: str) -> Tuple[str, float]:
+        self.common_sense_patterns = [
+            r'why.*sky.*blue',
+            r'why.*grass.*green',
+            r'what happens.*when',
+            r'can.*fish.*breathe',
+            r'why.*fall',
+            r'normal.*to',
+            r'usual.*for',
+            r'common.*sense',
+            r'obvious'
+        ]
+        
+        self.definition_patterns = [
+            r'what is a?\s*\w+',
+            r'define',
+            r'definition of',
+            r'meaning of',
+            r'what does.*mean',
+            r'explain what'
+        ]
+        
+        self.how_to_patterns = [
+            r'how to',
+            r'how do i',
+            r'how can i',
+            r'steps to',
+            r'tutorial',
+            r'guide',
+            r'instructions'
+        ]
+    
+    def classify(self, query: str) -> Dict[str, Any]:
         """
-        Classify the intent of a query
-        Returns: (intent_type, confidence_score)
+        Classify the intent of a query.
+        
+        Args:
+            query: The user's input query
+            
+        Returns:
+            Dict containing primary_intent, confidence, and sub_intents
         """
         query_lower = query.lower()
-        scores = {}
         
-        # Check each intent category
-        for intent, config in self.intent_patterns.items():
-            score = 0.0
-            
-            # Check keywords
-            keyword_matches = sum(1 for kw in config["keywords"] if kw in query_lower)
-            score += keyword_matches * 0.3
-            
-            # Check patterns
-            pattern_matches = sum(1 for pattern in config["patterns"] 
-                                if re.search(pattern, query_lower))
-            score += pattern_matches * 0.5
-            
-            # If we have sentence embeddings, check similarity to examples
-            if self.model and config["examples"]:
-                try:
-                    query_embedding = self.model.encode([query])
-                    example_embeddings = self.model.encode(config["examples"])
-                    similarities = cosine_similarity(query_embedding, example_embeddings)[0]
-                    max_similarity = np.max(similarities)
-                    score += max_similarity * 0.2
-                except:
-                    pass
-            
-            scores[intent] = min(score, 1.0)  # Cap at 1.0
+        # Check each pattern type
+        scores = {
+            'math': self._check_patterns(query_lower, self.math_patterns),
+            'logic': self._check_patterns(query_lower, self.logic_patterns),
+            'common_sense': self._check_patterns(query_lower, self.common_sense_patterns),
+            'definition': self._check_patterns(query_lower, self.definition_patterns),
+            'how_to': self._check_patterns(query_lower, self.how_to_patterns),
+            'fact_retrieval': 0.3  # Default baseline score
+        }
         
-        # Get the highest scoring intent
-        if scores:
-            best_intent = max(scores.items(), key=lambda x: x[1])
-            # If confidence is too low, default to fact_retrieval
-            if best_intent[1] < 0.2:
-                return ("fact_retrieval", 0.5)
-            return best_intent
+        # Additional heuristics
+        if any(char in query for char in ['+', '-', '*', '/', '÷', '×', '=']):
+            scores['math'] += 0.5
         
-        return ("fact_retrieval", 0.5)  # Default
+        if '?' in query:
+            scores['fact_retrieval'] += 0.1
+        
+        if 'why' in query_lower:
+            scores['common_sense'] += 0.2
+        
+        # Find primary intent
+        primary_intent = max(scores.items(), key=lambda x: x[1])
+        
+        # Normalize confidence
+        total_score = sum(scores.values())
+        confidence = primary_intent[1] / total_score if total_score > 0 else 0.5
+        
+        return {
+            'primary_intent': primary_intent[0],
+            'confidence': min(confidence, 0.95),  # Cap at 0.95
+            'scores': scores,
+            'query_type': self._determine_query_type(query)
+        }
     
-    def get_intent_details(self, intent: str) -> Dict:
-        """Get detailed information about an intent"""
-        return self.intent_patterns.get(intent, {})
+    def _check_patterns(self, query: str, patterns: list) -> float:
+        """Check how many patterns match the query"""
+        score = 0.0
+        for pattern in patterns:
+            if re.search(pattern, query, re.IGNORECASE):
+                score += 1.0
+        return score / len(patterns) if patterns else 0.0
+    
+    def _determine_query_type(self, query: str) -> str:
+        """Determine if query is a question, statement, or command"""
+        query = query.strip()
+        
+        if query.endswith('?'):
+            return 'question'
+        elif any(query.lower().startswith(cmd) for cmd in ['calculate', 'solve', 'convert', 'define']):
+            return 'command'
+        else:
+            return 'statement'

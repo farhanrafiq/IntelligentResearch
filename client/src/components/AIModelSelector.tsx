@@ -135,7 +135,7 @@ export default function AIModelSelector({
         <Tabs value={selectedProvider} onValueChange={setSelectedProvider} className="w-full">
           <TabsList className="grid w-full grid-cols-3 sm:grid-cols-7">
             <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="QuantaFONS">QF Core</TabsTrigger>
+            <TabsTrigger value="Q-FONS">QF Core</TabsTrigger>
             <TabsTrigger value="OpenAI">OpenAI</TabsTrigger>
             <TabsTrigger value="Anthropic" className="hidden sm:inline-flex">Claude</TabsTrigger>
             <TabsTrigger value="Google" className="hidden sm:inline-flex">Gemini</TabsTrigger>

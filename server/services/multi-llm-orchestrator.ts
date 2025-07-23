@@ -224,6 +224,7 @@ export class MultiLLMOrchestrator {
           tokenUsage = deepseekResult.tokenUsage;
           break;
         case "QuantaFONS":
+        case "Q-FONS":  // Support both names for compatibility
           const qfResult = await this.callQFCoreEngine(modelId, prompt, systemPrompt, maxTokens);
           content = qfResult.content;
           tokenUsage = qfResult.tokenUsage;
