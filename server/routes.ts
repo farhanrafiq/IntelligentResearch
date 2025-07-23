@@ -113,10 +113,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         data: { step: "analyzing", message: "AI is analyzing sources and generating comprehensive response..." }
       });
 
+      // Prepare system prompt based on mode
+      let systemPrompt = '';
+      if (mode === 'eli5') {
+        systemPrompt = 'You are a friendly teacher explaining complex topics to a 5-year-old. Use simple language, analogies, and examples. Make it fun and easy to understand. Mode: ELI5';
+      } else if (mode === 'summary') {
+        systemPrompt = 'You are a concise analyst. Provide brief, focused summaries with key points only. No fluff, just essential information. Mode: Summary';
+      } else {
+        systemPrompt = 'You are an expert researcher. Provide comprehensive, academic-level analysis with detailed methodology, multiple perspectives, and thorough documentation. Mode: Research';
+      }
+      
       const aiResponse = await multiLLMOrchestrator.generateResponse(
         aiModel,
         `${query}\n\nSearch Results:\n${searchResult.sources.map((s, i) => `${i+1}. ${s.title} (${s.domain}): ${s.description}`).join('\n')}`,
-        `You are an expert AI assistant. Based on the user's query and web search results, provide a comprehensive ${mode} response. ${thinkingEnabled ? 'Show your reasoning process in <thinking> tags.' : ''}`
+        systemPrompt
       );
 
       // Update search query with results

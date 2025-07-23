@@ -174,6 +174,14 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
 ✓ Set as default model selection in UI
 ✓ Engine demonstrates its own functionality through structured responses
 
+### Enhanced Mode Differentiation - July 23, 2025
+✓ Fixed mode differentiation issue - research, summary, and ELI5 now produce distinct outputs
+✓ **ELI5 Mode**: Simple explanations with analogies, fun facts, and child-friendly language
+✓ **Summary Mode**: Concise bullet points, key information only, with bottom-line conclusions
+✓ **Research Mode**: Comprehensive academic reports with methodology, analysis, and detailed sources
+✓ Engine is fully self-sufficient with mode-specific content generation algorithms
+✓ Each mode has unique formatting, depth, and presentation style
+
 ### Advanced AI Features Enhancement - July 22, 2025
 ✓ Implemented self-training backend service with knowledge graph capabilities
 ✓ Added comprehensive video generation service using OpenAI for script generation
