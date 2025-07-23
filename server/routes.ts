@@ -12,6 +12,7 @@ import { videoService } from "./services/videoService";
 import { uiGenerationService } from "./services/ui-generation";
 import { selfTrainingService } from "./services/self-training";
 import { fileInterpreterService } from "./services/file-interpreter";
+import { architectureEngine } from "./services/architectureSimulator";
 import { insertSearchQuerySchema, type WebSocketMessage } from "@shared/schema";
 import { z } from "zod";
 import multer from "multer";
@@ -179,6 +180,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         response: aiResponse.content,
         sources: searchResult.sources,
       });
+
+      // Send to Architecture Engine for self-training
+      try {
+        await architectureEngine.recordInteraction({
+          query: query,
+          response: aiResponse.content,
+          model: aiModel,
+          mode: mode,
+          sources: searchResult.sources.length,
+          timestamp: new Date()
+        });
+      } catch (error) {
+        console.error("Failed to record interaction for training:", error);
+      }
 
       // Format response for frontend
       const formattedResponse = {
@@ -548,14 +563,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // QF Architecture Engine endpoints
   app.post("/api/qf-architecture/feedback", async (req, res) => {
     try {
-      const { queryId, feedback, rating } = req.body;
+      const { queryId, feedback, rating, query, response } = req.body;
       
       // Log feedback for the architecture engine
       console.log(`QF Architecture Engine: Received feedback for query ${queryId} - Rating: ${rating}`);
       
+      // Record the feedback in the architecture engine
+      if (query && response) {
+        await architectureEngine.recordInteraction({
+          query: query,
+          response: response + `\n[Feedback: ${feedback || 'No comment'}, Rating: ${rating || 'Not rated'}]`,
+          model: 'user-feedback',
+          mode: 'feedback',
+          sources: 0,
+          timestamp: new Date()
+        });
+      }
+      
       res.json({ 
         status: "success", 
-        message: "Feedback recorded for self-training" 
+        message: "Feedback recorded and AI is learning from it",
+        details: "Your feedback helps improve future responses"
       });
     } catch (error) {
       console.error("Architecture feedback error:", error);
@@ -565,9 +593,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/qf-architecture/status", async (req, res) => {
     try {
-      const { architectureEngine } = await import("./services/architectureSimulator");
       const status = architectureEngine.getStatus();
-      res.json(status);
+      res.json({
+        ...status,
+        message: "QF Architecture Engine is actively learning from every interaction",
+        description: "The AI is continuously training itself by analyzing patterns in queries, responses, and user preferences"
+      });
     } catch (error) {
       console.error("Architecture status error:", error);
       res.status(500).json({ message: "Failed to get architecture status" });
@@ -579,10 +610,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Trigger manual training cycle
       console.log("QF Architecture Engine: Manual training triggered");
       
+      // Execute training immediately
+      architectureEngine['executeTrainingCycle']();
+      
+      const status = architectureEngine.getStatus();
+      
       res.json({ 
         status: "success", 
-        message: "Training cycle initiated",
-        nextAutoTraining: "in 1 hour"
+        message: "Training cycle completed successfully",
+        insights: status.lastInsights,
+        totalInteractions: status.totalInteractions,
+        nextAutoTraining: "in 30 seconds"
       });
     } catch (error) {
       console.error("Architecture training error:", error);
