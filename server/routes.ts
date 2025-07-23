@@ -119,6 +119,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
       }
 
+      // Check if this is a conversational query
+      const conversationalPatterns = [
+        /^(hi|hello|hey|howdy|greetings?)(\s|$)/i,
+        /^how\s+(are|r)\s+(you|u)(\s|$)/i,
+        /^what'?s\s+up(\s|$)/i,
+        /^good\s+(morning|afternoon|evening|night)(\s|$)/i,
+        /^(thank\s*you|thanks)(\s|$)/i,
+        /^(bye|goodbye|see\s*ya|later)(\s|$)/i,
+        /^who\s+(are|r)\s+(you|u)(\s|$)/i,
+        /^what\s+(is|are)\s+your\s+name(\s|$)/i
+      ];
+      
+      const isConversational = conversationalPatterns.some(pattern => pattern.test(query.trim()));
+
       // Step 2: AI Processing with thinking
       broadcastToRoom(sessionId || searchQuery.id.toString(), {
         type: "search_progress",
@@ -127,19 +141,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Prepare system prompt based on mode
       let systemPrompt = '';
-      if (mode === 'eli5') {
+      if (isConversational) {
+        systemPrompt = 'You are QuantaFONS AI, a friendly and helpful AI assistant. Respond naturally to greetings and conversational queries. Be warm, helpful, and briefly mention your capabilities when appropriate.';
+      } else if (mode === 'eli5') {
         systemPrompt = 'You are a friendly teacher explaining complex topics to a 5-year-old. Use simple language, analogies, and examples. Make it fun and easy to understand. Mode: ELI5';
       } else if (mode === 'summary') {
         systemPrompt = 'You are a concise analyst. Provide brief, focused summaries with key points only. No fluff, just essential information. Mode: Summary';
+      } else if (mode === 'normal' || !mode) {
+        systemPrompt = 'You are a helpful AI assistant. Provide clear, balanced responses that are informative but not overly technical. Be conversational and helpful.';
       } else {
         systemPrompt = 'You are an expert researcher. Provide comprehensive, academic-level analysis with detailed methodology, multiple perspectives, and thorough documentation. Mode: Research';
       }
       
+      // Add thinking instructions if enabled
+      if (thinkingEnabled && !isConversational) {
+        systemPrompt += '\n\nIMPORTANT: Before answering, think step-by-step about the query. Show your reasoning process clearly. Start with "Let me think about this..." and walk through your analysis before providing the final answer.';
+      }
+      
       const contextMessage = previousContext ? `\n\nPrevious Context:\n${previousContext}\n\nCurrent Query: ${query}` : query;
+      
+      // For conversational queries, don't include search results
+      const promptMessage = isConversational 
+        ? contextMessage
+        : `${contextMessage}\n\nSearch Results:\n${searchResult.sources.map((s, i) => `${i+1}. ${s.title} (${s.domain}): ${s.description}`).join('\n')}`;
       
       const aiResponse = await multiLLMOrchestrator.generateResponse(
         aiModel,
-        `${contextMessage}\n\nSearch Results:\n${searchResult.sources.map((s, i) => `${i+1}. ${s.title} (${s.domain}): ${s.description}`).join('\n')}`,
+        promptMessage,
         systemPrompt
       );
 

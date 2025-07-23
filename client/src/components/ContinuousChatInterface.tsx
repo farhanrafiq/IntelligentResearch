@@ -44,7 +44,7 @@ export default function ContinuousChatInterface({
   onFileUpload
 }: ContinuousChatInterfaceProps) {
   const [query, setQuery] = useState("");
-  const [searchMode, setSearchMode] = useState<"research" | "summary" | "eli5">("research");
+  const [searchMode, setSearchMode] = useState<"research" | "summary" | "eli5" | "normal">("normal");
   const [aiModel, setAiModel] = useState("qf-core-engine");
   const [thinkingEnabled, setThinkingEnabled] = useState(true);
   const [searchSources, setSearchSources] = useState(10);

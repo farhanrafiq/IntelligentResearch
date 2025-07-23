@@ -13,12 +13,12 @@ interface MinimalSearchInterfaceProps {
   onSearch: (query: string, options: SearchOptions) => void;
   onVoiceSearch: () => void;
   onFileUpload?: (file: File) => void;
-  searchMode: "research" | "summary" | "eli5";
-  setSearchMode: (mode: "research" | "summary" | "eli5") => void;
+  searchMode: "research" | "summary" | "eli5" | "normal";
+  setSearchMode: (mode: "research" | "summary" | "eli5" | "normal") => void;
 }
 
 interface SearchOptions {
-  mode: "research" | "summary" | "eli5";
+  mode: "research" | "summary" | "eli5" | "normal";
   aiModel: string;
   thinkingEnabled: boolean;
   searchSources: number;
@@ -40,6 +40,7 @@ export default function MinimalSearchInterface({
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [uploadingFile, setUploadingFile] = useState<{ file: File; progress: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [actualSearchMode, setActualSearchMode] = useState<"research" | "summary" | "eli5" | "normal">("normal");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -224,7 +225,7 @@ export default function MinimalSearchInterface({
                   <button
                     key={mode}
                     type="button"
-                    onClick={() => setSearchMode(mode as any)}
+                    onClick={() => setSearchMode(searchMode === mode ? "normal" as any : mode as any)}
                     className={`flex-1 py-3 px-4 text-sm font-medium capitalize rounded-lg transition-colors ${
                       searchMode === mode
                         ? "bg-gray-900 text-white"
@@ -235,6 +236,9 @@ export default function MinimalSearchInterface({
                   </button>
                 ))}
               </div>
+              {searchMode === "normal" && (
+                <p className="text-xs text-gray-500 text-center">Normal mode - Click a button above for specialized responses</p>
+              )}
 
               {/* AI Model Selection (Compact) */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">

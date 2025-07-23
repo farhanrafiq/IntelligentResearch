@@ -5,7 +5,7 @@ import MinimalResponseArea from "@/components/MinimalResponseArea";
 import VoiceSearch from "@/components/VoiceSearch";
 
 interface SearchOptions {
-  mode: "research" | "summary" | "eli5";
+  mode: "research" | "summary" | "eli5" | "normal";
   aiModel: string;
   thinkingEnabled: boolean;
   searchSources: number;
@@ -16,7 +16,7 @@ export default function Home() {
   const [voiceSearchOpen, setVoiceSearchOpen] = useState(false);
   const [currentQuery, setCurrentQuery] = useState<string>("");
   const [currentOptions, setCurrentOptions] = useState<SearchOptions>({
-    mode: "research",
+    mode: "normal",
     aiModel: "qf-core-engine",
     thinkingEnabled: true,
     searchSources: 10,
@@ -105,7 +105,7 @@ export default function Home() {
               onVoiceSearch={() => setVoiceSearchOpen(true)}
               onFileUpload={handleFileUpload}
               searchMode={currentOptions.mode}
-              setSearchMode={(mode) => setCurrentOptions({...currentOptions, mode})}
+              setSearchMode={(mode: "research" | "summary" | "eli5" | "normal") => setCurrentOptions({...currentOptions, mode})}
             />
           ) : (
             <MinimalResponseArea
