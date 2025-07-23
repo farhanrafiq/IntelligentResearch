@@ -1,5 +1,5 @@
 """
-QF Core Engine - Self-contained AI Engine with Real Web Scraping
+QF Core Engine - Self-contained AI Engine with Real Web Scraping and Advanced Reasoning
 """
 
 import asyncio
@@ -22,6 +22,9 @@ from sentence_transformers import SentenceTransformer
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 import numpy as np
+
+# Advanced reasoning modules
+from .thinker import Thinker
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -59,31 +62,82 @@ class QFCoreEngine:
         self.query_history = []
         self.feedback_data = []
         
+        # Initialize advanced reasoning engine
+        self.thinker = Thinker(sentence_model=self.sentence_model)
+        logger.info("Advanced reasoning engine initialized")
+        
     async def process_query(self, query: str) -> Dict[str, Any]:
         """Process a query with real web search and content analysis"""
         logger.info(f"Processing query: {query}")
         
         try:
-            # Step 1: Understand query intent
+            # Step 1: Try advanced reasoning first
+            thinking_result = self.thinker.think(query)
+            
+            # If high confidence answer from reasoning, use it directly
+            if thinking_result.get('confidence', 0) > 0.8 and thinking_result.get('method') != 'needs_search':
+                logger.info(f"Using reasoning engine result with confidence {thinking_result['confidence']}")
+                
+                # Format for compatibility with existing API
+                return {
+                    "answer": thinking_result['response'],
+                    "bullets": thinking_result.get('reasoning', []),
+                    "sources": [{
+                        "title": "QF Core Engine Reasoning",
+                        "url": "#reasoning",
+                        "snippet": f"Solved using {thinking_result.get('method', 'reasoning')}",
+                        "confidence": thinking_result.get('confidence', 0.9)
+                    }],
+                    "contradictions": [],
+                    "intent": {"type": thinking_result.get('method', 'reasoning'), "source": "internal"},
+                    "timestamp": datetime.now().isoformat()
+                }
+            
+            # Step 2: Understand query intent (enhanced)
             intent = self._analyze_query_intent(query)
             logger.info(f"Query intent: {intent}")
             
-            # Step 2: Search the web
+            # Step 3: Search the web
             search_results = await self._search_web(query)
             logger.info(f"Found {len(search_results)} search results")
             
-            # Step 3: Extract and analyze content from top results
+            # Step 4: Extract and analyze content from top results
             analyzed_content = await self._extract_and_analyze_content(search_results[:5])
             
-            # Step 4: Generate ChatGPT-style response
-            response = self._generate_response(query, intent, analyzed_content)
+            # Step 5: Enhance with thinking if we have web content
+            if analyzed_content:
+                # Get combined text for thinking
+                combined_text = ' '.join([c.get('content', '')[:1000] for c in analyzed_content])
+                enhanced_thinking = self.thinker.think(query, combined_text)
+                
+                # If thinking provides better answer, integrate it
+                if enhanced_thinking.get('confidence', 0) > 0.5:
+                    thinking_response = enhanced_thinking.get('response', '')
+                    web_response = self._generate_response(query, intent, analyzed_content)
+                    
+                    # Combine both responses
+                    response = f"**Analysis:** {thinking_response}\n\n**Web Research:**\n{web_response}"
+                else:
+                    response = self._generate_response(query, intent, analyzed_content)
+            else:
+                # No web results, use pure thinking
+                response = thinking_result.get('response', self._generate_response(query, intent, []))
             
-            # Step 5: Extract key points and contradictions
+            # Step 6: Extract key points and contradictions
             bullets = self._extract_key_points(analyzed_content)
             contradictions = self._find_contradictions(analyzed_content)
             
-            # Step 6: Format sources with confidence scores
+            # Step 7: Format sources with confidence scores
             sources = self._format_sources(analyzed_content)
+            
+            # Add thinking source if used
+            if thinking_result.get('confidence', 0) > 0.3:
+                sources.insert(0, {
+                    "title": "QF Core Engine Analysis",
+                    "url": "#analysis",
+                    "snippet": f"Internal reasoning: {thinking_result.get('method', 'analysis')}",
+                    "confidence": thinking_result.get('confidence', 0.5)
+                })
             
             # Store in history for self-learning
             self._store_query(query, response, sources)

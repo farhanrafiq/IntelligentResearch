@@ -15,3 +15,6 @@ torch==2.1.1
 faiss-cpu==1.7.4
 pydantic==2.5.0
 lxml==4.9.3
+sympy==1.12
+numexpr==2.8.7
+wordnet==0.0.1b2

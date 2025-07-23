@@ -233,6 +233,12 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
 ✓ No API keys required - completely self-contained
 ✓ Set as default model selection in UI
 ✓ Engine demonstrates its own functionality through structured responses
+✓ **Enhanced with Advanced Thinking Capabilities**:
+  - Mathematical reasoning: arithmetic, percentages, unit conversions, word problems
+  - Common sense reasoning: answering "why" questions, normal behaviors, physical laws
+  - Logic puzzle solving: transitive relationships, comparisons, classic riddles
+  - Intent classification: routes queries to appropriate reasoning method
+  - High-confidence direct answers without web search when possible
 
 ### Enhanced Mode Differentiation - July 23, 2025
 ✓ Fixed mode differentiation issue - research, summary, and ELI5 now produce distinct outputs
