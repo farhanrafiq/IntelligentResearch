@@ -50,35 +50,41 @@ export class ExportService {
   }
 
   private async exportMarkdown(options: ExportOptions, fileName: string): Promise<ExportResult> {
-    let markdown = `# ${options.title}\n\n`;
-    markdown += `${options.content}\n\n`;
+    // Create plain text format instead of markdown with links
+    let textContent = `${options.title}\n${'='.repeat(options.title.length)}\n\n`;
+    textContent += `${options.content}\n\n`;
 
     if (options.sources && options.sources.length > 0) {
-      markdown += `## Sources\n\n`;
+      textContent += `SOURCES\n-------\n\n`;
       options.sources.forEach((source, index) => {
-        markdown += `${index + 1}. [${source.title}](${source.url}) - ${source.domain}\n`;
-        if (source.description) {
-          markdown += `   ${source.description}\n`;
+        textContent += `${index + 1}. ${source.title}\n`;
+        textContent += `   URL: ${source.url}\n`;
+        if (source.domain) {
+          textContent += `   Domain: ${source.domain}\n`;
         }
-        markdown += '\n';
+        if (source.description) {
+          textContent += `   Description: ${source.description}\n`;
+        }
+        textContent += '\n';
       });
     }
 
     if (options.metadata) {
-      markdown += `## Metadata\n\n`;
-      markdown += `- Generated: ${new Date().toISOString()}\n`;
-      markdown += `- Model: ${options.metadata.model || 'Unknown'}\n`;
-      markdown += `- Mode: ${options.metadata.mode || 'Unknown'}\n`;
+      textContent += `METADATA\n--------\n\n`;
+      textContent += `Generated: ${new Date().toISOString()}\n`;
+      textContent += `Model: ${options.metadata.model || 'Unknown'}\n`;
+      textContent += `Mode: ${options.metadata.mode || 'Unknown'}\n`;
     }
 
-    const filePath = join(this.exportDir, `${fileName}.md`);
-    writeFileSync(filePath, markdown);
+    // Save as .txt file instead of .md
+    const filePath = join(this.exportDir, `${fileName}.txt`);
+    writeFileSync(filePath, textContent);
 
     return {
       filePath,
-      downloadUrl: `/exports/${fileName}.md`,
-      format: "markdown",
-      size: Buffer.byteLength(markdown, 'utf8')
+      downloadUrl: `/exports/${fileName}.txt`,
+      format: "text",
+      size: Buffer.byteLength(textContent, 'utf8')
     };
   }
 

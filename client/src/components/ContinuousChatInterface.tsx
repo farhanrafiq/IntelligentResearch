@@ -54,6 +54,7 @@ export default function ContinuousChatInterface({
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [conversationHistory, setConversationHistory] = useState<Array<{query: string, response: string}>>([]);
   const [uploadingFile, setUploadingFile] = useState<{ file: File; progress: number } | null>(null);
+  const [historySearchQuery, setHistorySearchQuery] = useState("");
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -61,21 +62,35 @@ export default function ContinuousChatInterface({
   const { toast } = useToast();
 
   useEffect(() => {
-    // Load chat history from localStorage
+    // Load chat history from localStorage but don't display it in the main chat
     const savedHistory = localStorage.getItem('quantafons-chat-history');
     if (savedHistory) {
       const parsed = JSON.parse(savedHistory);
-      setChatMessages(parsed.map((msg: any) => ({
+      const allMessages = parsed.map((msg: any) => ({
         ...msg,
         timestamp: new Date(msg.timestamp)
-      })));
+      }));
+      // Store history but keep current chat empty
+      localStorage.setItem('quantafons-chat-history-all', JSON.stringify(allMessages));
     }
+    // Always start with empty chat messages for a fresh session
+    setChatMessages([]);
   }, []);
 
   useEffect(() => {
     // Save chat history to localStorage
     if (chatMessages.length > 0) {
       localStorage.setItem('quantafons-chat-history', JSON.stringify(chatMessages));
+      // Also update the all history
+      const existingHistory = localStorage.getItem('quantafons-chat-history-all');
+      const allHistory = existingHistory ? JSON.parse(existingHistory) : [];
+      // Add new messages to all history
+      chatMessages.forEach(msg => {
+        if (!allHistory.find((h: any) => h.id === msg.id)) {
+          allHistory.push(msg);
+        }
+      });
+      localStorage.setItem('quantafons-chat-history-all', JSON.stringify(allHistory));
     }
   }, [chatMessages]);
 
@@ -166,6 +181,31 @@ export default function ContinuousChatInterface({
     setChatMessages([]);
     setConversationHistory([]);
     localStorage.removeItem('quantafons-chat-history');
+    localStorage.removeItem('quantafons-chat-history-all');
+    toast({
+      title: "History Cleared",
+      description: "Your search history has been cleared",
+    });
+  };
+
+  // Load all history for the history panel
+  const getAllHistoryMessages = (): ChatMessage[] => {
+    const allHistory = localStorage.getItem('quantafons-chat-history-all');
+    if (allHistory) {
+      return JSON.parse(allHistory).map((msg: any) => ({
+        ...msg,
+        timestamp: new Date(msg.timestamp)
+      }));
+    }
+    // Fall back to current chat history if no saved history exists
+    const currentHistory = localStorage.getItem('quantafons-chat-history');
+    if (currentHistory) {
+      return JSON.parse(currentHistory).map((msg: any) => ({
+        ...msg,
+        timestamp: new Date(msg.timestamp)
+      }));
+    }
+    return [];
   };
 
   const loadHistoryItem = (message: ChatMessage) => {
@@ -215,23 +255,50 @@ export default function ContinuousChatInterface({
       {/* History Panel */}
       {showHistory && (
         <div className="fixed top-16 left-0 w-full sm:w-80 h-[calc(100vh-4rem)] bg-white border-r shadow-lg z-40">
-          <div className="p-4 border-b flex items-center justify-between">
-            <h2 className="font-semibold">Search History</h2>
-            <div className="flex gap-2">
-              <Button variant="ghost" size="sm" onClick={clearHistory}>
-                Clear
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setShowHistory(false)}>
-                <X className="h-4 w-4" />
-              </Button>
+          <div className="p-4 border-b space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold">Search History</h2>
+              <div className="flex gap-2">
+                <Button variant="ghost" size="sm" onClick={clearHistory}>
+                  Clear
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setShowHistory(false)}>
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+            {/* Search Input */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                type="text"
+                placeholder="Search history..."
+                value={historySearchQuery}
+                onChange={(e) => setHistorySearchQuery(e.target.value)}
+                className="pl-9 pr-3 h-9"
+              />
             </div>
           </div>
-          <ScrollArea className="h-[calc(100%-4rem)]">
+          <ScrollArea className="h-[calc(100%-7rem)]">
             <div className="p-4 space-y-3">
-              {chatMessages.length === 0 ? (
-                <p className="text-gray-500 text-sm">No search history yet</p>
-              ) : (
-                chatMessages.map((msg) => (
+              {(() => {
+                const allHistoryMessages = getAllHistoryMessages();
+                const filteredMessages = historySearchQuery.trim()
+                  ? allHistoryMessages.filter(msg => 
+                      msg.query.toLowerCase().includes(historySearchQuery.toLowerCase()) ||
+                      msg.response.toLowerCase().includes(historySearchQuery.toLowerCase())
+                    )
+                  : allHistoryMessages;
+
+                if (filteredMessages.length === 0) {
+                  return (
+                    <p className="text-gray-500 text-sm">
+                      {historySearchQuery ? 'No matching searches found' : 'No search history yet'}
+                    </p>
+                  );
+                }
+
+                return filteredMessages.map((msg) => (
                   <Card 
                     key={msg.id} 
                     className="cursor-pointer hover:bg-gray-50 transition-colors"
@@ -253,7 +320,7 @@ export default function ContinuousChatInterface({
                     </CardContent>
                   </Card>
                 ))
-              )}
+              })()}
             </div>
           </ScrollArea>
         </div>

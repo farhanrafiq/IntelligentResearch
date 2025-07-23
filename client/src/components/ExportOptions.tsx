@@ -34,10 +34,10 @@ interface ExportFormat {
 const EXPORT_FORMATS: ExportFormat[] = [
   {
     id: "markdown",
-    name: "Markdown",
-    description: "Clean markdown format for documentation",
+    name: "Text File",
+    description: "Simple plain text format",
     icon: <FileText className="h-4 w-4" />,
-    fileType: ".md"
+    fileType: ".txt"
   },
   {
     id: "pdf",

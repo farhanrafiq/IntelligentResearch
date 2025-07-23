@@ -210,6 +210,23 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
   - ReactMarkdown integration for formatted responses
 ✓ Backend updated to handle previousContext parameter for continuity
 
+### Export and Chat History Improvements - July 23, 2025
+✓ **Fixed markdown export to save as simple .txt format**:
+  - Changed from HTML offline page to plain text file
+  - Export now saves as .txt with clean formatting
+  - Removed markdown syntax for better readability
+  - Sources and metadata included in structured plain text
+✓ **Added search functionality in chat history**:
+  - Search bar in history panel for finding past conversations
+  - Real-time filtering by query or response content
+  - Case-insensitive search across all saved history
+  - Clear visual feedback when no matches found
+✓ **App now opens with fresh chat session**:
+  - Current chat always starts empty on app reload
+  - All history preserved in separate storage
+  - History panel shows all past conversations
+  - Clean slate for new conversations while maintaining full history access
+
 ### Settings Panel UX Improvements - July 23, 2025
 ✓ **Fixed scrolling issue in advanced settings**:
   - Added max-height with overflow-y-auto for long content
