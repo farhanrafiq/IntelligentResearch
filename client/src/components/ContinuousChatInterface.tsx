@@ -30,6 +30,7 @@ interface ChatMessage {
   isLoading?: boolean;
   sources?: any[];
   model?: string;
+  conversationHistory?: Array<{query: string, response: string}>;
 }
 
 interface ContinuousChatInterfaceProps {
@@ -80,19 +81,34 @@ export default function ContinuousChatInterface({
   useEffect(() => {
     // Save chat history to localStorage
     if (chatMessages.length > 0) {
+      // Save current chat session
       localStorage.setItem('quantafons-chat-history', JSON.stringify(chatMessages));
-      // Also update the all history
+      
+      // Update all history with conversation context
       const existingHistory = localStorage.getItem('quantafons-chat-history-all');
       const allHistory = existingHistory ? JSON.parse(existingHistory) : [];
-      // Add new messages to all history
-      chatMessages.forEach(msg => {
-        if (!allHistory.find((h: any) => h.id === msg.id)) {
-          allHistory.push(msg);
+      
+      // Only save the last message of each conversation to history
+      const lastMessage = chatMessages[chatMessages.length - 1];
+      if (lastMessage && lastMessage.response && !lastMessage.isLoading) {
+        // Enrich the message with full conversation history
+        const enrichedMessage = {
+          ...lastMessage,
+          conversationHistory: conversationHistory
+        };
+        
+        // Check if this message is already in history
+        const existingIndex = allHistory.findIndex((h: any) => h.id === lastMessage.id);
+        if (existingIndex >= 0) {
+          allHistory[existingIndex] = enrichedMessage;
+        } else {
+          allHistory.push(enrichedMessage);
         }
-      });
-      localStorage.setItem('quantafons-chat-history-all', JSON.stringify(allHistory));
+        
+        localStorage.setItem('quantafons-chat-history-all', JSON.stringify(allHistory));
+      }
     }
-  }, [chatMessages]);
+  }, [chatMessages, conversationHistory]);
 
   useEffect(() => {
     // Scroll to bottom when new messages are added
@@ -130,9 +146,16 @@ export default function ContinuousChatInterface({
         agentRole
       }, recentContext);
 
+      const updatedMessage = {
+        ...chatMessages.find(msg => msg.id === newMessageId)!,
+        response,
+        isLoading: false,
+        conversationHistory: [...conversationHistory, { query: query.trim(), response }]
+      };
+
       setChatMessages(prev => prev.map(msg => 
         msg.id === newMessageId 
-          ? { ...msg, response, isLoading: false }
+          ? updatedMessage
           : msg
       ));
 
@@ -209,10 +232,39 @@ export default function ContinuousChatInterface({
   };
 
   const loadHistoryItem = (message: ChatMessage) => {
-    setQuery(message.query);
+    // Load the entire conversation history
+    if (message.conversationHistory) {
+      const messages = message.conversationHistory.map((item, index) => ({
+        id: `restored-${Date.now()}-${index}`,
+        query: item.query,
+        response: item.response,
+        mode: message.mode,
+        timestamp: new Date(),
+        model: message.model
+      }));
+      setChatMessages(messages);
+      setConversationHistory(message.conversationHistory);
+    } else {
+      // For old history items without full conversation
+      setChatMessages([{
+        id: `restored-${Date.now()}`,
+        query: message.query,
+        response: message.response,
+        mode: message.mode,
+        timestamp: new Date(),
+        model: message.model
+      }]);
+      setConversationHistory([{ query: message.query, response: message.response }]);
+    }
+    
     setSearchMode(message.mode as any);
     setShowHistory(false);
-    inputRef.current?.focus();
+    setQuery("");
+    
+    // Scroll to bottom after loading
+    setTimeout(() => {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, 100);
   };
 
   const getModeStyle = (mode: string) => {
@@ -248,34 +300,7 @@ export default function ContinuousChatInterface({
             <h1 className="text-lg sm:text-xl font-light text-gray-800 hidden sm:block">QuantaFONS AI</h1>
           </div>
           
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => window.location.href = '/api/auth/google'}
-              className="p-2"
-              title="Sign in with Google"
-            >
-              <svg className="h-5 w-5" viewBox="0 0 24 24">
-                <path
-                  fill="#4285F4"
-                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                />
-              </svg>
-            </Button>
-          </div>
+          <div className="w-16 sm:w-20 hidden sm:block" /> {/* Spacer for centering */}
         </div>
       </div>
 
@@ -340,6 +365,11 @@ export default function ContinuousChatInterface({
                         <Badge variant="secondary" className={`text-xs ${getModeStyle(msg.mode)}`}>
                           {msg.mode}
                         </Badge>
+                        {msg.conversationHistory && msg.conversationHistory.length > 1 && (
+                          <Badge variant="outline" className="text-xs">
+                            {msg.conversationHistory.length} messages
+                          </Badge>
+                        )}
                         <span className="text-xs text-gray-500">
                           {msg.timestamp.toLocaleDateString()}
                         </span>

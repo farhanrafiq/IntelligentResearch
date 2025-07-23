@@ -17,7 +17,7 @@ import { z } from "zod";
 import multer from "multer";
 import path from "path";
 import express from "express";
-import { setupGoogleAuth } from "./auth/google-auth";
+
 
 const connectedClients = new Map<WebSocket, { userId?: number; roomId?: string }>();
 
@@ -45,8 +45,7 @@ const upload = multer({
 export async function registerRoutes(app: Express): Promise<Server> {
   const httpServer = createServer(app);
   
-  // Setup Google Authentication
-  setupGoogleAuth(app);
+
   
   // WebSocket server for real-time collaboration
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
