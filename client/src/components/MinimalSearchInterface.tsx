@@ -38,6 +38,7 @@ export default function MinimalSearchInterface({
   const [searchSources, setSearchSources] = useState(10);
   const [agentRole, setAgentRole] = useState("researcher");
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [uploadingFile, setUploadingFile] = useState<{ file: File; progress: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -53,10 +54,28 @@ export default function MinimalSearchInterface({
     }
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && onFileUpload) {
-      onFileUpload(file);
+      // Set uploading state with file info
+      setUploadingFile({ file, progress: 0 });
+      
+      try {
+        // Call the upload function
+        await onFileUpload(file);
+        
+        // Clear the uploading state after successful upload
+        setTimeout(() => {
+          setUploadingFile(null);
+        }, 1000);
+      } catch (error) {
+        console.error("File upload error:", error);
+        setUploadingFile(null);
+      }
+    }
+    // Reset the input
+    if (e.target) {
+      e.target.value = '';
     }
   };
 
@@ -97,12 +116,54 @@ export default function MinimalSearchInterface({
         <Card className="shadow-sm border-gray-200">
           <CardContent className="p-6 space-y-6">
             <form onSubmit={handleSubmit} className="space-y-4">
+              {/* File Upload Thumbnail */}
+              {uploadingFile && (
+                <div className="bg-gray-50 p-3 rounded-lg border border-gray-200 flex items-center gap-3">
+                  <div className="flex-shrink-0">
+                    {uploadingFile.file.type.startsWith('image/') ? (
+                      <img 
+                        src={URL.createObjectURL(uploadingFile.file)} 
+                        alt="Upload preview" 
+                        className="h-12 w-12 object-cover rounded"
+                      />
+                    ) : (
+                      <div className="h-12 w-12 bg-gray-200 rounded flex items-center justify-center">
+                        <Upload className="h-6 w-6 text-gray-500" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900 truncate">
+                      {uploadingFile.file.name}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {(uploadingFile.file.size / 1024 / 1024).toFixed(2)} MB • Uploading...
+                    </p>
+                    <div className="mt-1 w-full bg-gray-200 rounded-full h-1">
+                      <div 
+                        className="bg-blue-500 h-1 rounded-full transition-all duration-300"
+                        style={{ width: `${uploadingFile.progress}%` }}
+                      />
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setUploadingFile(null)}
+                    className="h-8 w-8 p-0"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+
               {/* Main Search Input */}
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
                 <Input
                   type="text"
-                  placeholder="Ask anything..."
+                  placeholder={uploadingFile ? "Add context to your file..." : "Ask anything..."}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   className="pl-10 pr-36 h-12 sm:h-14 text-base sm:text-lg border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"

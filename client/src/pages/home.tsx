@@ -62,7 +62,7 @@ export default function Home() {
     // Results page will automatically update with new query
   };
 
-  const handleFileUpload = async (file: File) => {
+  const handleFileUpload = async (file: File): Promise<void> => {
     try {
       const formData = new FormData();
       formData.append("file", file);
@@ -80,9 +80,10 @@ export default function Home() {
       
       // Use the file analysis as a search query
       const fileQuery = `Analyze and explain this ${analysis.fileType}: ${analysis.summary}`;
-      await handleSearch(fileQuery, currentOptions).catch(console.error);
+      await handleSearch(fileQuery, currentOptions);
     } catch (error) {
       console.error("File upload error:", error);
+      throw error; // Re-throw to handle in the component
     }
   };
 
