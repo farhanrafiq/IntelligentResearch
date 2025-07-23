@@ -15,7 +15,7 @@ import logoUrl from "@assets/logo qf_1753103354193.png";
 import ReactMarkdown from "react-markdown";
 
 interface SearchOptions {
-  mode: "research" | "summary" | "eli5";
+  mode: "research" | "summary" | "eli5" | "normal";
   aiModel: string;
   thinkingEnabled: boolean;
   searchSources: number;
@@ -46,7 +46,7 @@ export default function ContinuousChatInterface({
   onFileUpload
 }: ContinuousChatInterfaceProps) {
   const [query, setQuery] = useState("");
-  const [searchMode, setSearchMode] = useState<"research" | "summary" | "eli5">("research");
+  const [searchMode, setSearchMode] = useState<"research" | "summary" | "eli5" | "normal">("normal");
   const [aiModel, setAiModel] = useState("qf-core-engine");
   const [thinkingEnabled, setThinkingEnabled] = useState(true);
   const [searchSources, setSearchSources] = useState(10);
@@ -274,6 +274,7 @@ export default function ContinuousChatInterface({
       case "eli5": return "bg-green-100 text-green-800";
       case "summary": return "bg-blue-100 text-blue-800";
       case "research": return "bg-purple-100 text-purple-800";
+      case "normal": return "bg-gray-100 text-gray-800";
       default: return "bg-gray-100 text-gray-800";
     }
   };
@@ -495,7 +496,7 @@ export default function ContinuousChatInterface({
           <form onSubmit={handleSubmit} className="space-y-3">
             {/* Search Modes */}
             <div className="flex gap-2 justify-center">
-              {["research", "summary", "eli5"].map((mode) => (
+              {["normal", "research", "summary", "eli5"].map((mode) => (
                 <button
                   key={mode}
                   type="button"
