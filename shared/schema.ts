@@ -4,8 +4,13 @@ import { z } from "zod";
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  username: text("username").unique(),
+  password: text("password"),
+  email: text("email").unique(),
+  name: text("name"),
+  googleId: text("google_id").unique(),
+  profileImageUrl: text("profile_image_url"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const searchQueries = pgTable("search_queries", {
@@ -33,6 +38,10 @@ export const collaborationRooms = pgTable("collaboration_rooms", {
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
+  email: true,
+  name: true,
+  googleId: true,
+  profileImageUrl: true,
 });
 
 export const insertSearchQuerySchema = createInsertSchema(searchQueries).omit({
