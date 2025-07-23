@@ -250,7 +250,7 @@ export default function ContinuousChatInterface({
                   <div className="flex justify-end">
                     <Card className="max-w-[90%] sm:max-w-[80%] bg-gray-900 text-white">
                       <CardContent className="p-4">
-                        <p>{message.query}</p>
+                        <p className="break-words">{message.query}</p>
                         <Badge variant="secondary" className={`mt-2 ${getModeStyle(message.mode)}`}>
                           {message.mode}
                         </Badge>
@@ -268,7 +268,7 @@ export default function ContinuousChatInterface({
                             <Sparkles className="h-4 w-4 animate-spin" />
                           </div>
                         ) : (
-                          <div className="prose prose-sm max-w-none">
+                          <div className="prose prose-sm max-w-none overflow-x-auto break-words">
                             <ReactMarkdown>{message.response}</ReactMarkdown>
                           </div>
                         )}
