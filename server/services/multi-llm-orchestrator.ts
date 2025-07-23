@@ -21,6 +21,17 @@ export interface TaskType {
 }
 
 export const AVAILABLE_MODELS: LLMModel[] = [
+  // Q-Eli s1 - Local AI (Default)
+  {
+    id: "qf-core-engine",
+    name: "Q-Eli s1",
+    provider: "Q-FONS",
+    strengths: ["local", "no-api", "self-training", "web-search", "fact-extraction"],
+    costPerToken: 0.0,  // Free - runs locally
+    maxTokens: 10000,
+    available: true  // Always available as it's local
+  },
+  
   // OpenAI Models
   {
     id: "gpt-4o",
@@ -92,17 +103,6 @@ export const AVAILABLE_MODELS: LLMModel[] = [
     costPerToken: 0.00002,
     maxTokens: 32000,
     available: !!process.env.MISTRAL_API_KEY
-  },
-
-  // Q-Eli s1 - Local AI
-  {
-    id: "qf-core-engine",
-    name: "Q-Eli s1",
-    provider: "Q-FONS",
-    strengths: ["local", "no-api", "self-training", "web-search", "fact-extraction"],
-    costPerToken: 0.0,  // Free - runs locally
-    maxTokens: 10000,
-    available: true  // Always available as it's local
   }
 ];
 
