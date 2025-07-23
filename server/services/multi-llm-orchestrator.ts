@@ -740,6 +740,52 @@ export class MultiLLMOrchestrator {
       // Generate response based on mode
       let response = '';
       
+      // Add thinking process if enabled in system prompt
+      if (systemPrompt && systemPrompt.includes('Let me think about this...')) {
+        response = `Let me think about this...\n\n`;
+        response += `First, I need to understand what "${actualQuery}" means and what aspects are most important.\n\n`;
+        
+        // Analyze the query type
+        const queryLower = actualQuery.toLowerCase();
+        if (queryLower.includes('what is') || queryLower.includes('define')) {
+          response += `This is a definitional query, so I should focus on providing a clear explanation of the concept.\n`;
+        } else if (queryLower.includes('how to')) {
+          response += `This is a procedural query, so I should provide step-by-step instructions.\n`;
+        } else if (queryLower.includes('why')) {
+          response += `This is a causal query, so I should explain the reasons and underlying mechanisms.\n`;
+        } else if (queryLower.match(/\d+\s*[\+\-\*\/]\s*\d+/) || queryLower.includes('calculate')) {
+          response += `This is a mathematical query, so I need to perform calculations step by step.\n`;
+        } else {
+          response += `This is a general informational query, so I should provide comprehensive information.\n`;
+        }
+        
+        response += `\nI've found ${searchResults.length} sources covering different aspects:\n`;
+        // Categorize sources
+        const sourceTypes = new Map<string, number>();
+        searchResults.forEach(r => {
+          const type = r.source || 'Unknown';
+          sourceTypes.set(type, (sourceTypes.get(type) || 0) + 1);
+        });
+        sourceTypes.forEach((count, type) => {
+          response += `- ${count} from ${type}\n`;
+        });
+        
+        response += `\nLet me analyze these sources to extract the most relevant information and identify any patterns or contradictions.\n\n`;
+        
+        // Add synthesis thinking
+        if (synthesizedInsights) {
+          if (synthesizedInsights.patterns.length > 0) {
+            response += `I notice some patterns across sources: ${synthesizedInsights.patterns.slice(0, 2).join(', ')}.\n`;
+          }
+          if (synthesizedInsights.consensus.length > 0) {
+            response += `There seems to be consensus that: ${synthesizedInsights.consensus[0]}.\n`;
+          }
+          response += `\nConfidence level based on source quality and agreement: ${Math.round(synthesizedInsights.confidenceScore * 100)}%.\n`;
+        }
+        
+        response += `\nNow, let me formulate a clear answer based on this analysis.\n\n`;
+      }
+      
       // Add context awareness if previous context exists
       if (previousContext) {
         // Extract key terms from previous context for comparative analysis
