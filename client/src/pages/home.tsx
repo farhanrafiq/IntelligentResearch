@@ -80,7 +80,7 @@ export default function Home() {
       
       // Use the file analysis as a search query
       const fileQuery = `Analyze and explain this ${analysis.fileType}: ${analysis.summary}`;
-      handleSearch(fileQuery, currentOptions);
+      await handleSearch(fileQuery, currentOptions).catch(console.error);
     } catch (error) {
       console.error("File upload error:", error);
     }

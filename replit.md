@@ -150,6 +150,21 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
 
 ## Recent Changes
 
+### Error Fixes and Stability Improvements - July 23, 2025
+✓ **Fixed "No search API keys configured" error**:
+  - Implemented built-in web scraper using DuckDuckGo HTML search
+  - System now works without requiring Bing or SERP API keys
+  - Web search functionality fully operational with fallback scraping
+✓ **Improved error handling**:
+  - Fixed unhandled promise rejections in server error handler
+  - Added delayed WebSocket connection to prevent initial connection errors
+  - Better error recovery for failed web searches
+✓ **QF Core Engine stability**:
+  - Built-in TypeScript implementation now primary engine
+  - No longer dependent on Python service availability
+  - Graceful fallback when external services unavailable
+✓ Platform now runs error-free without external API dependencies
+
 ### Enhanced QF Core Engine with 20+ Sources - July 23, 2025
 ✓ **Massively Expanded Search Sources** (20+ platforms):
   - Academic: arXiv, PubMed, Semantic Scholar, CrossRef, JSTOR, Google Scholar

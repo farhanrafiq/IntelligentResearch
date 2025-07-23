@@ -74,7 +74,7 @@ export default function MinimalSearchInterface({
   };
 
   return (
-    <div className="min-h-screen bg-white flex flex-col items-center justify-center p-6">
+    <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-4xl space-y-8">
         {/* Logo and Title */}
         <div className="text-center space-y-4">
@@ -82,13 +82,13 @@ export default function MinimalSearchInterface({
             <img 
               src={logoUrl} 
               alt="QuantaFONS AI" 
-              className="h-16 w-16 object-contain"
+              className="h-12 w-12 sm:h-16 sm:w-16 object-contain"
             />
-            <h1 className="text-4xl font-light text-gray-800">
+            <h1 className="text-2xl sm:text-4xl font-light text-gray-800">
               QuantaFONS AI
             </h1>
           </div>
-          <p className="text-lg text-gray-600">
+          <p className="text-base sm:text-lg text-gray-600">
             Revolutionary AI research assistant with unmatched capabilities
           </p>
         </div>
@@ -102,10 +102,10 @@ export default function MinimalSearchInterface({
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
                 <Input
                   type="text"
-                  placeholder="Ask anything... QuantaFONS AI will research, analyze, and provide unmatched insights"
+                  placeholder="Ask anything..."
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  className="pl-10 pr-20 h-14 text-lg border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="pl-10 pr-20 h-12 sm:h-14 text-base sm:text-lg border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                 />
                 <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex gap-2">
                   <Button
@@ -113,7 +113,7 @@ export default function MinimalSearchInterface({
                     variant="ghost"
                     size="sm"
                     onClick={() => fileInputRef.current?.click()}
-                    className="h-10 w-10 p-0"
+                    className="h-9 w-9 sm:h-10 sm:w-10 p-0"
                     title="Upload any file for AI interpretation"
                   >
                     <Upload className="h-4 w-4" />
@@ -123,7 +123,7 @@ export default function MinimalSearchInterface({
                     variant="ghost"
                     size="sm"
                     onClick={onVoiceSearch}
-                    className="h-10 w-10 p-0"
+                    className="h-9 w-9 sm:h-10 sm:w-10 p-0"
                   >
                     <Mic className="h-4 w-4" />
                   </Button>
@@ -132,7 +132,7 @@ export default function MinimalSearchInterface({
                     variant="ghost"
                     size="sm"
                     onClick={() => setShowAdvanced(!showAdvanced)}
-                    className="h-10 w-10 p-0"
+                    className="h-9 w-9 sm:h-10 sm:w-10 p-0"
                   >
                     <Settings className="h-4 w-4" />
                   </Button>
@@ -165,8 +165,8 @@ export default function MinimalSearchInterface({
               </div>
 
               {/* AI Model Selection (Compact) */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full sm:w-auto">
                   <AIModelSelector
                     selectedModel={aiModel}
                     onModelChange={setAiModel}
@@ -181,7 +181,7 @@ export default function MinimalSearchInterface({
                   />
                 </div>
                 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 self-end sm:self-center">
                   <Badge variant="secondary" className="flex items-center gap-1">
                     <Sparkles className="h-3 w-3" />
                     {searchSources} sources

@@ -167,7 +167,7 @@ export default function ContinuousChatInterface({
             className="flex items-center gap-2"
           >
             <History className="h-4 w-4" />
-            History
+            <span className="hidden sm:inline">History</span>
           </Button>
           
           <div className="flex items-center gap-3">
@@ -176,16 +176,16 @@ export default function ContinuousChatInterface({
               alt="QuantaFONS AI" 
               className="h-8 w-8 object-contain"
             />
-            <h1 className="text-xl font-light text-gray-800">QuantaFONS AI</h1>
+            <h1 className="text-lg sm:text-xl font-light text-gray-800 hidden sm:block">QuantaFONS AI</h1>
           </div>
           
-          <div className="w-20" /> {/* Spacer for centering */}
+          <div className="w-16 sm:w-20 hidden sm:block" /> {/* Spacer for centering */}
         </div>
       </div>
 
       {/* History Panel */}
       {showHistory && (
-        <div className="fixed top-16 left-0 w-80 h-[calc(100vh-4rem)] bg-white border-r shadow-lg z-40">
+        <div className="fixed top-16 left-0 w-full sm:w-80 h-[calc(100vh-4rem)] bg-white border-r shadow-lg z-40">
           <div className="p-4 border-b flex items-center justify-between">
             <h2 className="font-semibold">Search History</h2>
             <div className="flex gap-2">
@@ -248,7 +248,7 @@ export default function ContinuousChatInterface({
                 <div key={message.id} className="space-y-4">
                   {/* User Query */}
                   <div className="flex justify-end">
-                    <Card className="max-w-[80%] bg-gray-900 text-white">
+                    <Card className="max-w-[90%] sm:max-w-[80%] bg-gray-900 text-white">
                       <CardContent className="p-4">
                         <p>{message.query}</p>
                         <Badge variant="secondary" className={`mt-2 ${getModeStyle(message.mode)}`}>
@@ -260,7 +260,7 @@ export default function ContinuousChatInterface({
                   
                   {/* AI Response */}
                   <div className="flex justify-start">
-                    <Card className="max-w-[80%] bg-gray-50">
+                    <Card className="max-w-[90%] sm:max-w-[80%] bg-gray-50">
                       <CardContent className="p-4">
                         {message.isLoading ? (
                           <div className="flex items-center gap-2">
@@ -294,7 +294,7 @@ export default function ContinuousChatInterface({
                   key={mode}
                   type="button"
                   onClick={() => setSearchMode(mode as any)}
-                  className={`px-4 py-2 text-sm font-medium capitalize rounded-lg transition-colors ${
+                  className={`px-3 sm:px-4 py-2 text-sm font-medium capitalize rounded-lg transition-colors ${
                     searchMode === mode
                       ? "bg-gray-900 text-white"
                       : "bg-gray-100 text-gray-700 hover:bg-gray-200"
@@ -311,10 +311,10 @@ export default function ContinuousChatInterface({
               <Input
                 ref={inputRef}
                 type="text"
-                placeholder="Ask anything... QuantaFONS AI remembers our conversation"
+                placeholder="Ask anything..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="pl-10 pr-32 h-12 text-lg border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="pl-10 pr-24 sm:pr-32 h-12 text-base sm:text-lg border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
               />
               <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex gap-1">
                 <Button
@@ -322,7 +322,7 @@ export default function ContinuousChatInterface({
                   variant="ghost"
                   size="sm"
                   onClick={() => fileInputRef.current?.click()}
-                  className="h-8 w-8 p-0"
+                  className="h-9 w-9 sm:h-8 sm:w-8 p-0"
                   title="Upload file"
                 >
                   <Upload className="h-4 w-4" />
@@ -332,7 +332,7 @@ export default function ContinuousChatInterface({
                   variant="ghost"
                   size="sm"
                   onClick={onVoiceSearch}
-                  className="h-8 w-8 p-0"
+                  className="h-9 w-9 sm:h-8 sm:w-8 p-0"
                 >
                   <Mic className="h-4 w-4" />
                 </Button>
@@ -341,7 +341,7 @@ export default function ContinuousChatInterface({
                   variant="ghost"
                   size="sm"
                   onClick={() => setShowAdvanced(!showAdvanced)}
-                  className="h-8 w-8 p-0"
+                  className="h-9 w-9 sm:h-8 sm:w-8 p-0"
                 >
                   <Settings className="h-4 w-4" />
                 </Button>
@@ -390,7 +390,7 @@ export default function ContinuousChatInterface({
                     Close
                   </Button>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <AIModelSelector
                     selectedModel={aiModel}
                     onModelChange={setAiModel}

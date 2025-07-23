@@ -57,6 +57,13 @@
     @apply minimal-card hover:shadow-md hover:border-gray-300 transition-all duration-200;
   }
 
+  /* Mobile utilities */
+  @media (max-width: 640px) {
+    html {
+      font-size: 14px;
+    }
+  }
+
   /* Clean button styles */
   .btn-minimal {
     @apply bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-all duration-200;

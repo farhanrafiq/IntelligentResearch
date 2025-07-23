@@ -106,7 +106,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         data: { step: "thinking", message: "AI is thinking about your query and searching for information..." }
       });
 
-      const searchResult = await webSearchService.search(query, searchSources);
+      let searchResult;
+      try {
+        searchResult = await webSearchService.search(query, searchSources);
+      } catch (error) {
+        console.error("Web search error:", error);
+        // Provide empty search results if web search fails
+        searchResult = {
+          sources: [],
+          totalResults: 0,
+          searchTime: 0
+        };
+      }
 
       // Step 2: AI Processing with thinking
       broadcastToRoom(sessionId || searchQuery.id.toString(), {

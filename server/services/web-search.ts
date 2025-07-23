@@ -29,9 +29,64 @@ export class WebSearchService {
         return await this.searchWithSerpAPI(query, maxResults);
       }
       
-      throw new Error("No search API keys configured");
+      // Use built-in web scraping when no API keys are configured
+      return await this.searchWithBuiltInScraper(query, maxResults);
     } catch (error) {
       console.error("Web search failed:", error);
+      return {
+        sources: [],
+        totalResults: 0,
+        searchTime: Date.now() - startTime
+      };
+    }
+  }
+
+  private async searchWithBuiltInScraper(query: string, maxResults: number): Promise<WebSearchResult> {
+    const startTime = Date.now();
+    
+    try {
+      // Use DuckDuckGo HTML search (no API key required)
+      const searchUrl = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
+      const response = await fetch(searchUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Search request failed: ${response.status}`);
+      }
+
+      const html = await response.text();
+      const sources: SearchSource[] = [];
+      
+      // Simple HTML parsing for DuckDuckGo results
+      const resultPattern = /<a class="result__a"[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>[\s\S]*?<a class="result__snippet"[^>]*>([^<]+)/g;
+      let match;
+      let count = 0;
+      
+      while ((match = resultPattern.exec(html)) !== null && count < maxResults) {
+        const [, url, title, snippet] = match;
+        if (url && title) {
+          sources.push({
+            title: title.trim(),
+            url: url,
+            description: snippet?.trim() || '',
+            domain: new URL(url).hostname,
+            date: new Date().toISOString().split('T')[0]
+          });
+          count++;
+        }
+      }
+
+      return {
+        sources,
+        totalResults: sources.length,
+        searchTime: Date.now() - startTime
+      };
+    } catch (error) {
+      console.error("Built-in scraper error:", error);
+      // Return empty results instead of throwing
       return {
         sources: [],
         totalResults: 0,

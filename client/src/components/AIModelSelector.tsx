@@ -87,7 +87,7 @@ export default function AIModelSelector({
     return (
       <div className="flex items-center gap-3">
         <Select value={selectedModel} onValueChange={onModelChange}>
-          <SelectTrigger className="w-[200px]">
+          <SelectTrigger className="w-[150px] sm:w-[200px]">
             <SelectValue placeholder="Select AI model" />
           </SelectTrigger>
           <SelectContent>
@@ -132,14 +132,14 @@ export default function AIModelSelector({
       </CardHeader>
       <CardContent>
         <Tabs value={selectedProvider} onValueChange={setSelectedProvider} className="w-full">
-          <TabsList className="grid w-full grid-cols-7">
+          <TabsList className="grid w-full grid-cols-3 sm:grid-cols-7">
             <TabsTrigger value="all">All</TabsTrigger>
             <TabsTrigger value="QuantaFONS">QF Core</TabsTrigger>
             <TabsTrigger value="OpenAI">OpenAI</TabsTrigger>
-            <TabsTrigger value="Anthropic">Claude</TabsTrigger>
-            <TabsTrigger value="Google">Gemini</TabsTrigger>
-            <TabsTrigger value="xAI">Grok</TabsTrigger>
-            <TabsTrigger value="Perplexity">Perplexity</TabsTrigger>
+            <TabsTrigger value="Anthropic" className="hidden sm:inline-flex">Claude</TabsTrigger>
+            <TabsTrigger value="Google" className="hidden sm:inline-flex">Gemini</TabsTrigger>
+            <TabsTrigger value="xAI" className="hidden sm:inline-flex">Grok</TabsTrigger>
+            <TabsTrigger value="Perplexity" className="hidden sm:inline-flex">Perplexity</TabsTrigger>
           </TabsList>
 
           <TabsContent value={selectedProvider} className="mt-4">

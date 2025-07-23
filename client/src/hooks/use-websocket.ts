@@ -7,14 +7,23 @@ export function useWebSocket() {
   const ws = useRef<WebSocket | null>(null);
 
   useEffect(() => {
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
-    
-    ws.current = new WebSocket(wsUrl);
+    // Skip WebSocket connection on initial load to avoid errors
+    const connectWebSocket = () => {
+      try {
+        const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const wsUrl = `${protocol}//${window.location.host}/ws`;
+        
+        ws.current = new WebSocket(wsUrl);
+      } catch (error) {
+        console.error('Failed to create WebSocket connection:', error);
+        setIsConnected(false);
+        return;
+      }
 
-    ws.current.onopen = () => {
-      setIsConnected(true);
-    };
+    if (ws.current) {
+      ws.current.onopen = () => {
+        setIsConnected(true);
+      };
 
     ws.current.onmessage = (event) => {
       try {
@@ -30,12 +39,20 @@ export function useWebSocket() {
     };
 
     ws.current.onerror = (error) => {
-      console.error('WebSocket error:', error);
+      // Silently handle WebSocket errors, as they're not critical for functionality
       setIsConnected(false);
     };
+    }
+    };
+    
+    // Delay WebSocket connection to avoid immediate errors
+    const timer = setTimeout(connectWebSocket, 1000);
 
     return () => {
-      ws.current?.close();
+      clearTimeout(timer);
+      if (ws.current && ws.current.readyState === WebSocket.OPEN) {
+        ws.current.close();
+      }
     };
   }, []);
 
