@@ -314,9 +314,20 @@ export default function ContinuousChatInterface({
                 placeholder="Ask anything..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="pl-10 pr-24 sm:pr-32 h-12 text-base sm:text-lg border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="pl-10 pr-40 sm:pr-44 h-12 text-base sm:text-lg border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
               />
               <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex gap-1">
+                <Button
+                  type="submit"
+                  variant="ghost"
+                  size="sm"
+                  disabled={!query.trim()}
+                  className="h-9 w-9 sm:h-8 sm:w-8 p-0 hover:bg-gray-100"
+                  title="Search"
+                >
+                  <Search className="h-4 w-4" />
+                </Button>
+                <div className="w-px h-6 bg-gray-200" />
                 <Button
                   type="button"
                   variant="ghost"
