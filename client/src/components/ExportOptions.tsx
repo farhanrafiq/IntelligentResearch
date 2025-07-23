@@ -115,7 +115,7 @@ export default function ExportOptions({
       // Create download link
       const link = document.createElement('a');
       link.href = data.downloadUrl;
-      link.download = data.downloadUrl.split('/').pop() || 'export';
+      link.download = data.filename || `export.${selectedFormat}`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
