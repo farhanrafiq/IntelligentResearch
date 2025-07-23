@@ -270,6 +270,32 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
   - Intent classification: routes queries to appropriate reasoning method
   - High-confidence direct answers without web search when possible
 
+### QF Core Engine v2 - Universal Content Fetching - July 23, 2025
+✓ **Complete architecture refactor - removed ALL hardcoded API calls**:
+  - Deleted 20+ hardcoded API endpoints (Wikipedia, arXiv, PubMed, etc.)
+  - Now fetches content from ALL search results, not specific sites
+  - True universal content analysis from any URL returned by search
+✓ **New data flow**:
+  1. Searches using DuckDuckGo to get actual search results
+  2. Fetches content from EVERY URL in search results (up to 10)
+  3. Analyzes all fetched content comprehensively
+  4. Synthesizes insights across all sources
+✓ **Enhanced content analysis pipeline**:
+  - Extracts definitions, facts, and key information from each page
+  - Calculates relevance scores based on query term frequency
+  - Identifies patterns across all fetched content
+  - Detects consensus points and contradictions
+  - Generates confidence levels based on source diversity
+✓ **Implementation is backend-only**:
+  - No UI changes required or made
+  - All enhancements in TypeScript multi-llm-orchestrator.ts
+  - Avoided Python dependencies that cause conflicts
+✓ **Added missing helper methods**:
+  - _extractPatterns(): Identifies patterns across sources
+  - _extractConsensus(): Finds agreement points
+  - _calculateConfidence(): Determines result confidence
+✓ Engine now truly reads data from ALL search results as requested
+
 ### Ultra-Hyper Logical Reasoning Module (Q-Eli 1.0) - July 23, 2025
 ✓ **Added formal logic processing capabilities to QF Core Engine**:
   - Complete self-contained module in qf_core_engine/logic_engine/

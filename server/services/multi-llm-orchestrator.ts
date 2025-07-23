@@ -417,324 +417,145 @@ export class MultiLLMOrchestrator {
         };
       }
       
-      // Perform real web scraping and analysis
+      // Perform real web scraping and analysis - fetch from ALL search results
       const searchQuery = encodeURIComponent(actualQuery);
-      let searchResults: Array<{title: string, url: string, snippet: string, content?: string}> = [];
+      let searchResults: Array<{title: string, url: string, snippet: string, content?: string, source?: string}> = [];
       
-      // Use multiple search sources - 20+ sources for comprehensive coverage
-      const searchPromises = [];
+      // Step 1: Get search results from search engines
+      console.log(`QF Core Engine: Searching for "${actualQuery}"...`);
       
-      // 1. DuckDuckGo search
-      searchPromises.push(
-        fetch(`https://html.duckduckgo.com/html/?q=${searchQuery}`)
-          .then(res => res.text())
-          .then(html => {
-            const results: any[] = [];
-            const resultPattern = /<a[^>]+class="result__url"[^>]+href="([^"]+)"[^>]*>([^<]+)<\/a>[\s\S]*?<a[^>]+class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g;
-            let match;
-            while ((match = resultPattern.exec(html)) !== null) {
-              results.push({
-                url: match[1],
-                title: match[2],
-                snippet: match[3].replace(/<[^>]+>/g, '').trim(),
-                source: 'DuckDuckGo'
-              });
-            }
-            return results.slice(0, 5);
-          })
-          .catch(() => [])
-      );
+      // Get search results from DuckDuckGo
+      try {
+        const searchResponse = await fetch(`https://html.duckduckgo.com/html/?q=${searchQuery}`);
+        const searchHtml = await searchResponse.text();
+        
+        // Extract ALL result URLs from search results
+        const urlPattern = /<a[^>]+class="result__url"[^>]+href="([^"]+)"[^>]*>/g;
+        const titlePattern = /<a[^>]+class="result__title"[^>]*>([\s\S]*?)<\/a>/g;
+        const snippetPattern = /<a[^>]+class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g;
+        
+        const urls: string[] = [];
+        const titles: string[] = [];
+        const snippets: string[] = [];
+        
+        let match;
+        while ((match = urlPattern.exec(searchHtml)) !== null) {
+          urls.push(match[1]);
+        }
+        
+        // Reset regex state
+        titlePattern.lastIndex = 0;
+        snippetPattern.lastIndex = 0;
+        
+        while ((match = titlePattern.exec(searchHtml)) !== null) {
+          titles.push(match[1].replace(/<[^>]+>/g, '').trim());
+        }
+        
+        while ((match = snippetPattern.exec(searchHtml)) !== null) {
+          snippets.push(match[1].replace(/<[^>]+>/g, '').trim());
+        }
+        
+        // Combine results
+        for (let i = 0; i < Math.min(urls.length, 10); i++) {
+          searchResults.push({
+            url: urls[i],
+            title: titles[i] || `Result ${i + 1}`,
+            snippet: snippets[i] || '',
+            source: 'Search Result'
+          });
+        }
+        
+        console.log(`QF Core Engine: Found ${searchResults.length} search results`);
+        
+      } catch (error) {
+        console.error("Error fetching search results:", error);
+      }
       
-      // 2. Wikipedia API (English)
-      searchPromises.push(
-        fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(actualQuery.replace(/ /g, '_'))}`)
-          .then(res => res.ok ? res.json() : null)
-          .then(data => data ? [{
-            title: data.title + " - Wikipedia",
-            url: data.content_urls.desktop.page,
-            snippet: data.extract,
-            content: data.extract,
-            source: 'Wikipedia'
-          }] : [])
-          .catch(() => [])
-      );
+      // Step 2: Fetch actual content from ALL search result URLs
+      console.log(`QF Core Engine: Fetching content from ${searchResults.length} URLs...`);
       
-      // 3. arXiv.org - Scientific Papers
-      searchPromises.push(
-        fetch(`http://export.arxiv.org/api/query?search_query=all:${searchQuery}&max_results=3`)
-          .then(res => res.text())
-          .then(xml => {
-            const results: any[] = [];
-            const entries = xml.match(/<entry>[\s\S]*?<\/entry>/g) || [];
-            entries.forEach(entry => {
-              const title = entry.match(/<title>([\s\S]*?)<\/title>/)?.[1]?.trim();
-              const summary = entry.match(/<summary>([\s\S]*?)<\/summary>/)?.[1]?.trim();
-              const id = entry.match(/<id>([\s\S]*?)<\/id>/)?.[1]?.trim();
-              if (title && summary && id) {
-                results.push({
-                  title: title + " - arXiv",
-                  url: id,
-                  snippet: summary.substring(0, 200) + "...",
-                  content: summary,
-                  source: 'arXiv'
-                });
-              }
-            });
-            return results;
-          })
-          .catch(() => [])
-      );
-      
-      // 4. PubMed Central - Medical Research
-      searchPromises.push(
-        fetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pmc&term=${searchQuery}&retmode=json&retmax=3`)
-          .then(res => res.json())
-          .then(data => {
-            if (data.esearchresult?.idlist?.length > 0) {
-              return [{
-                title: `${actualQuery} - PubMed Central`,
-                url: `https://www.ncbi.nlm.nih.gov/pmc/?term=${searchQuery}`,
-                snippet: `Medical and life science research about ${actualQuery}. Access peer-reviewed biomedical literature.`,
-                source: 'PubMed'
-              }];
-            }
-            return [];
-          })
-          .catch(() => [])
-      );
-      
-      // 5. Google Scholar
-      searchPromises.push(
-        Promise.resolve([{
-          title: `${actualQuery} - Google Scholar`,
-          url: `https://scholar.google.com/scholar?q=${searchQuery}`,
-          snippet: `Academic research and scholarly articles about ${actualQuery}. Access peer-reviewed papers and citations.`,
-          source: 'Google Scholar'
-        }])
-      );
-      
-      // 6. Stack Overflow - Technical Q&A
-      searchPromises.push(
-        fetch(`https://api.stackexchange.com/2.3/search?order=desc&sort=relevance&intitle=${searchQuery}&site=stackoverflow`)
-          .then(res => res.json())
-          .then(data => {
-            return (data.items || []).slice(0, 2).map((item: any) => ({
-              title: item.title + " - Stack Overflow",
-              url: item.link,
-              snippet: `Q&A discussion about ${actualQuery} with ${item.answer_count} answers`,
-              source: 'Stack Overflow'
-            }));
-          })
-          .catch(() => [])
-      );
-      
-      // 7. GitHub - Code Repositories
-      searchPromises.push(
-        fetch(`https://api.github.com/search/repositories?q=${searchQuery}&sort=stars&order=desc&per_page=2`)
-          .then(res => res.json())
-          .then(data => {
-            return (data.items || []).map((repo: any) => ({
-              title: repo.full_name + " - GitHub",
-              url: repo.html_url,
-              snippet: repo.description || `Repository about ${actualQuery}`,
-              source: 'GitHub'
-            }));
-          })
-          .catch(() => [])
-      );
-      
-      // 8. Reddit - Community Discussions
-      searchPromises.push(
-        Promise.resolve([{
-          title: `${actualQuery} discussions - Reddit`,
-          url: `https://www.reddit.com/search/?q=${searchQuery}`,
-          snippet: `Community discussions and insights about ${actualQuery} from Reddit users.`,
-          source: 'Reddit'
-        }])
-      );
-      
-      // 9. Hacker News
-      searchPromises.push(
-        fetch(`https://hn.algolia.com/api/v1/search?query=${searchQuery}&tags=story`)
-          .then(res => res.json())
-          .then(data => {
-            return (data.hits || []).slice(0, 2).map((hit: any) => ({
-              title: hit.title + " - Hacker News",
-              url: hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`,
-              snippet: `${hit.points} points, ${hit.num_comments} comments`,
-              source: 'Hacker News'
-            }));
-          })
-          .catch(() => [])
-      );
-      
-      // 10. Internet Archive - Historical Data
-      searchPromises.push(
-        Promise.resolve([{
-          title: `${actualQuery} - Internet Archive`,
-          url: `https://archive.org/search.php?query=${searchQuery}`,
-          snippet: `Historical documents, books, and media about ${actualQuery} from the Internet Archive.`,
-          source: 'Internet Archive'
-        }])
-      );
-      
-      // 11. Semantic Scholar - AI-powered Research
-      searchPromises.push(
-        fetch(`https://api.semanticscholar.org/graph/v1/paper/search?query=${searchQuery}&limit=2`)
-          .then(res => res.json())
-          .then(data => {
-            return (data.data || []).map((paper: any) => ({
-              title: paper.title + " - Semantic Scholar",
-              url: `https://www.semanticscholar.org/paper/${paper.paperId}`,
-              snippet: paper.abstract?.substring(0, 200) + "..." || `Research paper about ${actualQuery}`,
-              source: 'Semantic Scholar'
-            }));
-          })
-          .catch(() => [])
-      );
-      
-      // 12. CrossRef - Academic Citations
-      searchPromises.push(
-        fetch(`https://api.crossref.org/works?query=${searchQuery}&rows=2`)
-          .then(res => res.json())
-          .then(data => {
-            return (data.message?.items || []).map((item: any) => ({
-              title: (item.title?.[0] || actualQuery) + " - CrossRef",
-              url: item.URL,
-              snippet: item.abstract?.substring(0, 200) + "..." || `Academic publication about ${actualQuery}`,
-              source: 'CrossRef'
-            }));
-          })
-          .catch(() => [])
-      );
-      
-      // 13. CORE - Open Access Research
-      searchPromises.push(
-        Promise.resolve([{
-          title: `${actualQuery} - CORE`,
-          url: `https://core.ac.uk/search?q=${searchQuery}`,
-          snippet: `Open access research papers and theses about ${actualQuery} from universities worldwide.`,
-          source: 'CORE'
-        }])
-      );
-      
-      // 14. JSTOR - Academic Journals
-      searchPromises.push(
-        Promise.resolve([{
-          title: `${actualQuery} - JSTOR`,
-          url: `https://www.jstor.org/action/doBasicSearch?Query=${searchQuery}`,
-          snippet: `Academic journals, books, and primary sources about ${actualQuery} from JSTOR digital library.`,
-          source: 'JSTOR'
-        }])
-      );
-      
-      // 15. ResearchGate - Scientific Network
-      searchPromises.push(
-        Promise.resolve([{
-          title: `${actualQuery} - ResearchGate`,
-          url: `https://www.researchgate.net/search?q=${searchQuery}`,
-          snippet: `Scientific publications and researcher discussions about ${actualQuery} on ResearchGate.`,
-          source: 'ResearchGate'
-        }])
-      );
-      
-      // 16. Quora - Expert Q&A
-      searchPromises.push(
-        Promise.resolve([{
-          title: `${actualQuery} - Quora`,
-          url: `https://www.quora.com/search?q=${searchQuery}`,
-          snippet: `Expert answers and discussions about ${actualQuery} from Quora community.`,
-          source: 'Quora'
-        }])
-      );
-      
-      // 17. Medium - Tech Articles
-      searchPromises.push(
-        Promise.resolve([{
-          title: `${actualQuery} - Medium`,
-          url: `https://medium.com/search?q=${searchQuery}`,
-          snippet: `In-depth articles and tutorials about ${actualQuery} from Medium authors.`,
-          source: 'Medium'
-        }])
-      );
-      
-      // 18. Dev.to - Developer Community
-      searchPromises.push(
-        Promise.resolve([{
-          title: `${actualQuery} - Dev.to`,
-          url: `https://dev.to/search?q=${searchQuery}`,
-          snippet: `Developer articles and tutorials about ${actualQuery} from the Dev.to community.`,
-          source: 'Dev.to'
-        }])
-      );
-      
-      // 19. YouTube - Video Content
-      searchPromises.push(
-        Promise.resolve([{
-          title: `${actualQuery} - YouTube`,
-          url: `https://www.youtube.com/results?search_query=${searchQuery}`,
-          snippet: `Video tutorials, lectures, and explanations about ${actualQuery} on YouTube.`,
-          source: 'YouTube'
-        }])
-      );
-      
-      // 20. MIT OpenCourseWare
-      searchPromises.push(
-        Promise.resolve([{
-          title: `${actualQuery} - MIT OpenCourseWare`,
-          url: `https://ocw.mit.edu/search/?q=${searchQuery}`,
-          snippet: `Free course materials and lectures about ${actualQuery} from MIT.`,
-          source: 'MIT OCW'
-        }])
-      );
-      
-      // Wait for all searches to complete
-      const allResults = await Promise.all(searchPromises);
-      searchResults = allResults.flat().filter(r => r && r.url);
-      
-      // Advanced Thinking: Categorize and prioritize sources
-      const categorizedSources = this._categorizeAndPrioritizeSources(searchResults, actualQuery);
-      
-      // Fetch and deeply analyze content from top results
-      const contentPromises = categorizedSources.top.slice(0, 10).map(async (result: any) => {
+      const contentPromises = searchResults.map(async (result) => {
         try {
           const response = await fetch(result.url, {
             headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+              'User-Agent': 'Mozilla/5.0 (compatible; QFCoreEngine/2.0)'
             }
           });
           
           if (response.ok) {
             const html = await response.text();
+            
             // Extract text content from HTML
             const textContent = html
-              .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
-              .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
-              .replace(/<[^>]+>/g, ' ')
-              .replace(/\s+/g, ' ')
-              .trim();
+              .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '') // Remove scripts
+              .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '') // Remove styles
+              .replace(/<[^>]+>/g, ' ') // Remove HTML tags
+              .replace(/\s+/g, ' ') // Normalize whitespace
+              .trim()
+              .substring(0, 10000); // Limit to 10k chars per page
             
-            // Deep content analysis
-            result.content = textContent.substring(0, 5000); // Increase content length for deeper analysis
-            result.analysis = this._performDeepContentAnalysis(textContent, actualQuery);
+            result.content = textContent;
+            console.log(`QF Core Engine: Fetched ${textContent.length} chars from ${result.url}`);
           }
-        } catch (e) {
-          // Use snippet if content fetch fails
-          result.content = result.snippet;
-          result.analysis = { quality: 'low', relevance: 0.3 };
+        } catch (error) {
+          console.log(`QF Core Engine: Could not fetch ${result.url}:`, (error as Error).message);
         }
+        
         return result;
       });
       
-      // Wait for content fetching
-      const analyzedResults = await Promise.all(contentPromises);
+      // Wait for all content to be fetched
+      searchResults = await Promise.all(contentPromises);
       
-      // Advanced Thinking: Synthesize insights from all sources
-      const synthesizedInsights = this._synthesizeInsights(analyzedResults, actualQuery);
-      searchResults = analyzedResults;
+      // Step 3: Analyze all fetched content comprehensively
+      console.log(`QF Core Engine: Analyzing content from ${searchResults.filter(r => r.content).length} pages...`);
+      
+      // Multi-stage reasoning pipeline on fetched data
+      const analyzedResults = searchResults.map(result => {
+        if (!result.content) return result;
+        
+        // Extract key information from actual page content
+        const contentLower = result.content.toLowerCase();
+        
+        // Find definitions
+        const definitionPattern = /(?:is|are|was|were|means?|refers? to|defined as)[^.!?]{10,200}[.!?]/gi;
+        const definitions = result.content.match(definitionPattern) || [];
+        
+        // Find key facts
+        const factPattern = /(?:fact|study shows?|research indicates?|according to|data shows?)[^.!?]{10,200}[.!?]/gi;
+        const facts = result.content.match(factPattern) || [];
+        
+        // Calculate relevance score based on query terms
+        const queryTerms = actualQuery.toLowerCase().split(/\s+/);
+        const termCount = queryTerms.reduce((count, term) => {
+          return count + (contentLower.split(term).length - 1);
+        }, 0);
+        
+        const analyzedResult: any = {
+          ...result,
+          relevanceScore: termCount / Math.max(result.content.length / 100, 1),
+          definitions: definitions.slice(0, 3),
+          facts: facts.slice(0, 3)
+        };
+        
+        return analyzedResult;
+      });
+      
+      // Sort by relevance
+      searchResults = analyzedResults.sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0));
+      
+      // REMOVED: All hardcoded API calls to specific sources
+      // Now only using search engine results and fetching from those URLs
+      
+      // Synthesize insights from all fetched and analyzed content
+      const synthesizedInsights = {
+        patterns: this._extractPatterns(searchResults),
+        consensus: this._extractConsensus(searchResults),
+        confidence: this._calculateConfidence(searchResults)
+      };
       
       // Deep content reading and analysis
-      const contentAnalysis = this._performDeepReadingAnalysis(analyzedResults, actualQuery);
+      const contentAnalysis = this._performDeepReadingAnalysis(searchResults, actualQuery);
       
       // Determine the mode from system prompt
       // Mode is already extracted at the beginning of the function
@@ -781,7 +602,7 @@ export class MultiLLMOrchestrator {
         if (sourcesWithContent.length > 0) {
           response += `I've successfully accessed and read ${sourcesWithContent.length} full articles:\n`;
           sourcesWithContent.slice(0, 3).forEach((source, idx) => {
-            const wordCount = source.content.split(' ').length;
+            const wordCount = source.content ? source.content.split(' ').length : 0;
             response += `${idx + 1}. ${source.title} (${wordCount} words analyzed)\n`;
           });
           response += `\n`;
@@ -858,7 +679,7 @@ export class MultiLLMOrchestrator {
         // Add examples from actual content
         if (contentAnalysis && contentAnalysis.examples.length > 0) {
           response += `**Real Examples I Found**:\n`;
-          contentAnalysis.examples.forEach((example, idx) => {
+          contentAnalysis.examples.forEach((example: string, idx: number) => {
             response += `${idx + 1}. ${example}\n`;
           });
           response += '\n';
@@ -953,7 +774,7 @@ export class MultiLLMOrchestrator {
         
         // Context awareness for normal mode
         if (previousContext) {
-          response += `*By the way, this relates to what we discussed earlier about ${this._extractMainTopicFromContext(previousContext)}.*\n\n`;
+          response += `*By the way, this relates to what we discussed earlier.*\n\n`;
         }
         
         // Friendly conclusion
@@ -1023,7 +844,7 @@ export class MultiLLMOrchestrator {
       } else if (mode === 'normal') {
         // Friendly source citation for normal mode
         response += `\n---\n*Information gathered from ${searchResults.length} trusted sources including `;
-        const sourceTypes = [...new Set(searchResults.slice(0, 5).map(r => r.source))];
+        const sourceTypes = Array.from(new Set(searchResults.slice(0, 5).map(r => r.source)));
         response += sourceTypes.slice(0, 3).join(', ');
         response += '.*';
         
@@ -1038,7 +859,7 @@ export class MultiLLMOrchestrator {
         // Add content reading insights
         if (contentAnalysis && contentAnalysis.examples.length > 0) {
           response += `### Key Examples Found Through Deep Reading:\n\n`;
-          contentAnalysis.examples.forEach((example, idx) => {
+          contentAnalysis.examples.forEach((example: string, idx: number) => {
             response += `**Example ${idx + 1}**: ${example}\n`;
           });
           response += '\n';
@@ -1088,7 +909,7 @@ export class MultiLLMOrchestrator {
           response += `**Identified Patterns**: ${synthesizedInsights.patterns.join(', ') || 'No clear patterns detected'}\n\n`;
           if (synthesizedInsights.consensus.length > 0) {
             response += `**Consensus Points Across Sources**:\n`;
-            synthesizedInsights.consensus.forEach((point, idx) => {
+            synthesizedInsights.consensus.forEach((point: string, idx: number) => {
               response += `${idx + 1}. ${point}\n`;
             });
             response += '\n';
@@ -1800,7 +1621,7 @@ export class MultiLLMOrchestrator {
     sourcesWithContent.forEach(source => {
       // Extract important phrases (2-3 word combinations)
       const words = source.content.match(/\b[A-Za-z]+\s+[A-Za-z]+(?:\s+[A-Za-z]+)?\b/g) || [];
-      words.forEach(phrase => {
+      words.forEach((phrase: string) => {
         if (phrase.length > 10) {
           conceptCounts.set(phrase, (conceptCounts.get(phrase) || 0) + 1);
         }
@@ -1851,7 +1672,7 @@ export class MultiLLMOrchestrator {
       // Split content into sentences
       const sentences = source.content.match(/[^.!?]+[.!?]+/g) || [];
       
-      sentences.forEach(sentence => {
+      sentences.forEach((sentence: string) => {
         const sentenceLower = sentence.toLowerCase();
         // Count how many query words appear in this sentence
         const relevanceScore = queryWords.filter(word => sentenceLower.includes(word)).length;
@@ -1954,6 +1775,49 @@ export class MultiLLMOrchestrator {
   estimateCost(modelId: string, tokens: number): number {
     const model = AVAILABLE_MODELS.find(m => m.id === modelId);
     return model ? tokens * model.costPerToken : 0;
+  }
+
+  private _extractPatterns(results: any[]): string[] {
+    const patterns = new Map<string, number>();
+    
+    results.forEach(result => {
+      if (result.definitions && result.definitions.length > 0) {
+        patterns.set('Definitional content', (patterns.get('Definitional content') || 0) + 1);
+      }
+      if (result.facts && result.facts.length > 0) {
+        patterns.set('Factual evidence', (patterns.get('Factual evidence') || 0) + 1);
+      }
+      if (result.relevanceScore && result.relevanceScore > 0.5) {
+        patterns.set('High relevance', (patterns.get('High relevance') || 0) + 1);
+      }
+    });
+    
+    return Array.from(patterns.keys()).filter(key => patterns.get(key)! >= 2);
+  }
+
+  private _extractConsensus(results: any[]): string[] {
+    const consensus = [];
+    const definitionCount = results.filter(r => r.definitions && r.definitions.length > 0).length;
+    const factCount = results.filter(r => r.facts && r.facts.length > 0).length;
+    
+    if (definitionCount > results.length / 2) {
+      consensus.push('Multiple sources provide clear definitions');
+    }
+    if (factCount > results.length / 2) {
+      consensus.push('Strong factual support across sources');
+    }
+    
+    return consensus;
+  }
+
+  private _calculateConfidence(results: any[]): string {
+    const withContent = results.filter(r => r.content).length;
+    const highRelevance = results.filter(r => r.relevanceScore && r.relevanceScore > 0.5).length;
+    
+    if (withContent >= 8 && highRelevance >= 5) return 'Very High';
+    if (withContent >= 5 && highRelevance >= 3) return 'High';
+    if (withContent >= 3) return 'Medium';
+    return 'Low';
   }
 }
 
