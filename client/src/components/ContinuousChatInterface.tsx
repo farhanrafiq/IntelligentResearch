@@ -1,13 +1,15 @@
 import { useState, useRef, useEffect } from "react";
-import { Search, Mic, Settings, Sparkles, Upload, History, X, ChevronRight } from "lucide-react";
+import { Search, Mic, Settings, Sparkles, Upload, History, X, ChevronRight, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useToast } from "@/hooks/use-toast";
 import AIModelSelector from "./AIModelSelector";
 import RoleSelector from "./RoleSelector";
+import ExportOptions from "./ExportOptions";
 import logoUrl from "@assets/logo qf_1753103354193.png";
 import ReactMarkdown from "react-markdown";
 
@@ -26,6 +28,8 @@ interface ChatMessage {
   mode: string;
   timestamp: Date;
   isLoading?: boolean;
+  sources?: any[];
+  model?: string;
 }
 
 interface ContinuousChatInterfaceProps {
@@ -53,6 +57,7 @@ export default function ContinuousChatInterface({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     // Load chat history from localStorage
@@ -268,8 +273,34 @@ export default function ContinuousChatInterface({
                             <Sparkles className="h-4 w-4 animate-spin" />
                           </div>
                         ) : (
-                          <div className="prose prose-sm max-w-none overflow-hidden [&>*]:break-words [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_code]:break-words">
-                            <ReactMarkdown>{message.response}</ReactMarkdown>
+                          <div>
+                            <div className="prose prose-sm max-w-none overflow-x-auto [&>*]:break-words [&_pre]:overflow-x-auto [&_pre]:max-w-full [&_code]:break-words [&_p]:break-words [&_li]:break-words">
+                              <ReactMarkdown>{message.response}</ReactMarkdown>
+                            </div>
+                            {/* Action buttons */}
+                            <div className="mt-4 flex flex-wrap gap-2 border-t pt-3">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(message.response);
+                                  toast({
+                                    title: "Copied!",
+                                    description: "Response copied to clipboard",
+                                  });
+                                }}
+                                className="text-xs"
+                              >
+                                <Copy className="h-3 w-3 mr-1" />
+                                Copy
+                              </Button>
+                              <ExportOptions
+                                title={message.query}
+                                content={message.response}
+                                sources={message.sources}
+                                metadata={{ mode: message.mode, model: message.model }}
+                              />
+                            </div>
                           </div>
                         )}
                       </CardContent>

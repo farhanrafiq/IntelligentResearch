@@ -62,6 +62,41 @@
     html {
       font-size: 14px;
     }
+    
+    /* Fix mobile overflow issues */
+    .prose {
+      max-width: 100% !important;
+      overflow-wrap: break-word !important;
+      word-wrap: break-word !important;
+      word-break: break-word !important;
+    }
+    
+    .prose * {
+      max-width: 100% !important;
+      overflow-wrap: break-word !important;
+    }
+    
+    .prose pre {
+      overflow-x: auto !important;
+      max-width: 100% !important;
+    }
+    
+    .prose code {
+      word-break: break-word !important;
+      white-space: pre-wrap !important;
+    }
+    
+    /* Fix mobile card overflow */
+    .max-w-\[85\%\] {
+      max-width: 85% !important;
+    }
+    
+    /* Ensure cards don't overflow on mobile */
+    @supports (overflow-wrap: anywhere) {
+      .prose, .prose * {
+        overflow-wrap: anywhere !important;
+      }
+    }
   }
 
   /* Clean button styles */
