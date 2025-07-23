@@ -94,10 +94,10 @@ export const AVAILABLE_MODELS: LLMModel[] = [
     available: !!process.env.MISTRAL_API_KEY
   },
 
-  // QF Core Engine - Local AI
+  // Q-Eli s1 - Local AI
   {
     id: "qf-core-engine",
-    name: "Q-Eli 1.0",
+    name: "Q-Eli s1",
     provider: "Q-FONS",
     strengths: ["local", "no-api", "self-training", "web-search", "fact-extraction"],
     costPerToken: 0.0,  // Free - runs locally
@@ -465,14 +465,14 @@ export class MultiLLMOrchestrator {
           });
         }
         
-        console.log(`QF Core Engine: Found ${searchResults.length} search results`);
+        console.log(`Q-Eli s1: Found ${searchResults.length} search results`);
         
       } catch (error) {
         console.error("Error fetching search results:", error);
       }
       
       // Step 2: Fetch actual content from ALL search result URLs
-      console.log(`QF Core Engine: Fetching content from ${searchResults.length} URLs...`);
+      console.log(`Q-Eli s1: Fetching content from ${searchResults.length} URLs...`);
       
       const contentPromises = searchResults.map(async (result) => {
         try {
@@ -495,10 +495,10 @@ export class MultiLLMOrchestrator {
               .substring(0, 10000); // Limit to 10k chars per page
             
             result.content = textContent;
-            console.log(`QF Core Engine: Fetched ${textContent.length} chars from ${result.url}`);
+            console.log(`Q-Eli s1: Fetched ${textContent.length} chars from ${result.url}`);
           }
         } catch (error) {
-          console.log(`QF Core Engine: Could not fetch ${result.url}:`, (error as Error).message);
+          console.log(`Q-Eli s1: Could not fetch ${result.url}:`, (error as Error).message);
         }
         
         return result;
@@ -508,7 +508,7 @@ export class MultiLLMOrchestrator {
       searchResults = await Promise.all(contentPromises);
       
       // Step 3: Analyze all fetched content comprehensively
-      console.log(`QF Core Engine: Analyzing content from ${searchResults.filter(r => r.content).length} pages...`);
+      console.log(`Q-Eli s1: Analyzing content from ${searchResults.filter(r => r.content).length} pages...`);
       
       // Multi-stage reasoning pipeline on fetched data
       const analyzedResults = searchResults.map(result => {
@@ -931,12 +931,12 @@ export class MultiLLMOrchestrator {
         tokenUsage: 0  // Local processing, no token usage
       };
     } catch (error: any) {
-      console.error("QF Core Engine error:", error);
-      throw new Error(`QF Core Engine encountered an error: ${error.message || 'Unknown error'}`);
+      console.error("Q-Eli s1 error:", error);
+      throw new Error(`Q-Eli s1 encountered an error: ${error.message || 'Unknown error'}`);
     }
   }
   
-  // Helper methods for QF Core Engine
+  // Helper methods for Q-Eli s1
   private _generateSimpleAnalogy(query: string): string {
     const analogies: Record<string, string> = {
       'machine learning': 'teaching a computer to learn from examples, just like how you learned to ride a bike',

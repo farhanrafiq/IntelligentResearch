@@ -270,7 +270,7 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
   - Intent classification: routes queries to appropriate reasoning method
   - High-confidence direct answers without web search when possible
 
-### QF Core Engine v2 - Universal Content Fetching - July 23, 2025
+### Q-Eli s1 (formerly QF Core Engine v2) - Universal Content Fetching - July 23, 2025
 ✓ **Complete architecture refactor - removed ALL hardcoded API calls**:
   - Deleted 20+ hardcoded API endpoints (Wikipedia, arXiv, PubMed, etc.)
   - Now fetches content from ALL search results, not specific sites
@@ -295,6 +295,7 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
   - _extractConsensus(): Finds agreement points
   - _calculateConfidence(): Determines result confidence
 ✓ Engine now truly reads data from ALL search results as requested
+✓ **Renamed to Q-Eli s1**: New branding for the enhanced AI engine
 
 ### Ultra-Hyper Logical Reasoning Module (Q-Eli 1.0) - July 23, 2025
 ✓ **Added formal logic processing capabilities to QF Core Engine**:
