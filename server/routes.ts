@@ -74,7 +74,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId, 
         sessionId,
         thinkingEnabled = true,
-        searchSources = 10
+        searchSources = 10,
+        previousContext
       } = req.body;
       
       if (!query || typeof query !== "string") {
@@ -123,9 +124,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         systemPrompt = 'You are an expert researcher. Provide comprehensive, academic-level analysis with detailed methodology, multiple perspectives, and thorough documentation. Mode: Research';
       }
       
+      const contextMessage = previousContext ? `\n\nPrevious Context:\n${previousContext}\n\nCurrent Query: ${query}` : query;
+      
       const aiResponse = await multiLLMOrchestrator.generateResponse(
         aiModel,
-        `${query}\n\nSearch Results:\n${searchResult.sources.map((s, i) => `${i+1}. ${s.title} (${s.domain}): ${s.description}`).join('\n')}`,
+        `${contextMessage}\n\nSearch Results:\n${searchResult.sources.map((s, i) => `${i+1}. ${s.title} (${s.domain}): ${s.description}`).join('\n')}`,
         systemPrompt
       );
 

@@ -328,11 +328,24 @@ export class MultiLLMOrchestrator {
 
   private async callQFCoreEngine(modelId: string, prompt: string, systemPrompt?: string, maxTokens: number = 4000) {
     try {
-      // Extract the actual query from the prompt (remove appended search results if any)
+      // Extract the actual query and context from the prompt
       let actualQuery = prompt;
-      const searchResultsIndex = prompt.indexOf('\n\nSearch Results:\n');
+      let previousContext = '';
+      
+      // Check if there's previous context
+      const contextIndex = prompt.indexOf('\n\nPrevious Context:\n');
+      if (contextIndex !== -1) {
+        const currentQueryIndex = prompt.indexOf('\n\nCurrent Query: ');
+        if (currentQueryIndex !== -1) {
+          previousContext = prompt.substring(contextIndex + 20, currentQueryIndex);
+          actualQuery = prompt.substring(currentQueryIndex + 17);
+        }
+      }
+      
+      // Remove search results if any
+      const searchResultsIndex = actualQuery.indexOf('\n\nSearch Results:\n');
       if (searchResultsIndex !== -1) {
-        actualQuery = prompt.substring(0, searchResultsIndex);
+        actualQuery = actualQuery.substring(0, searchResultsIndex);
       }
       
       // First, try to call the Python QF Core Engine API if it's running
@@ -487,6 +500,20 @@ export class MultiLLMOrchestrator {
       // Generate response based on mode
       let response = '';
       
+      // Add context awareness if previous context exists
+      if (previousContext) {
+        // Extract key terms from previous context for comparative analysis
+        const prevTerms: string[] = previousContext.toLowerCase().match(/\b\w+\b/g) || [];
+        const currentTerms: string[] = actualQuery.toLowerCase().match(/\b\w+\b/g) || [];
+        const commonTerms = currentTerms.filter(term => prevTerms.includes(term) && term.length > 3);
+        
+        if (commonTerms.length > 0) {
+          response += `*Building on our previous discussion about ${commonTerms.join(', ')}...*\n\n`;
+        } else {
+          response += `*Continuing our conversation with a new topic...*\n\n`;
+        }
+      }
+      
       if (mode === 'eli5') {
         // ELI5 Mode: Simple, friendly explanation
         response = `🌟 Let me explain "${actualQuery}" in a simple way!\n\n`;
@@ -508,6 +535,13 @@ export class MultiLLMOrchestrator {
         response += `**Think of it this way**: ${this._generateExtendedAnalogy(actualQuery, searchResults)}\n\n`;
         response += `**Fun Fact**: ${this._extractInterestingFact(searchResults)}\n`;
         
+        // Add comparative analysis if there's context
+        if (previousContext) {
+          response += `\n**Connection to Our Previous Discussion**: `;
+          response += this._generateContextualConnection(actualQuery, previousContext, 'eli5');
+          response += '\n';
+        }
+        
       } else if (mode === 'summary') {
         // Summary Mode: Concise, key points only
         response = `## Quick Summary: ${actualQuery}\n\n`;
@@ -528,6 +562,12 @@ export class MultiLLMOrchestrator {
         });
         
         response += `\n**Bottom Line**: ${this._generateBottomLine(actualQuery, searchResults)}\n`;
+        
+        // Add context comparison for summary mode
+        if (previousContext) {
+          response += `\n**Compared to Previous Topic**: `;
+          response += this._generateContextualConnection(actualQuery, previousContext, 'summary');
+        }
         
       } else {
         // Research Mode: Comprehensive analysis
@@ -617,6 +657,12 @@ export class MultiLLMOrchestrator {
         
         response += `### Recommendations for Further Research:\n\n`;
         response += this._generateResearchRecommendations(actualQuery, searchResults);
+        
+        // Add contextual analysis for research mode
+        if (previousContext) {
+          response += `\n\n### Contextual Analysis:\n\n`;
+          response += this._generateContextualConnection(actualQuery, previousContext, 'research');
+        }
       }
       
       return {
@@ -836,6 +882,36 @@ export class MultiLLMOrchestrator {
            `2. Review practical implementations and case studies\n` +
            `3. Investigate emerging trends and future directions\n` +
            `4. Connect with expert communities and forums`;
+  }
+  
+  private _generateContextualConnection(currentQuery: string, previousContext: string, mode: string): string {
+    // Extract key concepts from both contexts
+    const prevWords = previousContext.toLowerCase().split(/\s+/);
+    const currWords = currentQuery.toLowerCase().split(/\s+/);
+    
+    // Find common themes
+    const commonWords = currWords.filter(word => prevWords.includes(word) && word.length > 3);
+    
+    if (mode === 'eli5') {
+      if (commonWords.length > 0) {
+        return `Just like we talked about before, this also involves ${commonWords.join(' and ')}! They work together in interesting ways.`;
+      } else {
+        return `This is different from what we discussed earlier, but both are important to understand!`;
+      }
+    } else if (mode === 'summary') {
+      if (commonWords.length > 0) {
+        return `Builds upon previous concepts: ${commonWords.join(', ')}. Shows evolution of understanding.`;
+      } else {
+        return `New domain explored. Complements previous discussion by expanding scope.`;
+      }
+    } else {
+      // Research mode
+      if (commonWords.length > 0) {
+        return `This topic demonstrates convergent themes with our previous analysis, particularly in the areas of ${commonWords.join(', ')}. The relationship suggests a deeper interconnection in the domain.`;
+      } else {
+        return `While divergent from our previous topic, this analysis provides complementary perspectives that enhance overall understanding of the broader field.`;
+      }
+    }
   }
 
   private isModelAvailable(modelId: string): boolean {

@@ -1,0 +1,415 @@
+import { useState, useRef, useEffect } from "react";
+import { Search, Mic, Settings, Sparkles, Upload, History, X, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import AIModelSelector from "./AIModelSelector";
+import RoleSelector from "./RoleSelector";
+import logoUrl from "@assets/logo qf_1753103354193.png";
+import ReactMarkdown from "react-markdown";
+
+interface SearchOptions {
+  mode: "research" | "summary" | "eli5";
+  aiModel: string;
+  thinkingEnabled: boolean;
+  searchSources: number;
+  agentRole: string;
+}
+
+interface ChatMessage {
+  id: string;
+  query: string;
+  response: string;
+  mode: string;
+  timestamp: Date;
+  isLoading?: boolean;
+}
+
+interface ContinuousChatInterfaceProps {
+  onSearch: (query: string, options: SearchOptions, previousContext?: string) => Promise<string>;
+  onVoiceSearch: () => void;
+  onFileUpload?: (file: File) => void;
+}
+
+export default function ContinuousChatInterface({
+  onSearch,
+  onVoiceSearch,
+  onFileUpload
+}: ContinuousChatInterfaceProps) {
+  const [query, setQuery] = useState("");
+  const [searchMode, setSearchMode] = useState<"research" | "summary" | "eli5">("research");
+  const [aiModel, setAiModel] = useState("qf-core-engine");
+  const [thinkingEnabled, setThinkingEnabled] = useState(true);
+  const [searchSources, setSearchSources] = useState(10);
+  const [agentRole, setAgentRole] = useState("researcher");
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [conversationHistory, setConversationHistory] = useState<Array<{query: string, response: string}>>([]);
+  
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    // Load chat history from localStorage
+    const savedHistory = localStorage.getItem('quantafons-chat-history');
+    if (savedHistory) {
+      const parsed = JSON.parse(savedHistory);
+      setChatMessages(parsed.map((msg: any) => ({
+        ...msg,
+        timestamp: new Date(msg.timestamp)
+      })));
+    }
+  }, []);
+
+  useEffect(() => {
+    // Save chat history to localStorage
+    if (chatMessages.length > 0) {
+      localStorage.setItem('quantafons-chat-history', JSON.stringify(chatMessages));
+    }
+  }, [chatMessages]);
+
+  useEffect(() => {
+    // Scroll to bottom when new messages are added
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!query.trim()) return;
+
+    const newMessageId = Date.now().toString();
+    const newMessage: ChatMessage = {
+      id: newMessageId,
+      query: query.trim(),
+      response: "",
+      mode: searchMode,
+      timestamp: new Date(),
+      isLoading: true
+    };
+
+    setChatMessages(prev => [...prev, newMessage]);
+    setQuery("");
+
+    // Build context from recent conversation
+    const recentContext = conversationHistory.slice(-3).map(h => 
+      `Previous Q: ${h.query}\nPrevious A: ${h.response.substring(0, 200)}...`
+    ).join('\n\n');
+
+    try {
+      const response = await onSearch(query.trim(), {
+        mode: searchMode,
+        aiModel,
+        thinkingEnabled,
+        searchSources,
+        agentRole
+      }, recentContext);
+
+      setChatMessages(prev => prev.map(msg => 
+        msg.id === newMessageId 
+          ? { ...msg, response, isLoading: false }
+          : msg
+      ));
+
+      // Update conversation history for context
+      setConversationHistory(prev => [...prev, { query: query.trim(), response }].slice(-5));
+    } catch (error) {
+      setChatMessages(prev => prev.map(msg => 
+        msg.id === newMessageId 
+          ? { ...msg, response: "An error occurred. Please try again.", isLoading: false }
+          : msg
+      ));
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && onFileUpload) {
+      onFileUpload(file);
+    }
+  };
+
+  const clearHistory = () => {
+    setChatMessages([]);
+    setConversationHistory([]);
+    localStorage.removeItem('quantafons-chat-history');
+  };
+
+  const loadHistoryItem = (message: ChatMessage) => {
+    setQuery(message.query);
+    setSearchMode(message.mode as any);
+    setShowHistory(false);
+    inputRef.current?.focus();
+  };
+
+  const getModeStyle = (mode: string) => {
+    switch (mode) {
+      case "eli5": return "bg-green-100 text-green-800";
+      case "summary": return "bg-blue-100 text-blue-800";
+      case "research": return "bg-purple-100 text-purple-800";
+      default: return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-white flex flex-col">
+      {/* Header with History Button */}
+      <div className="fixed top-0 left-0 right-0 bg-white border-b z-50">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowHistory(!showHistory)}
+            className="flex items-center gap-2"
+          >
+            <History className="h-4 w-4" />
+            History
+          </Button>
+          
+          <div className="flex items-center gap-3">
+            <img 
+              src={logoUrl} 
+              alt="QuantaFONS AI" 
+              className="h-8 w-8 object-contain"
+            />
+            <h1 className="text-xl font-light text-gray-800">QuantaFONS AI</h1>
+          </div>
+          
+          <div className="w-20" /> {/* Spacer for centering */}
+        </div>
+      </div>
+
+      {/* History Panel */}
+      {showHistory && (
+        <div className="fixed top-16 left-0 w-80 h-[calc(100vh-4rem)] bg-white border-r shadow-lg z-40">
+          <div className="p-4 border-b flex items-center justify-between">
+            <h2 className="font-semibold">Search History</h2>
+            <div className="flex gap-2">
+              <Button variant="ghost" size="sm" onClick={clearHistory}>
+                Clear
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setShowHistory(false)}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+          <ScrollArea className="h-[calc(100%-4rem)]">
+            <div className="p-4 space-y-3">
+              {chatMessages.length === 0 ? (
+                <p className="text-gray-500 text-sm">No search history yet</p>
+              ) : (
+                chatMessages.map((msg) => (
+                  <Card 
+                    key={msg.id} 
+                    className="cursor-pointer hover:bg-gray-50 transition-colors"
+                    onClick={() => loadHistoryItem(msg)}
+                  >
+                    <CardContent className="p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-medium line-clamp-2">{msg.query}</p>
+                        <ChevronRight className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                      </div>
+                      <div className="flex items-center gap-2 mt-2">
+                        <Badge variant="secondary" className={`text-xs ${getModeStyle(msg.mode)}`}>
+                          {msg.mode}
+                        </Badge>
+                        <span className="text-xs text-gray-500">
+                          {msg.timestamp.toLocaleDateString()}
+                        </span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
+            </div>
+          </ScrollArea>
+        </div>
+      )}
+
+      {/* Main Chat Area */}
+      <div className="flex-1 mt-16 mb-[300px]">
+        <ScrollArea className="h-full">
+          <div className="max-w-4xl mx-auto p-6 space-y-6">
+            {chatMessages.length === 0 ? (
+              <div className="text-center py-20">
+                <h2 className="text-2xl font-light text-gray-700 mb-2">
+                  Welcome to QuantaFONS AI
+                </h2>
+                <p className="text-gray-500">
+                  Start a conversation with the most advanced AI research assistant
+                </p>
+              </div>
+            ) : (
+              chatMessages.map((message) => (
+                <div key={message.id} className="space-y-4">
+                  {/* User Query */}
+                  <div className="flex justify-end">
+                    <Card className="max-w-[80%] bg-gray-900 text-white">
+                      <CardContent className="p-4">
+                        <p>{message.query}</p>
+                        <Badge variant="secondary" className={`mt-2 ${getModeStyle(message.mode)}`}>
+                          {message.mode}
+                        </Badge>
+                      </CardContent>
+                    </Card>
+                  </div>
+                  
+                  {/* AI Response */}
+                  <div className="flex justify-start">
+                    <Card className="max-w-[80%] bg-gray-50">
+                      <CardContent className="p-4">
+                        {message.isLoading ? (
+                          <div className="flex items-center gap-2">
+                            <div className="animate-pulse">Thinking...</div>
+                            <Sparkles className="h-4 w-4 animate-spin" />
+                          </div>
+                        ) : (
+                          <div className="prose prose-sm max-w-none">
+                            <ReactMarkdown>{message.response}</ReactMarkdown>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+              ))
+            )}
+            <div ref={chatEndRef} />
+          </div>
+        </ScrollArea>
+      </div>
+
+      {/* Fixed Search Bar at Bottom */}
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg">
+        <div className="max-w-4xl mx-auto p-4">
+          <form onSubmit={handleSubmit} className="space-y-3">
+            {/* Search Modes */}
+            <div className="flex gap-2 justify-center">
+              {["research", "summary", "eli5"].map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setSearchMode(mode as any)}
+                  className={`px-4 py-2 text-sm font-medium capitalize rounded-lg transition-colors ${
+                    searchMode === mode
+                      ? "bg-gray-900 text-white"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  }`}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+
+            {/* Search Input */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+              <Input
+                ref={inputRef}
+                type="text"
+                placeholder="Ask anything... QuantaFONS AI remembers our conversation"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="pl-10 pr-32 h-12 text-lg border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              />
+              <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="h-8 w-8 p-0"
+                  title="Upload file"
+                >
+                  <Upload className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={onVoiceSearch}
+                  className="h-8 w-8 p-0"
+                >
+                  <Mic className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowAdvanced(!showAdvanced)}
+                  className="h-8 w-8 p-0"
+                >
+                  <Settings className="h-4 w-4" />
+                </Button>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="*/*"
+                onChange={handleFileSelect}
+                className="hidden"
+              />
+            </div>
+
+            {/* Model & Settings (Compact) */}
+            {!showAdvanced && (
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  <AIModelSelector
+                    selectedModel={aiModel}
+                    onModelChange={setAiModel}
+                    thinkingEnabled={thinkingEnabled}
+                    onThinkingToggle={setThinkingEnabled}
+                    compact={true}
+                  />
+                  <Badge variant="secondary" className="flex items-center gap-1">
+                    <Sparkles className="h-3 w-3" />
+                    {searchSources} sources
+                  </Badge>
+                </div>
+              </div>
+            )}
+
+            {/* Advanced Options */}
+            {showAdvanced && (
+              <div className="pt-3 border-t space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <AIModelSelector
+                    selectedModel={aiModel}
+                    onModelChange={setAiModel}
+                    thinkingEnabled={thinkingEnabled}
+                    onThinkingToggle={setThinkingEnabled}
+                    compact={false}
+                  />
+                  <RoleSelector
+                    selectedRole={agentRole}
+                    onRoleChange={setAgentRole}
+                    compact={false}
+                  />
+                </div>
+                <div className="flex items-center gap-3">
+                  <label className="text-sm">Sources:</label>
+                  <Select value={searchSources.toString()} onValueChange={(v) => setSearchSources(parseInt(v))}>
+                    <SelectTrigger className="w-28">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="5">5</SelectItem>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="15">15</SelectItem>
+                      <SelectItem value="20">20</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}

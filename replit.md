@@ -150,6 +150,26 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
 
 ## Recent Changes
 
+### Continuous Chat Interface Implementation - July 23, 2025
+✓ Created ContinuousChatInterface component with persistent conversation history
+✓ **Chat Features**:
+  - History panel accessible via icon in top-left corner
+  - Search bar positioned at bottom for natural chat flow
+  - Conversation history saved to localStorage
+  - Smooth scrolling to new messages
+  - Message mode badges (research/summary/eli5)
+✓ **Context-Aware Engine Updates**:
+  - QF Core Engine now understands previous conversation context
+  - Generates comparative analysis between topics
+  - Identifies common themes and connections
+  - Provides context-specific responses based on mode
+✓ **UI Enhancements**:
+  - Clean minimal interface maintained
+  - Fixed header with history button
+  - Responsive chat layout with sender/receiver distinction
+  - ReactMarkdown integration for formatted responses
+✓ Backend updated to handle previousContext parameter for continuity
+
 ### QF Core Engine Implementation - July 23, 2025
 ✓ Built completely independent AI engine without any external LLM APIs
 ✓ Implemented real web scraping from multiple sources:
