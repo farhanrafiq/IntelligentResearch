@@ -52,6 +52,7 @@ const PROVIDER_COLORS = {
   xAI: "bg-purple-100 text-purple-800",
   Perplexity: "bg-teal-100 text-teal-800",
   QuantaFONS: "bg-gradient-to-r from-purple-100 to-blue-100 text-purple-800",
+  "Q-FONS": "bg-gradient-to-r from-purple-100 to-blue-100 text-purple-800",
   DeepSeek: "bg-indigo-100 text-indigo-800"
 };
 

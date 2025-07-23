@@ -98,7 +98,7 @@ export const AVAILABLE_MODELS: LLMModel[] = [
   {
     id: "qf-core-engine",
     name: "Q-Eli 1.0",
-    provider: "QuantaFONS",
+    provider: "Q-FONS",
     strengths: ["local", "no-api", "self-training", "web-search", "fact-extraction"],
     costPerToken: 0.0,  // Free - runs locally
     maxTokens: 10000,
