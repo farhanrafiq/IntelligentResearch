@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Search, Mic, Settings, Sparkles, Upload, History, X, ChevronRight, Copy } from "lucide-react";
+import { Search, Mic, Settings, Sparkles, Upload, History, X, ChevronRight, Copy, LogIn, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import AIModelSelector from "./AIModelSelector";
 import RoleSelector from "./RoleSelector";
 import ExportOptions from "./ExportOptions";
@@ -45,7 +46,7 @@ export default function ContinuousChatInterface({
   onFileUpload
 }: ContinuousChatInterfaceProps) {
   const [query, setQuery] = useState("");
-  const [searchMode, setSearchMode] = useState<"research" | "summary" | "eli5" | "normal">("normal");
+  const [searchMode, setSearchMode] = useState<"research" | "summary" | "eli5">("research");
   const [aiModel, setAiModel] = useState("qf-core-engine");
   const [thinkingEnabled, setThinkingEnabled] = useState(true);
   const [searchSources, setSearchSources] = useState(10);
@@ -61,6 +62,7 @@ export default function ContinuousChatInterface({
   const chatEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
   useEffect(() => {
     // Load chat history from localStorage but don't display it in the main chat
@@ -300,7 +302,32 @@ export default function ContinuousChatInterface({
             <h1 className="text-lg sm:text-xl font-light text-gray-800 hidden sm:block">QuantaFONS AI</h1>
           </div>
           
-          <div className="w-16 sm:w-20 hidden sm:block" /> {/* Spacer for centering */}
+          {/* Login/Logout Button */}
+          <div className="flex items-center">
+            {authLoading ? (
+              <div className="w-9 h-9" /> 
+            ) : isAuthenticated ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => window.location.href = "/api/logout"}
+                title="Log out"
+                className="relative"
+              >
+                <LogOut className="h-4 w-4" />
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => window.location.href = "/api/login"}
+                title="Log in"
+                className="relative"
+              >
+                <LogIn className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 

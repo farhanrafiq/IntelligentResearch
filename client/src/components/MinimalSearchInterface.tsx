@@ -1,10 +1,11 @@
 import { useState, useRef } from "react";
-import { Search, Mic, Settings, Sparkles, Upload, X } from "lucide-react";
+import { Search, Mic, Settings, Sparkles, Upload, X, LogIn, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/hooks/useAuth";
 import AIModelSelector from "./AIModelSelector";
 import RoleSelector from "./RoleSelector";
 import logoUrl from "@assets/logo qf_1753103354193.png";
@@ -41,6 +42,7 @@ export default function MinimalSearchInterface({
   const [uploadingFile, setUploadingFile] = useState<{ file: File; progress: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [actualSearchMode, setActualSearchMode] = useState<"research" | "summary" | "eli5" | "normal">("normal");
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,7 +96,32 @@ export default function MinimalSearchInterface({
   };
 
   return (
-    <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4 sm:p-6">
+    <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4 sm:p-6 relative">
+      {/* Login Button - Top Right */}
+      <div className="absolute top-4 right-4">
+        {authLoading ? (
+          <div className="w-9 h-9" />
+        ) : isAuthenticated ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => window.location.href = "/api/logout"}
+            title="Log out"
+          >
+            <LogOut className="h-4 w-4" />
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => window.location.href = "/api/login"}
+            title="Log in"
+          >
+            <LogIn className="h-4 w-4" />
+          </Button>
+        )}
+      </div>
+      
       <div className="w-full max-w-4xl space-y-8">
         {/* Logo and Title */}
         <div className="text-center space-y-4">
