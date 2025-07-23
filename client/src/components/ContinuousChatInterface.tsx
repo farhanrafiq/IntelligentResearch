@@ -32,6 +32,8 @@ interface ChatMessage {
   sources?: any[];
   model?: string;
   conversationHistory?: Array<{query: string, response: string}>;
+  thinkingProcess?: string;
+  thinkingEnabled?: boolean;
 }
 
 interface ContinuousChatInterfaceProps {
@@ -128,7 +130,8 @@ export default function ContinuousChatInterface({
       response: "",
       mode: searchMode,
       timestamp: new Date(),
-      isLoading: true
+      isLoading: true,
+      thinkingEnabled
     };
 
     setChatMessages(prev => [...prev, newMessage]);
@@ -140,19 +143,60 @@ export default function ContinuousChatInterface({
     ).join('\n\n');
 
     try {
-      const response = await onSearch(query.trim(), {
-        mode: searchMode,
-        aiModel,
-        thinkingEnabled,
-        searchSources,
-        agentRole
-      }, recentContext);
+      // Get the full response from API
+      const apiResponse = await fetch("/api/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          query: query.trim(),
+          mode: searchMode,
+          aiModel,
+          thinkingEnabled,
+          searchSources,
+          agentRole,
+          previousContext: recentContext
+        }),
+      });
+      
+      if (!apiResponse.ok) throw new Error("Failed to get response");
+      
+      const data = await apiResponse.json();
+      const fullResponse = data.response.content;
+      
+      // Extract thinking process if enabled
+      let thinkingProcess = "";
+      let finalResponse = fullResponse;
+      
+      if (thinkingEnabled && fullResponse.includes("Let me think about this...")) {
+        const thinkingStart = fullResponse.indexOf("Let me think about this...");
+        const finalAnswerPatterns = [
+          /\n\n(Final answer|Based on|According to|The answer|In conclusion|To summarize|Now,|So,)/i,
+          /\n\n[A-Z]/,  // Any paragraph starting with capital letter after thinking
+          /\n\n\*\*/,   // Bold text starting new paragraph
+        ];
+        
+        let finalAnswerIndex = -1;
+        for (const pattern of finalAnswerPatterns) {
+          const match = fullResponse.substring(thinkingStart).search(pattern);
+          if (match > 0) {
+            finalAnswerIndex = thinkingStart + match;
+            break;
+          }
+        }
+        
+        if (finalAnswerIndex > thinkingStart) {
+          thinkingProcess = fullResponse.substring(thinkingStart, finalAnswerIndex).trim();
+          finalResponse = fullResponse.substring(finalAnswerIndex).trim();
+        }
+      }
 
       const updatedMessage = {
         ...chatMessages.find(msg => msg.id === newMessageId)!,
-        response,
+        response: finalResponse,
+        thinkingProcess,
         isLoading: false,
-        conversationHistory: [...conversationHistory, { query: query.trim(), response }]
+        conversationHistory: [...conversationHistory, { query: query.trim(), response: finalResponse }],
+        sources: data.response.sources
       };
 
       setChatMessages(prev => prev.map(msg => 
@@ -162,7 +206,7 @@ export default function ContinuousChatInterface({
       ));
 
       // Update conversation history for context
-      setConversationHistory(prev => [...prev, { query: query.trim(), response }].slice(-5));
+      setConversationHistory(prev => [...prev, { query: query.trim(), response: finalResponse }].slice(-5));
     } catch (error) {
       setChatMessages(prev => prev.map(msg => 
         msg.id === newMessageId 
@@ -450,6 +494,18 @@ export default function ContinuousChatInterface({
                           </div>
                         ) : (
                           <div>
+                            {/* Show thinking process if available */}
+                            {message.thinkingProcess && message.thinkingEnabled && (
+                              <div className="mb-3 p-3 bg-blue-50/50 rounded-lg border border-blue-100">
+                                <div className="flex items-start gap-2 mb-2">
+                                  <Sparkles className="h-3 w-3 text-blue-600 mt-0.5 flex-shrink-0" />
+                                  <p className="text-xs text-blue-700 font-medium">AI Thinking Process:</p>
+                                </div>
+                                <div className="text-xs text-blue-600/80 italic leading-relaxed whitespace-pre-wrap font-mono">
+                                  {message.thinkingProcess}
+                                </div>
+                              </div>
+                            )}
                             <div className="prose prose-sm max-w-none overflow-x-auto [&>*]:break-words [&_pre]:overflow-x-auto [&_pre]:max-w-full [&_code]:break-words [&_p]:break-words [&_li]:break-words">
                               <ReactMarkdown>{message.response}</ReactMarkdown>
                             </div>
