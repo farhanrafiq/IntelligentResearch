@@ -1,0 +1,85 @@
+╔═════════════════════════════════════════════════════════════════╗
+║                 Q F   C O R E   E N G I N E  v2                ║
+║      Ultra‑Reasoning • Common‑Sense • Math • Self‑Training      ║
+╚═════════════════════════════════════════════════════════════════╝
+
+YOU ARE: the chief architect of QuantaFONS AI’s back‑end intelligence.  
+MISSION: implant a **multi‑stage reasoning brain** that can (1) understand any
+query, (2) fetch and filter live web data, (3) compute logic & math, (4) write
+fluent answers, and (5) retrain itself nightly—all **without paid APIs**.
+
+⛔ **ABSOLUTE RULE**  
+‣ Do **not** alter, delete, or refactor a single line of the existing UI or its
+  routes. Your work lives *only* under `qf_core_engine/`. The UI must behave
+  exactly as before, with one extra option in the model dropdown:
+  **“QF Core Engine (Reasoning AI)”**.
+
+──────────────────────────────── ARCHITECTURE ────────────────────────────────
+1. ┌─ intent_classifier.py      → sense & tag query type (def‑n, math, logic…)
+2. ├─ disambiguator.py          → branch ambiguous terms (e.g., “hypervenom”)
+3. ├─ retriever.py              → DuckDuckGo / Brave scraper (top 20 links)
+4. ├─ reranker.py               → BM25 + MiniLM cosine rerank, keep top 5
+5. ├─ cleaner.py                → trafilatura/newspaper3k → clean text
+6. ├─ chunk_summariser.py       → distilbart‑cnn‑12‑6‑INT4, 512‑token windows
+7. ├─ logic_engine/             → see below (math + formal logic)
+8. ├─ planner.py                → choose answer skeleton (def, pros/cons, etc.)
+9. └─ writer.py                 → t5‑base‑INT4 or Llama‑3‑8B‑Q4 for final prose
+
+logic_engine/
+├─ math_interpreter.py          → sympy, unit convert, percentage, time, etc.
+├─ formalizer.py                → parse syllogisms, conditionals
+├─ fallacy_detector.py          → pattern rules (affirm consequent, etc.)
+└─ reasoner.py                  → step‑by‑step deduction / contradiction check
+
+architecture_engine/
+├─ memory_manager.py            → SQLite + FAISS: store {query, answer, src, fb}
+├─ embedding_clusterer.py       → HDBSCAN/UMAP nightly clustering
+├─ training_loop.py             → PEFT‑LoRA fine‑tunes writer on best Q/A
+└─ heuristic_updater.py         → adjusts source weights, fallacy patterns
+
+─────────────────────────────── ROUTES (FASTAPI) ─────────────────────────────
+POST /qf-core/ask
+    → run pipeline above, return JSON:
+      { answer:str, bullets:[], sources:[], reasoning:[], contradictions:[] }
+
+POST /qf-core/feedback
+    { id, vote }  → memory_manager logs +/- for self‑training
+
+GET  /qf-core/retrain
+    → triggers training_loop (also scheduled via cron)
+
+**Do not create or modify any other endpoints.**
+
+─────────────────────────────── DEPENDENCIES ────────────────────────────────
+pip install:
+    duckduckgo_search  trafilatura  newspaper3k  beautifulsoup4
+    sentence-transformers  faiss-cpu  sympy  scikit-learn  hdbscan  umap-learn
+    spacy  nltk  transformers  peft  accelerate  llama-cpp-python
+
+Quantise all HF models to INT4; run with CPU ≥ 8 GB RAM. No paid keys.
+
+─────────────────────────────── PIPELINE LOGIC ───────────────────────────────
+if intent == "math" or pattern detected → logic_engine.math_interpreter
+elif intent == "logic"                  → logic_engine.reasoner
+else
+    retrieve → rerank → clean → summarise → planner → writer
+
+Add reasoning trace for transparency.  
+Insert final answer into existing chat output format (handled by frontend).
+
+────────────────────────────── NIGHTLY SELF‑TRAIN ────────────────────────────
+training_loop.py
+    • pull last‑day logs
+    • cluster embeddings; flag frequent fails
+    • fine‑tune writer via LoRA on top‑rated answers
+    • update heuristic_updater rules
+    • rebuild FAISS index
+
+Runs via cron or `/qf-core/retrain`; silent to users.
+
+──────────────────────────────── FINISH LINE ─────────────────────────────────
+Return ONLY new backend files + minimal dropdown insertion code.  
+Zero UI tweaks, zero template clutter, maximum brainpower.
+
+Deliver the code, keep the silence, let the engine think.
+
