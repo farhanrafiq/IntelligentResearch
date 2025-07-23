@@ -1,0 +1,71 @@
+Develop a completely self-contained AI engine module named **QF Core Engine** to integrate into the QuantaFONS AI platform. This engine must simulate ChatGPT-style responses while using **live data scraped from search engines**, and must learn and improve over time.
+
+⚠️ Do not alter, affect, or modify the current frontend UI or existing backend structure in any way. All logic, APIs, and files must be kept inside a dedicated module folder (e.g., `qf_core_engine/`) and integrate with the frontend **only** via a new dropdown model selection option labeled “QF Core Engine (Local AI)”.
+
+---
+
+## 🎯 PRIMARY OBJECTIVE:
+
+Build an engine that:
+1. Accepts a natural language user query
+2. Understands the semantic intent of the query (not keyword match)
+3. Searches the web in real time (Google, DuckDuckGo, Brave)
+4. Extracts top 5 articles using scraping
+5. Cleans and parses the content (HTML → text)
+6. Interprets the data and generates a **natural, human-style answer**, similar to ChatGPT, including:
+   - Summary
+   - Structured bullet points
+   - Source links (with relevance scores)
+   - Optional contradictions or discrepancies
+7. Renders this as a complete answer block ready to be injected into the frontend as if it were ChatGPT's response
+
+---
+
+## 🧠 MUST-HAVE INTELLIGENT BEHAVIOR:
+
+- Must **understand the query intent** using NLP — not just fetch links
+- Must **analyze**, **cluster**, and **reason** over extracted content
+- Must compose output in structured, fluent paragraphs with markdown-style formatting
+- Must **filter out redundant, biased, or low-confidence sources**
+- Must break down the answer into:  
+  - 📌 Direct Answer  
+  - 🔍 Key Supporting Information  
+  - 📚 Sources  
+  - ⚠️ Contradictions (if any)
+
+---
+
+## 🔧 TECH STACK (NO EXTERNAL AI APIs):
+
+- **Backend**: Python + FastAPI (module only)
+- **Scraping**: `requests`, `httpx`, `BeautifulSoup4`, or `DuckDuckGoSearch`
+- **Content Extraction**: `newspaper3k`, `html2text`, `trafilatura`
+- **NLP Engine**:
+  - Query understanding: `spaCy` or `sentence-transformers`
+  - Summarization: `t5-base` or `distilbart-cnn-12-6` via Hugging Face
+  - Clustering & contradiction detection: `scikit-learn`, `nltk`, `transformers`
+- **Embedding + Memory**: `FAISS` or `ChromaDB`
+- **Self-Learning**:
+  - Store user queries + model output
+  - Track feedback (thumbs up/down)
+  - Schedule background retraining job via `/train` route or cronjob
+  - Update clustering and prioritization rules based on user feedback
+
+---
+
+## 🔗 ROUTES TO BUILD:
+
+- `POST /qf-core/ask`  
+  Input: `{ "query": "..." }`  
+  Output:
+  ```json
+  {
+    "answer": "ChatGPT-style full answer",
+    "bullets": ["Point 1", "Point 2", "..."],
+    "sources": [
+      {"url": "...", "title": "...", "confidence": 0.87}
+    ],
+    "contradictions": [
+      {"statement": "...", "sourceA": "...", "sourceB": "..."}
+    ]
+  }

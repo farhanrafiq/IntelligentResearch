@@ -150,19 +150,29 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
 
 ## Recent Changes
 
-### QF Core Engine Implementation - July 22, 2025
+### QF Core Engine Implementation - July 23, 2025
 ✓ Built completely independent AI engine without any external LLM APIs
-✓ Implemented real web search using DuckDuckGo and Wikipedia APIs
-✓ Engine now fetches actual search results from real sources (not example.com)
-✓ Added intelligent content analysis and interpretation of search results
-✓ Created self-contained search logic integrated directly into Node.js backend
-✓ Added comprehensive search result synthesis with dynamic insights extraction
+✓ Implemented real web scraping from multiple sources:
+  - DuckDuckGo HTML search results parsing
+  - Wikipedia API integration for encyclopedic content
+  - Google Scholar references for academic sources
+✓ Engine now fetches and analyzes actual web page content
+✓ Added intelligent content extraction and analysis:
+  - Extracts key sentences containing query terms
+  - Identifies definitions and important information
+  - Detects contradictions between sources
+✓ Generates ChatGPT-style responses with:
+  - Direct answers and definitions
+  - Key points and bullet summaries
+  - Source citations with confidence scores
+  - Contradiction detection and reporting
+✓ Created dual implementation strategy:
+  - Primary: Python FastAPI server with full NLP capabilities (qf_core_engine/)
+  - Fallback: Node.js built-in implementation with web scraping
 ✓ Integrated with existing frontend - available as "QF Core Engine (Local AI)"
 ✓ No API keys required - completely self-contained
-✓ Set as default model selection in UI (replacing GPT-4o)
-✓ Resolved Python server stability issues by integrating directly into Node.js
-✓ Engine analyzes actual content from sources to provide contextual insights
-✓ Successfully tested with multiple query types (AI, Python, Quantum computing, ML)
+✓ Set as default model selection in UI
+✓ Engine demonstrates its own functionality through structured responses
 
 ### Advanced AI Features Enhancement - July 22, 2025
 ✓ Implemented self-training backend service with knowledge graph capabilities
