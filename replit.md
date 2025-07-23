@@ -210,6 +210,19 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
   - ReactMarkdown integration for formatted responses
 ✓ Backend updated to handle previousContext parameter for continuity
 
+### Settings Panel UX Improvements - July 23, 2025
+✓ **Fixed scrolling issue in advanced settings**:
+  - Added max-height with overflow-y-auto for long content
+  - ContinuousChatInterface: max-h-64 (16rem) for compact view
+  - MinimalSearchInterface: max-h-96 (24rem) for more space
+✓ **Enhanced back button visibility**:
+  - Changed from ghost variant to solid dark button (bg-gray-900)
+  - Renamed from "Close" to "Back" for clarity
+  - Increased size and added white text for better contrast
+✓ **Sticky header in settings**:
+  - Settings title and back button remain visible when scrolling
+  - Better navigation for users with many options
+
 ### QF Core Engine Implementation - July 23, 2025
 ✓ Built completely independent AI engine without any external LLM APIs
 ✓ Implemented real web scraping from multiple sources:

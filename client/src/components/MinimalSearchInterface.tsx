@@ -274,25 +274,26 @@ export default function MinimalSearchInterface({
 
             {/* Advanced Options */}
             {showAdvanced && (
-              <div className="pt-4 border-t space-y-4">
-                <div className="flex items-center justify-between mb-2">
+              <div className="pt-4 border-t">
+                <div className="flex items-center justify-between mb-2 sticky top-0 bg-white pb-2">
                   <h3 className="text-sm font-medium text-gray-700">Advanced Settings</h3>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="default"
                     size="sm"
                     onClick={() => setShowAdvanced(false)}
-                    className="h-6 px-2 text-xs"
+                    className="h-8 px-3 text-xs bg-gray-900 hover:bg-gray-800 text-white"
                   >
                     <X className="h-3 w-3 mr-1" />
-                    Close
+                    Back
                   </Button>
                 </div>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <AIModelSelector
-                    selectedModel={aiModel}
-                    onModelChange={setAiModel}
-                    thinkingEnabled={thinkingEnabled}
+                <div className="max-h-96 overflow-y-auto space-y-4 pr-1">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <AIModelSelector
+                      selectedModel={aiModel}
+                      onModelChange={setAiModel}
+                      thinkingEnabled={thinkingEnabled}
                     onThinkingToggle={setThinkingEnabled}
                     compact={false}
                   />
@@ -318,6 +319,7 @@ export default function MinimalSearchInterface({
                   </Select>
                 </div>
               </div>
+            </div>
             )}
           </CardContent>
         </Card>
