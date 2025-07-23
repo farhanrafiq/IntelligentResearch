@@ -349,6 +349,12 @@ export class MultiLLMOrchestrator {
         actualQuery = actualQuery.substring(0, searchResultsIndex);
       }
       
+      // Extract mode from system prompt
+      let mode = 'normal';
+      if (systemPrompt?.includes('Mode: ELI5')) mode = 'eli5';
+      else if (systemPrompt?.includes('Mode: Summary')) mode = 'summary';
+      else if (systemPrompt?.includes('Mode: Research')) mode = 'research';
+      
       // First, try to call the Python QF Core Engine API if it's running
       try {
         const response = await fetch('http://localhost:8001/qf-core/ask', {
@@ -730,15 +736,8 @@ export class MultiLLMOrchestrator {
       // Deep content reading and analysis
       const contentAnalysis = this._performDeepReadingAnalysis(analyzedResults, actualQuery);
       
-      // Determine the mode from system prompt or default to research
-      let mode = 'research';
-      if (systemPrompt) {
-        if (systemPrompt.toLowerCase().includes('eli5') || systemPrompt.toLowerCase().includes('simple')) {
-          mode = 'eli5';
-        } else if (systemPrompt.toLowerCase().includes('summary') || systemPrompt.toLowerCase().includes('brief')) {
-          mode = 'summary';
-        }
-      }
+      // Determine the mode from system prompt
+      // Mode is already extracted at the beginning of the function
       
       // Generate response based on mode
       let response = '';
@@ -919,6 +918,47 @@ export class MultiLLMOrchestrator {
           response += this._generateContextualConnection(actualQuery, previousContext, 'summary');
         }
         
+      } else if (mode === 'normal') {
+        // Normal Mode: Conversational, balanced response
+        response = `Let me tell you about ${actualQuery}.\n\n`;
+        
+        // Show that we've analyzed sources
+        if (contentAnalysis && contentAnalysis.sourcesRead > 0) {
+          response += `After reading through ${contentAnalysis.sourcesRead} sources, here's what I found:\n\n`;
+        }
+        
+        // Main explanation - conversational and clear
+        if (contentAnalysis && contentAnalysis.mainDefinition) {
+          response += contentAnalysis.mainDefinition + '\n\n';
+        }
+        
+        // Add key information in a conversational way
+        response += `**Here's what you should know:**\n\n`;
+        const importantPoints = this._extractBulletPoints(searchResults, 3);
+        importantPoints.forEach((point) => {
+          response += `• ${point}\n`;
+        });
+        response += '\n';
+        
+        // Add practical information
+        const applications = this._extractApplications(searchResults);
+        if (applications) {
+          response += `**How it's used:**\n${applications.split('\n').slice(0, 2).join('\n')}\n\n`;
+        }
+        
+        // Add interesting insight
+        if (synthesizedInsights && synthesizedInsights.patterns.length > 0) {
+          response += `**Interesting finding:** ${synthesizedInsights.patterns[0]}\n\n`;
+        }
+        
+        // Context awareness for normal mode
+        if (previousContext) {
+          response += `*By the way, this relates to what we discussed earlier about ${this._extractMainTopicFromContext(previousContext)}.*\n\n`;
+        }
+        
+        // Friendly conclusion
+        response += `Does this help explain ${actualQuery}? Let me know if you'd like me to go deeper into any specific aspect!\n`;
+        
       } else {
         // Research Mode: Comprehensive analysis with deep content reading
         response = `# Comprehensive Research Report: ${actualQuery}\n\n`;
@@ -979,6 +1019,13 @@ export class MultiLLMOrchestrator {
         // Compact source citation for summary
         response += `\n**Sources**: `;
         response += searchResults.slice(0, 3).map(r => r.title.split(' - ')[0]).join(', ');
+        
+      } else if (mode === 'normal') {
+        // Friendly source citation for normal mode
+        response += `\n---\n*Information gathered from ${searchResults.length} trusted sources including `;
+        const sourceTypes = [...new Set(searchResults.slice(0, 5).map(r => r.source))];
+        response += sourceTypes.slice(0, 3).join(', ');
+        response += '.*';
         
       } else {
         // Detailed analysis for research mode

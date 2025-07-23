@@ -296,12 +296,14 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
 ✓ **Responds like a trained logical analyst** with structured, educational explanations
 
 ### Enhanced Mode Differentiation - July 23, 2025
-✓ Fixed mode differentiation issue - research, summary, and ELI5 now produce distinct outputs
+✓ Fixed mode differentiation issue - all 4 modes (normal, research, summary, and ELI5) now produce distinct outputs
 ✓ **ELI5 Mode**: Simple explanations with analogies, fun facts, and child-friendly language
 ✓ **Summary Mode**: Concise bullet points, key information only, with bottom-line conclusions
+✓ **Normal Mode**: Conversational, balanced responses with practical information and friendly tone
 ✓ **Research Mode**: Comprehensive academic reports with methodology, analysis, and detailed sources
+✓ Fixed duplicate 'mode' variable declaration error that was preventing server startup
 ✓ Engine is fully self-sufficient with mode-specific content generation algorithms
-✓ Each mode has unique formatting, depth, and presentation style
+✓ Each mode has unique formatting, depth, presentation style, and source citation format
 
 ### QF Architecture Engine - Autonomous Self-Training System - July 23, 2025
 ✓ **Implemented complete backend self-training architecture** (qf_core_engine/architecture_engine/):
