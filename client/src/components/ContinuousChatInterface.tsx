@@ -156,7 +156,7 @@ export default function ContinuousChatInterface({
   };
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <div className="min-h-screen bg-white flex flex-col overflow-hidden">
       {/* Header with History Button */}
       <div className="fixed top-0 left-0 right-0 bg-white border-b z-50">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
@@ -231,9 +231,9 @@ export default function ContinuousChatInterface({
       )}
 
       {/* Main Chat Area */}
-      <div className="flex-1 mt-16 mb-[300px]">
+      <div className="flex-1 mt-16 mb-44 overflow-hidden">
         <ScrollArea className="h-full">
-          <div className="max-w-4xl mx-auto p-6 space-y-6">
+          <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
             {chatMessages.length === 0 ? (
               <div className="text-center py-20">
                 <h2 className="text-2xl font-light text-gray-700 mb-2">
@@ -248,9 +248,9 @@ export default function ContinuousChatInterface({
                 <div key={message.id} className="space-y-4">
                   {/* User Query */}
                   <div className="flex justify-end">
-                    <Card className="max-w-[90%] sm:max-w-[80%] bg-gray-900 text-white">
-                      <CardContent className="p-4">
-                        <p className="break-words">{message.query}</p>
+                    <Card className="max-w-[85%] sm:max-w-[80%] bg-gray-900 text-white overflow-hidden">
+                      <CardContent className="p-3 sm:p-4">
+                        <p className="break-words whitespace-pre-wrap">{message.query}</p>
                         <Badge variant="secondary" className={`mt-2 ${getModeStyle(message.mode)}`}>
                           {message.mode}
                         </Badge>
@@ -260,15 +260,15 @@ export default function ContinuousChatInterface({
                   
                   {/* AI Response */}
                   <div className="flex justify-start">
-                    <Card className="max-w-[90%] sm:max-w-[80%] bg-gray-50">
-                      <CardContent className="p-4">
+                    <Card className="max-w-[85%] sm:max-w-[80%] bg-gray-50 overflow-hidden">
+                      <CardContent className="p-3 sm:p-4">
                         {message.isLoading ? (
                           <div className="flex items-center gap-2">
                             <div className="animate-pulse">Thinking...</div>
                             <Sparkles className="h-4 w-4 animate-spin" />
                           </div>
                         ) : (
-                          <div className="prose prose-sm max-w-none overflow-x-auto break-words">
+                          <div className="prose prose-sm max-w-none overflow-hidden [&>*]:break-words [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_code]:break-words">
                             <ReactMarkdown>{message.response}</ReactMarkdown>
                           </div>
                         )}
