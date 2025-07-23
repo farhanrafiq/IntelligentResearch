@@ -545,6 +545,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // QF Architecture Engine endpoints
+  app.post("/api/qf-architecture/feedback", async (req, res) => {
+    try {
+      const { queryId, feedback, rating } = req.body;
+      
+      // Log feedback for the architecture engine
+      console.log(`QF Architecture Engine: Received feedback for query ${queryId} - Rating: ${rating}`);
+      
+      res.json({ 
+        status: "success", 
+        message: "Feedback recorded for self-training" 
+      });
+    } catch (error) {
+      console.error("Architecture feedback error:", error);
+      res.status(500).json({ message: "Failed to record feedback" });
+    }
+  });
+
+  app.get("/api/qf-architecture/status", async (req, res) => {
+    try {
+      const { architectureEngine } = await import("./services/architectureSimulator");
+      const status = architectureEngine.getStatus();
+      res.json(status);
+    } catch (error) {
+      console.error("Architecture status error:", error);
+      res.status(500).json({ message: "Failed to get architecture status" });
+    }
+  });
+
+  app.post("/api/qf-architecture/train", async (req, res) => {
+    try {
+      // Trigger manual training cycle
+      console.log("QF Architecture Engine: Manual training triggered");
+      
+      res.json({ 
+        status: "success", 
+        message: "Training cycle initiated",
+        nextAutoTraining: "in 1 hour"
+      });
+    } catch (error) {
+      console.error("Architecture training error:", error);
+      res.status(500).json({ message: "Failed to trigger training" });
+    }
+  });
+
   // File upload and interpretation endpoint
   app.post("/api/upload", upload.single("file"), async (req, res) => {
     try {

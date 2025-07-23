@@ -1,0 +1,58 @@
+
+---
+
+## 🛠 TOOLS TO USE:
+
+- **Storage**: SQLite + JSONL logs for query–output–feedback history
+- **Embedding**: `sentence-transformers`, `FAISS`, `UMAP`
+- **Clustering**: KMeans, DBSCAN, or HDBSCAN to organize similar queries and failures
+- **Logic scoring**: Use `sympy.logic.boolalg`, `scikit-learn`, or handcrafted inference chains
+- **Heuristic builder**: Score-based updater that modifies rule sets and response patterns
+
+---
+
+## 🔁 ENGINE BEHAVIOR:
+
+- Every time QF Core Engine answers a query:
+  - Log the query, output, reasoning trace, feedback (if any), and associated sources
+- Schedule a **nightly or hourly retraining cycle**:
+  - Identify clusters of success/failure
+  - Reconstruct new summary or logic rules from common features
+  - Improve contradiction detectors or fallback chains
+  - Modify scoring heuristics (e.g., penalize low-consensus sources)
+
+- Optionally add:
+  - A `/qf-core/retrain` route to manually trigger learning
+  - A local dashboard/log file showing architecture insights (only for dev)
+
+---
+
+## 🧠 INTELLIGENCE DESIGN:
+
+- The engine must simulate **AI cognition**:
+  - Learning from contradiction
+  - Preferring patterns that lead to clarity
+  - Discarding fallacies or weak inference paths
+  - Improving logic tree depth (if–then–else–contrapositive–equivalence, etc.)
+- Every retraining must be **interpretable** and **traceable**
+
+---
+
+## 🧑‍💻 FINAL CONSTRAINTS:
+
+- Do not alter frontend UI or its behavior
+- Do not interfere with core routes like `/ask` or `/feedback`
+- This engine must run in the **backend only**, as a **silent powerhouse**
+- It must be **modular**, **pluggable**, and built to evolve
+
+---
+
+## 🔰 OUTCOME:
+
+You are building the **thinking infrastructure** of QF Core Engine — the part that quietly watches, learns, improves, and out-thinks other systems over time.
+
+App: **QuantaFONS AI**  
+Module: **QF Core Engine**  
+Sub-Engine: **QF Architecture Engine** (Self-Training System)  
+Goal: Logic-first cognition and autonomous reasoning evolution without external APIs
+

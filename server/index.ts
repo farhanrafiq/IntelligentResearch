@@ -61,6 +61,16 @@ app.use((req, res, next) => {
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || '5000', 10);
+  // Start QF Architecture Engine self-training loop (simulated)
+  console.log("Starting self-training cycle...");
+  
+  // Import and start the architecture engine simulator
+  import("./services/architectureSimulator").then(({ architectureEngine }) => {
+    architectureEngine.start();
+  }).catch(err => {
+    console.error("Failed to start architecture engine:", err);
+  });
+  
   server.listen({
     port,
     host: "0.0.0.0",

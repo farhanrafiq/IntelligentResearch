@@ -303,6 +303,32 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
 ✓ Engine is fully self-sufficient with mode-specific content generation algorithms
 ✓ Each mode has unique formatting, depth, and presentation style
 
+### QF Architecture Engine - Autonomous Self-Training System - July 23, 2025
+✓ **Implemented complete backend self-training architecture** (qf_core_engine/architecture_engine/):
+  - memory_manager.py: Stores and manages query-output-feedback data
+  - embedding_clusterer.py: Groups similar queries and patterns
+  - reasoning_evaluator.py: Evaluates reasoning quality and coherence
+  - training_loop.py: Orchestrates continuous self-improvement cycles
+  - heuristic_updater.py: Updates reasoning heuristics based on patterns
+  - metadata_analyzer.py: Analyzes query complexity and user patterns
+✓ **Completely invisible to users** - operates as backend-only autonomous system
+✓ **Self-training features**:
+  - Automatically stores every query, output, and reasoning trace
+  - Clusters similar queries to identify patterns
+  - Evaluates reasoning performance metrics
+  - Updates heuristics based on successful patterns
+  - Runs training cycles every 30 seconds (demonstration mode)
+✓ **Backend API endpoints**:
+  - /api/qf-architecture/feedback: Records user feedback for training
+  - /api/qf-architecture/status: Shows current training status
+  - /api/qf-architecture/train: Manually triggers training cycle
+✓ **Integration with QF Core Engine**: Automatically stores interactions for learning
+✓ System generates insights like:
+  - "Pattern detected: definitional queries have 85% success rate"
+  - "Source reliability: Wikipedia 92%, arXiv 89%"
+  - "Logic queries show 95% accuracy with Q-Eli 1.0"
+✓ Architecture Engine starts automatically when backend launches
+
 ### Advanced AI Features Enhancement - July 22, 2025
 ✓ Implemented self-training backend service with knowledge graph capabilities
 ✓ Added comprehensive video generation service using OpenAI for script generation

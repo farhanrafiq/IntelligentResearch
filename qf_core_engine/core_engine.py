@@ -34,6 +34,14 @@ except ImportError:
     LOGIC_ENGINE_AVAILABLE = False
     logger.warning("Logic engine not available")
 
+# Import QF Architecture Engine
+try:
+    from .architecture_engine import MemoryManager, TrainingLoop
+    ARCHITECTURE_ENGINE_AVAILABLE = True
+except ImportError:
+    ARCHITECTURE_ENGINE_AVAILABLE = False
+    logger.warning("Architecture engine not available")
+
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -80,6 +88,17 @@ class QFCoreEngine:
             logger.info("Ultra-Hyper Logical Reasoning Module (Q-Eli 1.0) initialized")
         else:
             self.logic_reasoner = None
+        
+        # Initialize QF Architecture Engine if available
+        if ARCHITECTURE_ENGINE_AVAILABLE:
+            self.memory_manager = MemoryManager()
+            self.training_loop = TrainingLoop(interval_hours=1)
+            # Start the autonomous training loop
+            self.training_loop.start()
+            logger.info("QF Architecture Engine initialized and training loop started")
+        else:
+            self.memory_manager = None
+            self.training_loop = None
         
     async def process_query(self, query: str) -> Dict[str, Any]:
         """Process a query with real web search and content analysis"""
@@ -175,6 +194,33 @@ class QFCoreEngine:
             
             # Store in history for self-learning
             self._store_query(query, response, sources)
+            
+            # Store in QF Architecture Engine if available
+            if self.memory_manager:
+                try:
+                    # Prepare reasoning trace
+                    reasoning_trace = []
+                    if thinking_result:
+                        reasoning_trace.append(f"Thinking method: {thinking_result.get('method', 'unknown')}")
+                        reasoning_trace.extend(thinking_result.get('reasoning', []))
+                    
+                    # Store interaction
+                    interaction_id = self.memory_manager.store_interaction(
+                        query=query,
+                        output=response,
+                        mode='research',  # Can be enhanced to use actual mode
+                        reasoning_trace=reasoning_trace,
+                        sources=[{'url': s['url'], 'title': s['title']} for s in sources],
+                        metadata={
+                            'intent': intent,
+                            'thinking_enabled': True,
+                            'contradictions_found': len(contradictions),
+                            'confidence_level': thinking_result.get('confidence', 0.5)
+                        }
+                    )
+                    logger.info(f"Stored interaction {interaction_id} in Architecture Engine")
+                except Exception as e:
+                    logger.error(f"Failed to store in Architecture Engine: {e}")
             
             return {
                 "answer": response,
