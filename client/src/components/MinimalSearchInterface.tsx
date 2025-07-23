@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { Search, Mic, Settings, Sparkles, Upload } from "lucide-react";
+import { Search, Mic, Settings, Sparkles, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -203,6 +203,19 @@ export default function MinimalSearchInterface({
             {/* Advanced Options */}
             {showAdvanced && (
               <div className="pt-4 border-t space-y-4">
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-sm font-medium text-gray-700">Advanced Settings</h3>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowAdvanced(false)}
+                    className="h-6 px-2 text-xs"
+                  >
+                    <X className="h-3 w-3 mr-1" />
+                    Close
+                  </Button>
+                </div>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <AIModelSelector
                     selectedModel={aiModel}

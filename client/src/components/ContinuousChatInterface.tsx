@@ -377,6 +377,19 @@ export default function ContinuousChatInterface({
             {/* Advanced Options */}
             {showAdvanced && (
               <div className="pt-3 border-t space-y-3">
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-sm font-medium text-gray-700">Advanced Settings</h3>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowAdvanced(false)}
+                    className="h-6 px-2 text-xs"
+                  >
+                    <X className="h-3 w-3 mr-1" />
+                    Close
+                  </Button>
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <AIModelSelector
                     selectedModel={aiModel}
