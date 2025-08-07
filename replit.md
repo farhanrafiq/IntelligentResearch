@@ -86,6 +86,7 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
 
 ### Required APIs
 - **OpenAI API**: For primary AI models (e.g., GPT-4o).
+- **Gemini API**: For Google's Gemini 2.5 Pro model (configured and working).
 - **Bing Search API**: For web search functionality.
 - **SerpAPI**: For alternative search provider functionality.
 
