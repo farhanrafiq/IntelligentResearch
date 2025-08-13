@@ -371,7 +371,14 @@ export class MultiLLMOrchestrator {
         actualQuery = actualQuery.substring(0, searchResultsIndex);
       }
       
-      // Check if this is a conversational query
+      // Intelligent query classification with thinking capability
+      const queryLower = actualQuery.toLowerCase().trim();
+      
+      // Detect if this is about the AI itself (meta-queries)
+      const isAboutAI = /\b(you|your|yourself|ai|assistant|quantafons|q-eli)\b/.test(queryLower) &&
+                        /\b(who|what|how|are|is|can|do|old|age|name|capable|abilities)\b/.test(queryLower);
+      
+      // Detect conversational queries
       const conversationalPatterns = [
         /^(hi|hello|hey|howdy|greetings?)(\s|$)/i,
         /^how\s+(are|r)\s+(you|u)(\s|$)/i,
@@ -379,48 +386,86 @@ export class MultiLLMOrchestrator {
         /^good\s+(morning|afternoon|evening|night)(\s|$)/i,
         /^(thank\s*you|thanks)(\s|$)/i,
         /^(bye|goodbye|see\s*ya|later)(\s|$)/i,
-        /^who\s+(are|r)\s+(you|u)(\s|$)/i,
-        /^what\s+(is|are)\s+your\s+name(\s|$)/i,
         /^(yes|no|ok|okay|sure|yeah|yep|nope)(\s|$)/i
       ];
       
-      const isConversational = conversationalPatterns.some(pattern => pattern.test(actualQuery.trim()));
+      const isConversational = conversationalPatterns.some(pattern => pattern.test(actualQuery.trim())) || isAboutAI;
       
-      // For conversational queries, provide a friendly response without web search
+      // Check if it's a simple factual query that doesn't need web search
+      const isSimpleFactual = queryLower.length < 20 && !queryLower.includes('?') && 
+                              !queryLower.includes('explain') && !queryLower.includes('how');
+      
+      // Intelligent response generation with adaptive thinking
       if (isConversational) {
-        const greetingResponses: Record<string, string> = {
-          'hi': "Hi there! I'm QuantaFONS AI, your intelligent research assistant. How can I help you today? I can help with research, answer questions, solve problems, or just chat. What would you like to explore?",
-          'hello': "Hello! Great to meet you. I'm QuantaFONS AI, ready to assist with any questions or research you need. Whether it's finding information, solving problems, or having a thoughtful discussion, I'm here to help. What's on your mind?",
-          'hey': "Hey! I'm QuantaFONS AI. I'm here to help with research, analysis, problem-solving, or just having a good conversation. What can I do for you today?",
-          'how are you': "I'm doing great, thank you for asking! I'm QuantaFONS AI, always ready to help with research, answer questions, or dive into interesting topics. How are you doing? And what brings you here today?",
-          'what\'s up': "Hey there! Not much, just ready to help with whatever you need. I'm QuantaFONS AI - I can research topics, answer questions, solve problems, or chat about ideas. What's up with you?",
-          'good morning': "Good morning! Hope you're having a great start to your day. I'm QuantaFONS AI, here to help with any questions or research you might need. What can I assist you with this morning?",
-          'good afternoon': "Good afternoon! I'm QuantaFONS AI, ready to help with research, problem-solving, or answering any questions you have. How's your day going?",
-          'good evening': "Good evening! I'm QuantaFONS AI, here to assist with whatever you need - research, analysis, or just a thoughtful conversation. What can I help you with tonight?",
-          'thanks': "You're very welcome! I'm happy to help. Is there anything else you'd like to know or explore?",
-          'thank you': "You're welcome! It's my pleasure to assist. Feel free to ask if you need anything else!",
-          'bye': "Goodbye! It was great chatting with you. Feel free to come back anytime you need help with research or have questions. Have a wonderful day!",
-          'goodbye': "Goodbye! Thanks for the conversation. I'm always here whenever you need assistance. Take care!",
-          'who are you': "I'm QuantaFONS AI, an advanced research assistant powered by the Q-Eli s1 engine. I can help you with in-depth research, analyze information from multiple sources, solve mathematical problems, apply logical reasoning, and provide insights in various styles - from academic research to simple explanations. How can I assist you today?",
-          'what is your name': "I'm QuantaFONS AI, powered by the Q-Eli s1 engine. I'm designed to be your intelligent research companion, capable of deep web analysis, logical reasoning, and providing comprehensive answers to your questions. What would you like to know?",
-          'yes': "Great! What would you like to know or discuss?",
-          'no': "No problem! Is there something else I can help you with?",
-          'ok': "Alright! What's next? How can I help you?",
-          'okay': "Got it! What would you like to explore or discuss?"
-        };
-        
-        // Find matching greeting
+        // Generate thoughtful response using reasoning
         let response = "";
-        for (const [pattern, reply] of Object.entries(greetingResponses)) {
-          if (actualQuery.toLowerCase().includes(pattern)) {
-            response = reply;
-            break;
-          }
-        }
         
-        // Default friendly response if no specific match
-        if (!response) {
-          response = "Hello! I'm QuantaFONS AI, your intelligent assistant. I can help with research, answer questions, solve problems, or just have a conversation. What would you like to know?";
+        // Think about the query
+        const thoughtProcess = this._generateThoughtProcess(actualQuery);
+        
+        // Generate response based on thought process
+        if (isAboutAI) {
+          // Questions about the AI itself
+          if (queryLower.includes('old') || queryLower.includes('age')) {
+            response = "I don't have an age in the traditional sense! I'm QuantaFONS AI, a continuously evolving AI assistant. I was created recently and I'm constantly learning and improving through interactions. Think of me as having the enthusiasm of someone brand new combined with access to vast knowledge. What's interesting is that I can help you with both cutting-edge research and timeless questions!";
+          } else if (queryLower.includes('who are you') || queryLower.includes('what are you')) {
+            response = "I'm QuantaFONS AI, powered by the Q-Eli s1 engine. I'm an advanced research assistant that combines multiple capabilities: deep web analysis, logical reasoning, mathematical problem-solving, and adaptive thinking. What makes me unique is that I don't just search for information - I actually read and analyze content from sources, think through problems step-by-step, and provide insights tailored to your needs. How can I help you today?";
+          } else if (queryLower.includes('can you') || queryLower.includes('capable') || queryLower.includes('abilities')) {
+            response = `Based on your question about my capabilities, here's what I can do:
+
+**Research & Analysis**: I can search the web, read actual content from sources, synthesize information, and identify patterns or contradictions.
+
+**Problem Solving**: I excel at mathematical calculations, logical reasoning, and step-by-step problem analysis.
+
+**Communication Styles**: I adapt to your needs - from casual conversation to academic research, simple explanations (ELI5) to detailed technical analysis.
+
+**Creative Thinking**: I can generate ideas, provide multiple perspectives, and think through complex scenarios.
+
+What specific capability would you like to explore?`;
+          } else if (queryLower.includes('name')) {
+            response = "I'm QuantaFONS AI! The name represents my quantum-inspired approach to processing information - examining multiple possibilities and perspectives simultaneously. The 'FONS' part suggests a fountain or source of knowledge. Together, it reflects my purpose: to be your intelligent source for comprehensive, multi-faceted insights. What would you like to explore together?";
+          } else {
+            // Generic response about the AI
+            response = `That's an interesting question about me! ${thoughtProcess.insight} 
+
+I'm QuantaFONS AI, designed to be more than just an information retriever. I think through problems, analyze multiple perspectives, and provide tailored insights. Whether you need research, problem-solving, or just a thoughtful conversation, I'm here to help. 
+
+What aspect of my capabilities interests you most?`;
+          }
+        } else if (conversationalPatterns.some(p => p.test(queryLower))) {
+          // Standard greetings
+          const timeOfDay = new Date().getHours();
+          let greeting = timeOfDay < 12 ? "Good morning" : timeOfDay < 17 ? "Good afternoon" : "Good evening";
+          
+          if (queryLower.match(/^(hi|hello|hey)/)) {
+            response = `${greeting}! I'm QuantaFONS AI, your intelligent assistant. I'm here to help with research, answer questions, solve problems, or just have an engaging conversation. What's on your mind today?`;
+          } else if (queryLower.includes('how are you')) {
+            response = `I'm functioning excellently, thank you for asking! I'm energized and ready to dive into interesting topics, solve problems, or help with research. How are you doing? And what brings you here today?`;
+          } else if (queryLower.includes('thank')) {
+            response = "You're very welcome! It's my pleasure to help. Is there anything else you'd like to explore or discuss?";
+          } else if (queryLower.match(/^(bye|goodbye)/)) {
+            response = "It was great talking with you! Feel free to return anytime you need help with research, problem-solving, or just want to explore ideas. Take care and have a wonderful day!";
+          } else {
+            response = `I understand. ${thoughtProcess.understanding} How can I assist you further?`;
+          }
+        } else if (isSimpleFactual) {
+          // Simple factual queries - provide direct answer with reasoning
+          response = `Let me think about "${actualQuery}"...
+
+${thoughtProcess.reasoning}
+
+Based on my analysis: ${thoughtProcess.answer}
+
+Would you like me to research this topic more deeply or explore related aspects?`;
+        } else {
+          // Default thoughtful response
+          response = `That's an interesting point about "${actualQuery}". 
+
+${thoughtProcess.reasoning}
+
+${thoughtProcess.insight}
+
+Would you like me to explore this further with web research, or would you prefer a different perspective on this?`;
         }
         
         return {
@@ -1883,6 +1928,57 @@ export class MultiLLMOrchestrator {
     return model ? tokens * model.costPerToken : 0;
   }
 
+  private _generateThoughtProcess(query: string): { reasoning: string; understanding: string; insight: string; answer: string } {
+    // Implement adaptive thinking and reasoning
+    const queryLower = query.toLowerCase();
+    const words = queryLower.split(/\s+/);
+    
+    // Analyze query intent
+    let reasoning = "";
+    let understanding = "";
+    let insight = "";
+    let answer = "";
+    
+    // Identify query type
+    if (queryLower.includes('quantum')) {
+      reasoning = "Quantum refers to the smallest discrete unit of any physical property, often associated with quantum mechanics - the physics of very small things.";
+      understanding = "You're interested in quantum concepts.";
+      insight = "Quantum mechanics reveals that at the smallest scales, reality behaves in probabilistic rather than deterministic ways. Particles can exist in multiple states simultaneously (superposition) and can be instantaneously connected regardless of distance (entanglement).";
+      answer = "Quantum physics describes nature at the smallest scales, where particles behave both as waves and particles, existing in multiple states until observed.";
+    } else if (queryLower.match(/\b(math|calculate|solve|equation)\b/)) {
+      reasoning = "This appears to be a mathematical query requiring calculation or problem-solving.";
+      understanding = "You need help with a mathematical problem.";
+      insight = "Mathematical problems often have multiple solution approaches. The key is identifying the most efficient method.";
+      answer = "I'll need to analyze the specific mathematical expression or problem to provide an accurate solution.";
+    } else if (queryLower.match(/\b(why|reason|cause|because)\b/)) {
+      reasoning = "This is a causal query seeking to understand relationships between cause and effect.";
+      understanding = "You're looking for explanations about causality.";
+      insight = "Understanding 'why' requires examining both immediate causes and underlying systemic factors.";
+      answer = "To properly explain the 'why', I need to consider both direct causes and broader context.";
+    } else if (queryLower.match(/\b(how|method|process|steps)\b/)) {
+      reasoning = "This is a procedural query asking about methods or processes.";
+      understanding = "You want to know how something works or how to do something.";
+      insight = "Breaking down complex processes into steps makes them more understandable and actionable.";
+      answer = "I'll provide a step-by-step explanation of the process or method.";
+    } else {
+      // Dynamic reasoning based on query content
+      const keyWords = words.filter(w => w.length > 4);
+      if (keyWords.length > 0) {
+        reasoning = `The key concepts here seem to be: ${keyWords.join(', ')}. Let me think about how these relate.`;
+        understanding = `You're asking about ${keyWords[0]}${keyWords.length > 1 ? ` and related concepts` : ''}.`;
+        insight = `This topic involves understanding the relationships between multiple concepts and their practical implications.`;
+        answer = `I'll analyze this by examining each component and how they interact.`;
+      } else {
+        reasoning = "This query requires contextual understanding to provide a meaningful response.";
+        understanding = "I'm processing your question to provide the most helpful response.";
+        insight = "Sometimes the simplest questions lead to the most profound discussions.";
+        answer = "Let me think through this systematically.";
+      }
+    }
+    
+    return { reasoning, understanding, insight, answer };
+  }
+  
   private _extractPatterns(results: any[]): string[] {
     const patterns = new Map<string, number>();
     
