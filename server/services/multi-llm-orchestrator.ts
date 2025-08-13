@@ -984,19 +984,7 @@ Would you like me to explore this further with web research, or would you prefer
         response += `\nNow, let me synthesize this information into a comprehensive answer...\n\n`;
       }
       
-      // Add context awareness if previous context exists
-      if (previousContext) {
-        // Extract key terms from previous context for comparative analysis
-        const prevTerms: string[] = previousContext.toLowerCase().match(/\b\w+\b/g) || [];
-        const currentTerms: string[] = actualQuery.toLowerCase().match(/\b\w+\b/g) || [];
-        const commonTerms = currentTerms.filter(term => prevTerms.includes(term) && term.length > 3);
-        
-        if (commonTerms.length > 0) {
-          response += `*Building on our previous discussion about ${commonTerms.join(', ')}...*\n\n`;
-        } else {
-          response += `*Continuing our conversation with a new topic...*\n\n`;
-        }
-      }
+      // Context awareness can be added here if needed in the future
       
       // Add advanced thinking insights
       if (synthesizedInsights) {
