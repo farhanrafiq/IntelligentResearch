@@ -37,7 +37,7 @@ def search_web(query: str, max_results: int = None) -> List[Dict[str, Any]]:
         
     return results
 
-async def search_web_async(query: str, max_results: int = None) -> List[Dict[str, Any]]:
+async def search_web_async(query: str, num_results: int = None) -> List[Dict[str, Any]]:
     """Async wrapper for web search"""
     loop = asyncio.get_event_loop()
-    return await loop.run_in_executor(None, search_web, query, max_results)
+    return await loop.run_in_executor(None, search_web, query, num_results)

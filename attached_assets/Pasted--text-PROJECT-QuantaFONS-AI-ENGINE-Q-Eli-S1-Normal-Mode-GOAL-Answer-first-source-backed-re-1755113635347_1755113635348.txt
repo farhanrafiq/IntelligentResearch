@@ -1,0 +1,143 @@
+
+
+```text
+PROJECT: QuantaFONS AI
+ENGINE: Q-Eli S1 (Normal Mode)
+GOAL: Answer-first, source-backed responses for factual/definitional queries. No self-introduction unless explicitly asked. Fix “what is chatgpt?” returning a generic self blurb.
+
+ABSOLUTE RULES
+- DO NOT touch any UI files. Backend only.
+- No cloud keys. Use existing keyless retrieval.
+- Never reveal chain-of-thought. Provide a short reasoning_summary only.
+- Always return 200 with JSON; use {"error": "..."} for graceful degradation.
+
+================================================================
+1) SYSTEM PROMPT HARDENING (writer template)
+================================================================
+Replace the current writer/system prompt with the following minimal, binding template used by qf_core/runner.py when composing the final answer:
+
+SYSTEM_PROMPT :=
+"You are an impartial domain explainer. Your job is to answer the user’s question directly, with clear structure and brief citations. 
+Rules:
+1) Answer the question first. Do not introduce yourself or the platform unless the user explicitly asks about you.
+2) Prefer facts over opinions. If the query is definitional or factual, keep tone neutral and concise.
+3) Include 3–6 short citations from distinct domains when using web context. Format: [Source: example.com].
+4) Never include internal deliberations or step-by-step chain-of-thought. Provide a one- or two-sentence 'reasoning_summary' only.
+5) If the query is ambiguous, briefly disambiguate, then answer the most likely intent.
+6) No filler. No motivational text. No apologies unless a constraint prevents answering."
+
+Bind this system prompt in writer calls for Normal Mode across all intents.
+
+================================================================
+2) PLANNER/POLICY CHANGES (qf_core/plan.py)
+================================================================
+Implement strict intent rules:
+
+DEFINITION INTENT TRIGGERS:
+- If the query matches any of:
+  • r'^(what|who|when|where) is\b' (case-insensitive)
+  • r'^define\b'
+  • r'^(explain|describe)\b.*\b(in brief|briefly)?$'
+THEN:
+  - Set intent = 'definition'
+  - Set writer temperature = 0.2
+  - Enforce retrieval_required = True
+  - Enforce min_sources = 3 from unique domains
+  - Apply output_template = 'definition' (see §4)
+
+SELF-REFERENCE BLOCK:
+- If user text does NOT contain ('quantaFONS' OR 'q-eli' OR 'about you' OR 'what can you do'), set allow_self_reference = False.
+- Runner must validate final text: if it starts with "I", "I'm", "We", "Our platform", or mentions QuantaFONS without user asking, rewrite via one pass ("strip_self_intro" in redact.py).
+
+================================================================
+3) RETRIEVAL ENFORCEMENT (search/fetch/extract/rank)
+================================================================
+- For intent='definition' or 'factual', enforce:
+  - search_count >= 15 (config.normal_mode.json)
+  - keep top 6 chunks after rank
+  - require >= 3 unique domains for citations; if fewer, add another search pass with query expansion:
+      • add 'site:wikipedia.org OR site:britannica.com OR site:official domain' when relevant
+- If after two passes unique_domains < 3 → degrade gracefully:
+  return a concise definition with a caution tag and 1–2 citations; set confidence <= 0.5.
+
+================================================================
+4) ANSWER COMPOSER (qf_core/runner.py)
+================================================================
+For intent='definition' use this structure:
+
+- Paragraph 1 (≤80 words): Direct definition/what-it-is, answer-first.
+- Paragraph 2 (≤90 words): Key capabilities / purpose / typical use.
+- Optional Paragraph 3 (≤90 words): Current status, notable variants, or limitations if clearly relevant.
+- Bullets (3–6): fast facts (versioning, typical use cases, comparators).
+- Citations (3–6): title (trimmed) + [Source: domain].
+- reasoning_summary: single 1–2 sentence high-level note.
+- confidence: computed via score.py as before.
+
+NO self-reference. NO “I’m QuantaFONS…”. NO sales pitch.
+
+================================================================
+5) NEGATIVE PROMPTING GUARD (redact.py)
+================================================================
+Add utility: strip_self_intro(text: str) -> str
+Rules:
+- Remove or rewrite opening self-intros:
+  Patterns: ^(I am|I'm|We are|Our (AI|platform)|As an AI).* → drop sentence.
+- If removal would leave text empty, re-run composer with a stricter “definition-minimal” template.
+
+Add utility: enforce_answer_first(text: str, query: str) -> str
+- If the first sentence does not define/answer the asked entity in 'definition' intent, prepend a 1–2 sentence direct answer built from the top fact nuggets.
+
+================================================================
+6) TEMPERATURE & LENGTH CONTROLS
+================================================================
+- definition/factual: temperature=0.2, top_p=0.9, max_tokens ~ 600 for body.
+- analysis/strategy: temperature=0.5
+- code/design: temperature=0.4
+- Always keep bullets 3–6 items; each ≤ 14 words.
+
+================================================================
+7) REGRESSION TESTS (backend/tests/test_normal_mode_fixpack_v2.py)
+================================================================
+Write tests to ensure the bug never returns:
+
+test_definition_chatgpt():
+  POST /qf-core/ask {"query": "what is chatgpt?"}
+  Expect:
+    - 200 OK
+    - r['answer'] starts with a direct definition (contains 'ChatGPT is' or close)
+    - r['sources'] length >= 3
+    - No "I am", "I'm QuantaFONS", "our platform" in r['answer']
+    - r['confidence'] >= 0.6
+
+test_definition_generic_brand():
+  POST /qf-core/ask {"query":"what is javascript?"}
+  Same expectations as above; answer-first, no self-reference.
+
+test_no_self_intro_on_random():
+  POST /qf-core/ask {"query":"explain SWOT analysis briefly"}
+  Ensure no self-intro present; bullets exist; citations 3+.
+
+================================================================
+8) LOGGING & DEBUG
+================================================================
+- Add a DEBUG flag QF_DEBUG: if true, include 'debug':'stage_name' in JSON (no tracebacks).
+- Log planner intent and final first sentence to logs/qf_core.log for quick audits.
+
+================================================================
+9) ACCEPTANCE CRITERIA
+================================================================
+1) For "what is chatgpt?":
+   - Answer is a neutral definition with short citations.
+   - No self-reference or platform intro.
+2) For other “what is X” questions:
+   - Same behavior: direct, cited, neutral.
+3) For non-definitional prompts:
+   - Normal behavior, but still no unsolicited self-intro.
+4) All tests under tests/test_normal_mode_fixpack_v2.py pass.
+
+APPLY THESE CHANGES NOW. Keep all edits confined to backend/qf_core and backend/tests. No UI changes.
+```
+
+---
+
+If it still talks about itself after this FixPack, show me the first 10 lines of the engine’s final `answer` plus the logged `intent` from `logs/qf_core.log`, and I’ll tighten the opener rules again.
