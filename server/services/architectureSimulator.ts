@@ -27,10 +27,10 @@ export class ArchitectureEngineSimulator {
   start() {
     console.log("QF Architecture Engine: Initializing self-training system...");
     
-    // Simulate training every 30 seconds for demonstration
+    // Run training cycle every 6 hours instead of every 30 seconds
     this.trainingInterval = setInterval(() => {
       this.executeTrainingCycle();
-    }, 30000);
+    }, 6 * 60 * 60 * 1000); // 6 hours in milliseconds
     
     // Execute first training immediately
     this.executeTrainingCycle();

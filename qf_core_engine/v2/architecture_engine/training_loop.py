@@ -2,7 +2,7 @@
 
 import time
 import json
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Any
 from datetime import datetime
 
 from .memory_manager import MemoryManager
@@ -19,7 +19,7 @@ class TrainingLoop:
         
         self.training_log = "qf_core_engine/v2/data/training_log.jsonl"
         
-    def run_training_cycle(self) -> Dict[str, any]:
+    def run_training_cycle(self) -> Dict[str, Any]:
         """Run complete training cycle"""
         
         start_time = time.time()

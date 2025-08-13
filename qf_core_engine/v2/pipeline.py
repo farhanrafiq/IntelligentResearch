@@ -1,8 +1,9 @@
 """QF Core Pipeline - Main orchestration"""
 
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, Any
 import json
 import time
+import re
 
 try:
     # Direct imports for when running as main module
@@ -42,7 +43,7 @@ class QFCorePipeline:
         self.planner = ResponsePlanner()
         self.writer = ResponseWriter()
         
-    async def process(self, query: str, mode: str = "normal") -> Dict[str, any]:
+    async def process(self, query: str, mode: str = "normal") -> Dict[str, Any]:
         """Process query through full pipeline"""
         
         start_time = time.time()
