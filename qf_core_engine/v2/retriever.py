@@ -5,7 +5,7 @@ import time
 import requests
 from typing import List, Dict
 from bs4 import BeautifulSoup
-from urllib.parse import quote_plus, urlparse
+from urllib.parse import quote_plus, urlparse, unquote, parse_qs
 
 class WebRetriever:
     """Retrieve web content using DuckDuckGo HTML scraping (no API needed)"""
@@ -30,6 +30,30 @@ class WebRetriever:
             
         return results[:max_results]
         
+    def _extract_actual_url(self, ddg_url: str) -> str:
+        """Extract the actual URL from DuckDuckGo redirect URL"""
+        if not ddg_url:
+            return ddg_url
+            
+        # Handle DuckDuckGo redirect URLs (//duckduckgo.com/l/?uddg=...)
+        if 'duckduckgo.com/l/' in ddg_url:
+            try:
+                # Fix URL if it starts with //
+                if ddg_url.startswith('//'):
+                    ddg_url = 'https:' + ddg_url
+                    
+                # Parse the URL and extract the uddg parameter
+                parsed = urlparse(ddg_url)
+                params = parse_qs(parsed.query)
+                
+                if 'uddg' in params and params['uddg']:
+                    # Return the decoded actual URL
+                    return unquote(params['uddg'][0])
+            except Exception as e:
+                print(f"Failed to extract actual URL from {ddg_url}: {e}")
+                
+        return ddg_url
+    
     def _search_duckduckgo(self, query: str, max_results: int) -> List[Dict[str, str]]:
         """Scrape DuckDuckGo HTML results"""
         results = []
@@ -48,7 +72,9 @@ class WebRetriever:
                     
                     if title_elem and snippet_elem:
                         title = title_elem.get_text(strip=True)
-                        url = title_elem.get('href', '')
+                        raw_url = title_elem.get('href', '')
+                        # Extract the actual URL from DuckDuckGo redirect
+                        url = self._extract_actual_url(raw_url)
                         snippet = snippet_elem.get_text(strip=True)
                         
                         # Extract domain

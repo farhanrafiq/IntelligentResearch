@@ -37,8 +37,8 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
 - Voice Search: Advanced browser-based speech recognition.
 
 #### 2. Advanced AI Processing
-- Multi-Model Support: Orchestrates GPT-4o (primary), Claude, and DeepSeek with intelligent model selection.
-- QF Core Engine (Local AI): Independent AI engine with real web scraping, content analysis, and mathematical/logical reasoning capabilities.
+- Multi-Model Support: Orchestrates GPT-4o (primary), Claude, Gemini 2.5 Pro, and DeepSeek with intelligent model selection.
+- Q-Eli s1 (Local AI): Independent AI engine with real web scraping, content analysis, and mathematical/logical reasoning capabilities. Extracts actual URLs from DuckDuckGo redirects for comprehensive content fetching.
 - Intent Analysis & Predictive Suggestions: Real-time analysis of search context and AI-powered next query predictions.
 - Contextual Enhancement: Queries are enhanced with user history and preferences.
 - Mode Differentiation: Provides distinct outputs for Normal, Research, Summary, and ELI5 modes.

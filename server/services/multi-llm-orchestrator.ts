@@ -451,9 +451,33 @@ export class MultiLLMOrchestrator {
         const searchResponse = await fetch(`https://html.duckduckgo.com/html/?q=${searchQuery}`);
         const searchHtml = await searchResponse.text();
         
+        // Helper function to extract actual URL from DuckDuckGo redirect
+        const extractActualUrl = (ddgUrl: string): string => {
+          if (ddgUrl && ddgUrl.includes('duckduckgo.com/l/')) {
+            try {
+              // Fix URL if it starts with //
+              if (ddgUrl.startsWith('//')) {
+                ddgUrl = 'https:' + ddgUrl;
+              }
+              
+              // Parse the URL and extract the uddg parameter
+              const url = new URL(ddgUrl);
+              const uddg = url.searchParams.get('uddg');
+              
+              if (uddg) {
+                // Return the decoded actual URL
+                return decodeURIComponent(uddg);
+              }
+            } catch (error) {
+              console.log(`Failed to extract actual URL from ${ddgUrl}:`, error);
+            }
+          }
+          return ddgUrl;
+        };
+        
         // Extract ALL result URLs from search results
-        const urlPattern = /<a[^>]+class="result__url"[^>]+href="([^"]+)"[^>]*>/g;
-        const titlePattern = /<a[^>]+class="result__title"[^>]*>([\s\S]*?)<\/a>/g;
+        const urlPattern = /<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>/g;
+        const titlePattern = /<a[^>]+class="result__a"[^>]*>([\s\S]*?)<\/a>/g;
         const snippetPattern = /<a[^>]+class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g;
         
         const urls: string[] = [];
@@ -462,7 +486,9 @@ export class MultiLLMOrchestrator {
         
         let match;
         while ((match = urlPattern.exec(searchHtml)) !== null) {
-          urls.push(match[1]);
+          // Extract the actual URL from DuckDuckGo redirect
+          const actualUrl = extractActualUrl(match[1]);
+          urls.push(actualUrl);
         }
         
         // Reset regex state
