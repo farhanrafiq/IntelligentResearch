@@ -1,0 +1,39 @@
+{
+  "search": {
+    "max_results": 15,
+    "timeout": 10,
+    "safe_search": "off"
+  },
+  "fetch": {
+    "timeout_per_request": 8,
+    "global_timeout": 20,
+    "max_size_mb": 1,
+    "headers": {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    }
+  },
+  "extract": {
+    "chunk_size": 1000,
+    "chunk_overlap": 150,
+    "max_chunks_per_page": 5
+  },
+  "rank": {
+    "top_k": 6,
+    "min_domains": 3,
+    "bm25_weight": 0.4,
+    "cosine_weight": 0.6
+  },
+  "summarize": {
+    "max_tokens": 150,
+    "min_length": 30,
+    "model": "sshleifer/distilbart-cnn-12-6"
+  },
+  "pipeline": {
+    "total_timeout": 30,
+    "search_fetch_timeout": 20,
+    "summarize_timeout": 6
+  },
+  "embeddings": {
+    "model": "all-MiniLM-L6-v2"
+  }
+}

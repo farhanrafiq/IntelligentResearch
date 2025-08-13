@@ -1,0 +1,16 @@
+fastapi
+uvicorn
+httpx
+duckduckgo_search
+trafilatura
+beautifulsoup4
+sentence-transformers
+faiss-cpu
+scikit-learn
+sympy
+transformers
+accelerate
+torch
+lxml
+rank-bm25
+aiofiles

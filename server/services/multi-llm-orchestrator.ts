@@ -351,16 +351,14 @@ export class MultiLLMOrchestrator {
 
   private async callQFCoreEngine(modelId: string, prompt: string, systemPrompt?: string, maxTokens: number = 4000) {
     try {
-      // Extract the actual query and context from the prompt
+      // Extract the actual query from the prompt
       let actualQuery = prompt;
-      let previousContext = '';
       
       // Check if there's previous context
       const contextIndex = prompt.indexOf('\n\nPrevious Context:\n');
       if (contextIndex !== -1) {
         const currentQueryIndex = prompt.indexOf('\n\nCurrent Query: ');
         if (currentQueryIndex !== -1) {
-          previousContext = prompt.substring(contextIndex + 20, currentQueryIndex);
           actualQuery = prompt.substring(currentQueryIndex + 17);
         }
       }
@@ -369,6 +367,50 @@ export class MultiLLMOrchestrator {
       const searchResultsIndex = actualQuery.indexOf('\n\nSearch Results:\n');
       if (searchResultsIndex !== -1) {
         actualQuery = actualQuery.substring(0, searchResultsIndex);
+      }
+      
+      // Call the new Q-Eli S1 backend API
+      try {
+        const backendResponse = await fetch('http://localhost:8000/qf-core/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: actualQuery })
+        });
+        
+        if (backendResponse.ok) {
+          const data = await backendResponse.json();
+          
+          // Format the response to match existing system expectations
+          let formattedContent = data.answer || "";
+          
+          // Add bullets if available
+          if (data.bullets && data.bullets.length > 0) {
+            formattedContent += "\n\n**Key Points:**\n";
+            data.bullets.forEach((bullet: string) => {
+              formattedContent += `• ${bullet}\n`;
+            });
+          }
+          
+          // Add sources if available
+          if (data.sources && data.sources.length > 0) {
+            formattedContent += "\n\n**Sources:**\n";
+            data.sources.forEach((source: any) => {
+              formattedContent += `• [${source.title}](${source.url})\n`;
+            });
+          }
+          
+          // Add reasoning summary if available
+          if (data.reasoning_summary) {
+            formattedContent += `\n\n*${data.reasoning_summary}*`;
+          }
+          
+          return {
+            content: formattedContent,
+            tokenUsage: 0  // Backend doesn't track tokens
+          };
+        }
+      } catch (error) {
+        console.log("Q-Eli S1 backend not available, falling back to built-in implementation");
       }
       
       // Intelligent query classification with thinking capability

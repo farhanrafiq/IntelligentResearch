@@ -1,0 +1,284 @@
+## Replit Build Prompt — Q-Eli S1 “Normal Mode” with Web Search + Reasoning
+
+**DO NOT MODIFY ANY UI FILES.** All work is backend-only.
+
+### Objective
+
+Implement a reliable “Normal Mode” pipeline for **Q-Eli S1** that:
+
+1. Searches the open web (no API keys)
+2. Scrapes and cleans pages
+3. Reranks relevant chunks
+4. Summarizes concisely with short citations
+5. Applies logic/math reasoning when needed
+6. Returns structured JSON that the current UI can already consume
+
+### Non-negotiables
+
+* No React/CSS/HTML edits. Backend only.
+* No paid APIs or keys.
+* Never reveal chain-of-thought. Provide a brief “reasoning\_summary” only.
+* Always return HTTP 200 with structured JSON; on failure, return an `"error"` field (no 500s).
+
+---
+
+## Deliverables (exact file tree)
+
+```
+backend/
+  main.py                   # FastAPI app: mounts /qf-core/ask (Normal Mode) + /qf-core/health
+  qf_core/
+    runner.py               # Orchestrates the full Normal Mode pipeline
+    search.py               # Web search (duckduckgo_search)
+    fetch.py                # Fetch HTML (httpx) with timeouts + headers
+    extract.py              # Clean text (trafilatura / bs4), de-duplicate, split
+    rank.py                 # Hybrid BM25 + embeddings rerank (faiss or sklearn bm25-lite)
+    summarize.py            # Local abstractive summarizer (DistilBART or T5-small, CPU friendly)
+    reason.py               # Logic + math: SymPy, simple syllogisms, unit conversions
+    plan.py                 # Intent classifier + output template selection
+    redact.py               # Remove any internal thoughts; keep 1–2 sentence reasoning_summary
+    score.py                # Confidence score based on source diversity + agreement
+    startup.py              # Warm-up models, verify env, create caches
+  config/
+    normal_mode.json        # Tunables: search_count, timeouts, max_tokens, etc.
+  tests/
+    test_health.py
+    test_normal_mode.py
+requirements.txt
+README.md
+```
+
+---
+
+## Requirements (no keys, CPU friendly)
+
+Add to `requirements.txt` (one per line, no pins unless necessary):
+
+```
+fastapi
+uvicorn
+httpx
+duckduckgo_search
+trafilatura
+beautifulsoup4
+sentence-transformers
+faiss-cpu
+scikit-learn
+sympy
+transformers
+accelerate
+torch
+```
+
+Notes:
+
+* `duckduckgo_search` avoids API keys and works cross-platform.
+* Use `transformers` with a small model (e.g., `sshleifer/distilbart-cnn-12-6` or `t5-small`) for summaries.
+* Use `sentence-transformers` (e.g., `all-MiniLM-L6-v2`) for embeddings.
+
+---
+
+## Endpoint Contracts (unchanged for UI)
+
+### POST `/qf-core/ask`
+
+Request:
+
+```json
+{ "query": "string" }
+```
+
+Response (always HTTP 200):
+
+```json
+{
+  "answer": "string",               // final readable answer
+  "bullets": ["..."],               // 3–7 key points
+  "sources": [                      // top 3–6 concise citations
+    {"title":"", "url":"", "snippet":""}
+  ],
+  "reasoning_summary": "1–2 sentence high-level rationale",
+  "confidence": 0.0                 // 0..1
+  ,"error": null                    // or short error string if degraded
+}
+```
+
+### GET `/qf-core/health`
+
+```json
+{ "status":"ok", "retriever":"ok", "summarizer":"ok", "reasoner":"ok" }
+```
+
+---
+
+## Implementation Details
+
+### 1) Intent + Planning (`plan.py`)
+
+* Detect light intents with simple heuristics + keywords:
+
+  * `math` if equation/operators present or units detected
+  * `logic` if terms like “prove”, “assume”, “therefore”, “fallacy”
+  * default → `research`
+* Choose output template:
+
+  * research → Answer + bullets + short citations
+  * math → steps + final result + brief check
+  * logic → premises → inference → conclusion + validity note
+
+### 2) Search (`search.py`)
+
+* Use `duckduckgo_search.DDGS().text(query, max_results=N)`; default N=15 (configurable).
+* Normalize results: title/url/snippet. Filter non-HTTP(S) links.
+
+### 3) Fetch (`fetch.py`)
+
+* Use `httpx.AsyncClient` with desktop headers, 8s per-request timeout, 20s global cap.
+* Respect robots where applicable; skip blocked domains.
+* Drop pages > 1 MB or with no readable `<body>`.
+
+### 4) Extract & Clean (`extract.py`)
+
+* Try `trafilatura.extract` first; fallback to `bs4` stripping scripts/styles/nav.
+* Normalize whitespace, language detection optional, remove boilerplate/nav.
+* Chunk into \~800–1,000 token windows with 150 token overlap.
+* Deduplicate near-duplicate chunks via MinHash or cosine > 0.9.
+
+### 5) Rank (`rank.py`)
+
+* Embed chunks with `sentence-transformers` MiniLM.
+* Compute:
+
+  * BM25 score (sklearn or simple bm25-lite implementation)
+  * Cosine similarity score
+* Hybrid score = 0.6 \* cosine + 0.4 \* BM25.
+* Keep top 6 chunks max, from at least 3 distinct domains to ensure diversity.
+
+### 6) Summarize (`summarize.py`)
+
+* Load `sshleifer/distilbart-cnn-12-6` (or `t5-small`) once in `startup.py`.
+* Summarize each kept chunk to 2–4 sentences.
+* Stitch a short “fact pack” (6–10 bullet-facts) that your writer can use.
+
+### 7) Reasoning (`reason.py`)
+
+* **Math**: Use `sympy` to parse expressions, solve, and format steps. Provide final numeric result with units if possible.
+* **Logic**: Implement simple structures:
+
+  * Identify premises (P1, P2, …), conclusion (C)
+  * Flag common fallacies (circular, ad-hoc, false dilemma) with a small rule set
+* Output a short, readable reasoning outline; never include raw chain-of-thought.
+
+### 8) Compose Answer (`runner.py`)
+
+* For research:
+
+  * Combine “fact pack” + high-level synthesis into 3–6 tight paragraphs.
+  * Add bullets as an executive summary.
+  * Citations: pick 3–6 sources, unique domains, add 1-line snippet each.
+* For math/logic:
+
+  * Steps (not chain-of-thought) + final result + quick validation.
+* Keep tone clear, confident, professional.
+
+### 9) Redaction (`redact.py`)
+
+* Strip any internal “thought”, “deliberate”, or meta instructions that might leak.
+* Keep only a high-level `reasoning_summary` (1–2 sentences).
+
+### 10) Confidence (`score.py`)
+
+* Compute a simple score 0..1 from:
+
+  * Source diversity (unique domains coverage)
+  * Agreement among top chunks (semantic similarity variance)
+  * Presence of math/logic validation when applicable
+* Example: `confidence = 0.3*diversity + 0.4*agreement + 0.3*validation_flag`
+
+### 11) Startup Checks (`startup.py`)
+
+* Warm up models (embeddings + summarizer).
+* Sanity check with a trivial query.
+* Build a small on-disk cache (optional) for repeated links.
+
+---
+
+## FastAPI Wiring (`backend/main.py`)
+
+* Mount `POST /qf-core/ask` → calls `qf_core.runner.handle(query)`
+* Mount `GET /qf-core/health` → calls `startup.health()`
+* Add global exception handler → never return HTTP 500; set `"error"` string instead.
+
+---
+
+## Guardrails
+
+* Per-stage `try/except` with meaningful short messages; on failure skip stage and degrade gracefully.
+* Total pipeline budget: 30s; searching/fetching ≤ 20s; summarizer ≤ 6s.
+* If < 2 usable sources after cleaning, return a cautionary minimal answer with a request for clarification.
+* No PII logging; keep only aggregate metrics.
+
+---
+
+## Tests (minimal but real)
+
+`tests/test_health.py`
+
+```python
+import requests
+def test_health():
+    r = requests.get('http://127.0.0.1:8000/qf-core/health').json()
+    assert r.get('status') == 'ok'
+```
+
+`tests/test_normal_mode.py`
+
+```python
+import requests, time
+def test_simple_fact():
+    r = requests.post(
+        'http://127.0.0.1:8000/qf-core/ask',
+        json={'query': 'Capital of France'}
+    ).json()
+    assert 'Paris' in r.get('answer','') or any('Paris' in b for b in r.get('bullets',[]))
+    assert r.get('confidence',0) >= 0.5
+
+def test_math():
+    r = requests.post(
+        'http://127.0.0.1:8000/qf-core/ask',
+        json={'query': 'Solve: (2x+6)=0; find x'}
+    ).json()
+    assert 'x' in r.get('answer','') or 'x =' in r.get('answer','')
+```
+
+---
+
+## README.md (quick start snippet)
+
+```
+# Q-Eli S1 Normal Mode (Replit)
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --port 8000
+
+# Health
+curl http://127.0.0.1:8000/qf-core/health
+
+# Ask
+curl -X POST http://127.0.0.1:8000/qf-core/ask \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"Summarize the main idea of reinforcement learning in 5 bullets, with short citations."}'
+```
+
+---
+
+### Writing style constraints for all answers (baked into `runner.py`)
+
+* Clear, concise, confident.
+* No fluff, no buzzwords.
+* Vary sentence length for readability.
+* When citing, keep it short: `[Source: domain.tld]`.
+* Never output chain-of-thought; use `reasoning_summary`.
+
+---
+
+Build exactly as above. When this is done, “Normal Mode” will reliably search, read, think, and reason—without touching the UI or using any API keys.

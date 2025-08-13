@@ -38,11 +38,19 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
 
 #### 2. Advanced AI Processing
 - Multi-Model Support: Orchestrates GPT-4o (primary), Claude, Gemini 2.5 Pro, and DeepSeek with intelligent model selection.
-- Q-Eli s1 (Local AI): Independent AI engine with real web scraping, content analysis, and mathematical/logical reasoning capabilities. Extracts actual URLs from DuckDuckGo redirects for comprehensive content fetching.
+- Q-Eli s1 (Local AI): Complete backend implementation with:
+  * Web search using DuckDuckGo (no API keys required)
+  * Content fetching and extraction from actual web pages
+  * Hybrid BM25 + embeddings ranking for relevance
+  * Abstractive summarization using small models
+  * Mathematical reasoning with SymPy
+  * Logical analysis and fallacy detection
+  * Structured JSON responses with bullets, sources, and confidence scores
+  * Fallback to TypeScript implementation when backend unavailable
 - Intent Analysis & Predictive Suggestions: Real-time analysis of search context and AI-powered next query predictions.
 - Contextual Enhancement: Queries are enhanced with user history and preferences.
 - Mode Differentiation: Provides distinct outputs for Normal, Research, Summary, and ELI5 modes.
-- Conversational AI: Natural, friendly responses to greetings and casual conversation like ChatGPT, with intelligent detection of conversational vs research queries.
+- Conversational AI: Natural, friendly responses with true adaptive thinking capability, not pre-saved responses.
 
 #### 3. Real-time Collaboration & Communication
 - WebSocket Architecture: Enables ultra-low latency real-time communication.
