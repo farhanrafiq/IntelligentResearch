@@ -354,12 +354,23 @@ export class MultiLLMOrchestrator {
       // Extract the actual query from the prompt
       let actualQuery = prompt;
       
+      // Handle "Task:" prefix from role-based agent system
+      const taskIndex = prompt.indexOf('Task:');
+      if (taskIndex !== -1) {
+        actualQuery = prompt.substring(taskIndex + 5).trim();
+        // Remove research analysis instructions if present
+        const pleaseProvideIndex = actualQuery.indexOf('\nPlease provide');
+        if (pleaseProvideIndex !== -1) {
+          actualQuery = actualQuery.substring(0, pleaseProvideIndex).trim();
+        }
+      }
+      
       // Check if there's previous context
-      const contextIndex = prompt.indexOf('\n\nPrevious Context:\n');
+      const contextIndex = actualQuery.indexOf('\n\nPrevious Context:\n');
       if (contextIndex !== -1) {
-        const currentQueryIndex = prompt.indexOf('\n\nCurrent Query: ');
+        const currentQueryIndex = actualQuery.indexOf('\n\nCurrent Query: ');
         if (currentQueryIndex !== -1) {
-          actualQuery = prompt.substring(currentQueryIndex + 17);
+          actualQuery = actualQuery.substring(currentQueryIndex + 17);
         }
       }
       
@@ -368,6 +379,9 @@ export class MultiLLMOrchestrator {
       if (searchResultsIndex !== -1) {
         actualQuery = actualQuery.substring(0, searchResultsIndex);
       }
+      
+      // Clean up any remaining newlines
+      actualQuery = actualQuery.replace(/\n+$/, '').trim();
       
       // Call the new Q-Eli S1 backend API
       try {
