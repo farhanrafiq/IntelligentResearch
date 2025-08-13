@@ -214,8 +214,8 @@ export class RoleBasedAgentSystem {
     // Select optimal model for this role
     const modelId = multiLLMOrchestrator.selectOptimalModel("reasoning", role.preferredModels[0]);
 
-    // For conversational queries, skip web search and return friendly response directly
-    if (isConversational) {
+    // For conversational queries with Developer role, still act like Replit agent
+    if (isConversational && role.id !== "developer") {
       // Simply pass the user's message to Q-Eli s1 which already handles conversational queries
       const result = await multiLLMOrchestrator.generateResponse(
         modelId,
@@ -233,7 +233,73 @@ export class RoleBasedAgentSystem {
       };
     }
 
-    // For non-conversational queries, proceed with normal role-based processing
+    // Special handling for Developer role - works like Replit agent
+    if (role.id === "developer") {
+      // Analyze the task to determine what kind of development work is needed
+      const isCodeRequest = /\b(build|create|implement|fix|debug|refactor|add|update|modify|write|develop|code|function|component|api|feature)\b/i.test(task);
+      const isProjectRequest = /\b(app|application|website|project|system|platform|service|backend|frontend|fullstack|full-stack)\b/i.test(task);
+      
+      // Build developer-specific context
+      let developerPrompt = task;
+      
+      // Add context about current project structure
+      if (isProjectRequest || isCodeRequest) {
+        developerPrompt = `
+Current Project: QuantaFONS AI - A full-stack TypeScript/React application
+Tech Stack: React, TypeScript, Express, PostgreSQL, Drizzle ORM, Tailwind CSS
+Architecture: Client-server with WebSocket support
+
+User Request: ${task}
+
+${context ? `Additional Context: ${context}` : ''}
+
+Provide a complete implementation with:
+1. Exact code that can be directly used
+2. File paths and structure
+3. Step-by-step implementation guide
+4. Any necessary dependencies
+5. Testing approach
+
+Think like Replit's agent - be autonomous, thorough, and provide working solutions.`;
+      }
+      
+      // Search for relevant documentation if needed
+      let searchContext = "";
+      if (includeWebSearch && isCodeRequest) {
+        try {
+          const techTerms = task.match(/\b(react|typescript|express|postgresql|api|component|hook|state|props|database|orm|tailwind)\b/gi);
+          const searchQuery = techTerms ? `${techTerms.join(' ')} implementation guide` : task;
+          const searchResult = await webSearchService.search(searchQuery, 5);
+          searchContext = searchResult.sources.map((source, index) => 
+            `[${index + 1}] ${source.title}: ${source.description}`
+          ).join('\n');
+        } catch (error) {
+          console.error("Developer search failed:", error);
+        }
+      }
+      
+      if (searchContext) {
+        developerPrompt += `\n\nRelevant Documentation:\n${searchContext}`;
+      }
+      
+      // Generate comprehensive developer response
+      const result = await multiLLMOrchestrator.generateResponse(
+        modelId,
+        developerPrompt,
+        role.systemPrompt
+      );
+      
+      return {
+        response: result.content,
+        role,
+        model: modelId,
+        sources: undefined,
+        tokenUsage: result.tokenUsage,
+        cost: result.cost
+      };
+    }
+    
+    // For non-developer roles, proceed with normal processing
     let sources: SearchSource[] = [];
     let searchContext = "";
     
