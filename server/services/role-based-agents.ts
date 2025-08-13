@@ -155,26 +155,13 @@ export class RoleBasedAgentSystem {
     // Select optimal model for this role
     const modelId = multiLLMOrchestrator.selectOptimalModel("reasoning", role.preferredModels[0]);
 
-    // For conversational queries, skip web search and use friendly system prompt
+    // For conversational queries, skip web search and return friendly response directly
     if (isConversational) {
-      const friendlyPrompt = `You are QuantaFONS AI, a friendly and helpful AI assistant. 
-      
-User said: ${task}
-${context ? `\nPrevious context: ${context}` : ''}
-
-Respond naturally and warmly to this greeting or casual message. Be conversational, friendly, and helpful. 
-If appropriate, you can briefly mention that you're capable of:
-- In-depth research and analysis
-- Mathematical and logical reasoning
-- Fetching and analyzing content from web sources
-- Providing different response styles (normal chat, research mode, summaries, ELI5 explanations)
-
-But keep it natural and don't overwhelm with too much information unless asked.`;
-
+      // Simply pass the user's message to Q-Eli s1 which already handles conversational queries
       const result = await multiLLMOrchestrator.generateResponse(
         modelId,
-        friendlyPrompt,
-        "You are a friendly, conversational AI assistant. Respond naturally to greetings and casual conversation. Be warm, helpful, and engaging."
+        task,  // Just pass the user's actual message, not a prompt
+        "You are QuantaFONS AI, a friendly and helpful AI assistant. Respond naturally to greetings and casual conversation."
       );
 
       return {

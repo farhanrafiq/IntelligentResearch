@@ -42,6 +42,7 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
 - Intent Analysis & Predictive Suggestions: Real-time analysis of search context and AI-powered next query predictions.
 - Contextual Enhancement: Queries are enhanced with user history and preferences.
 - Mode Differentiation: Provides distinct outputs for Normal, Research, Summary, and ELI5 modes.
+- Conversational AI: Natural, friendly responses to greetings and casual conversation like ChatGPT, with intelligent detection of conversational vs research queries.
 
 #### 3. Real-time Collaboration & Communication
 - WebSocket Architecture: Enables ultra-low latency real-time communication.
