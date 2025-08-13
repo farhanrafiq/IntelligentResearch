@@ -288,21 +288,43 @@ export class MultiLLMOrchestrator {
   private async callGemini(modelId: string, prompt: string, systemPrompt?: string, maxTokens: number = 4000) {
     if (!this.gemini) throw new Error("Gemini client not initialized");
 
-    const fullPrompt = systemPrompt ? `${systemPrompt}\n\nUser: ${prompt}` : prompt;
+    try {
+      // Build the full prompt with system instruction if provided
+      const fullPrompt = systemPrompt 
+        ? `${systemPrompt}\n\nUser: ${prompt}\n\nAssistant:`
+        : prompt;
 
-    const response = await this.gemini.models.generateContent({
-      model: modelId,
-      config: {
-        temperature: 0.7,
-        maxOutputTokens: maxTokens
-      },
-      contents: fullPrompt
-    });
+      // Use the simpler approach that works - just pass the prompt as a string
+      const response = await this.gemini.models.generateContent({
+        model: modelId,
+        contents: fullPrompt
+      });
 
-    return {
-      content: response.text || "",
-      tokenUsage: 1000 // Estimate since Gemini doesn't return exact token count
-    };
+      // Extract text from response
+      let content = "";
+      if (response.text) {
+        content = response.text;
+      } else if (response.candidates?.[0]?.content?.parts?.[0]?.text) {
+        content = response.candidates[0].content.parts[0].text;
+      }
+
+      // Log for debugging if no content
+      if (!content && response.candidates?.[0]) {
+        console.log("Gemini response debug:", {
+          hasText: !!response.text,
+          candidates: response.candidates?.length,
+          firstCandidate: JSON.stringify(response.candidates[0], null, 2)
+        });
+      }
+
+      return {
+        content: content || "Unable to get response from Gemini",
+        tokenUsage: response.usageMetadata?.totalTokenCount || 1000
+      };
+    } catch (error: any) {
+      console.error("Gemini API error:", error);
+      throw new Error(`Gemini API failed: ${error.message}`);
+    }
   }
 
   private async callDeepSeek(modelId: string, prompt: string, systemPrompt?: string, maxTokens: number = 4000) {

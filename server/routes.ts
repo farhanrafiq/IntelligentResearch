@@ -257,6 +257,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test Gemini endpoint (no database required)
+  app.post("/api/test-gemini", async (req, res) => {
+    try {
+      const { query = "Hello, how are you?" } = req.body;
+      
+      console.log("Testing Gemini API with query:", query);
+      
+      const response = await multiLLMOrchestrator.generateResponse(
+        "gemini-2.5-pro",
+        query,
+        "You are a helpful AI assistant.",
+        500
+      );
+      
+      res.json({
+        success: true,
+        model: "gemini-2.5-pro",
+        query: query,
+        response: response.content,
+        tokenUsage: response.tokenUsage,
+        message: "Gemini API is working successfully!"
+      });
+    } catch (error: any) {
+      console.error("Gemini test error:", error);
+      res.status(500).json({ 
+        success: false,
+        error: error.message,
+        message: "Gemini API test failed"
+      });
+    }
+  });
+
   // Get available AI models
   app.get("/api/models", (req, res) => {
     try {
