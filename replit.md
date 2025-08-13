@@ -46,7 +46,10 @@ Logo: Custom purple/blue "Q" logo integrated into the interface.
   * Mathematical reasoning with SymPy
   * Logical analysis and fallacy detection
   * Structured JSON responses with bullets, sources, and confidence scores
-  * Fallback to TypeScript implementation when backend unavailable
+  * **FixPack V2 Implementation**: Direct answer-first responses for definition queries
+  * **No self-introduction**: System never introduces itself unless explicitly asked
+  * **Enhanced intent detection**: Strict definition query handling for immediate answers
+  * Fallback to TypeScript implementation with full FixPack V2 features when backend unavailable
 - Intent Analysis & Predictive Suggestions: Real-time analysis of search context and AI-powered next query predictions.
 - Contextual Enhancement: Queries are enhanced with user history and preferences.
 - Mode Differentiation: Provides distinct outputs for Normal, Research, Summary, and ELI5 modes.
