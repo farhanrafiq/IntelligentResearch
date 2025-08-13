@@ -137,10 +137,57 @@ export class RoleBasedAgentSystem {
       throw new Error(`Role ${roleId} not found`);
     }
 
+    // Check if this is a conversational/casual query
+    const conversationalPatterns = [
+      /^(hi|hello|hey|howdy|greetings?)(\s|$)/i,
+      /^how\s+(are|r)\s+(you|u)(\s|$)/i,
+      /^what'?s\s+up(\s|$)/i,
+      /^good\s+(morning|afternoon|evening|night)(\s|$)/i,
+      /^(thank\s*you|thanks)(\s|$)/i,
+      /^(bye|goodbye|see\s*ya|later)(\s|$)/i,
+      /^who\s+(are|r)\s+(you|u)(\s|$)/i,
+      /^what\s+(is|are)\s+your\s+name(\s|$)/i,
+      /^(yes|no|ok|okay|sure|yeah|yep|nope)(\s|$)/i
+    ];
+    
+    const isConversational = conversationalPatterns.some(pattern => pattern.test(task.trim()));
+
     // Select optimal model for this role
     const modelId = multiLLMOrchestrator.selectOptimalModel("reasoning", role.preferredModels[0]);
 
-    // Gather web search results if needed and role supports it
+    // For conversational queries, skip web search and use friendly system prompt
+    if (isConversational) {
+      const friendlyPrompt = `You are QuantaFONS AI, a friendly and helpful AI assistant. 
+      
+User said: ${task}
+${context ? `\nPrevious context: ${context}` : ''}
+
+Respond naturally and warmly to this greeting or casual message. Be conversational, friendly, and helpful. 
+If appropriate, you can briefly mention that you're capable of:
+- In-depth research and analysis
+- Mathematical and logical reasoning
+- Fetching and analyzing content from web sources
+- Providing different response styles (normal chat, research mode, summaries, ELI5 explanations)
+
+But keep it natural and don't overwhelm with too much information unless asked.`;
+
+      const result = await multiLLMOrchestrator.generateResponse(
+        modelId,
+        friendlyPrompt,
+        "You are a friendly, conversational AI assistant. Respond naturally to greetings and casual conversation. Be warm, helpful, and engaging."
+      );
+
+      return {
+        response: result.content,
+        role,
+        model: modelId,
+        sources: undefined,
+        tokenUsage: result.tokenUsage,
+        cost: result.cost
+      };
+    }
+
+    // For non-conversational queries, proceed with normal role-based processing
     let sources: SearchSource[] = [];
     let searchContext = "";
     

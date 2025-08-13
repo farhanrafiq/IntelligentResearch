@@ -371,6 +371,64 @@ export class MultiLLMOrchestrator {
         actualQuery = actualQuery.substring(0, searchResultsIndex);
       }
       
+      // Check if this is a conversational query
+      const conversationalPatterns = [
+        /^(hi|hello|hey|howdy|greetings?)(\s|$)/i,
+        /^how\s+(are|r)\s+(you|u)(\s|$)/i,
+        /^what'?s\s+up(\s|$)/i,
+        /^good\s+(morning|afternoon|evening|night)(\s|$)/i,
+        /^(thank\s*you|thanks)(\s|$)/i,
+        /^(bye|goodbye|see\s*ya|later)(\s|$)/i,
+        /^who\s+(are|r)\s+(you|u)(\s|$)/i,
+        /^what\s+(is|are)\s+your\s+name(\s|$)/i,
+        /^(yes|no|ok|okay|sure|yeah|yep|nope)(\s|$)/i
+      ];
+      
+      const isConversational = conversationalPatterns.some(pattern => pattern.test(actualQuery.trim()));
+      
+      // For conversational queries, provide a friendly response without web search
+      if (isConversational) {
+        const greetingResponses: Record<string, string> = {
+          'hi': "Hi there! I'm QuantaFONS AI, your intelligent research assistant. How can I help you today? I can help with research, answer questions, solve problems, or just chat. What would you like to explore?",
+          'hello': "Hello! Great to meet you. I'm QuantaFONS AI, ready to assist with any questions or research you need. Whether it's finding information, solving problems, or having a thoughtful discussion, I'm here to help. What's on your mind?",
+          'hey': "Hey! I'm QuantaFONS AI. I'm here to help with research, analysis, problem-solving, or just having a good conversation. What can I do for you today?",
+          'how are you': "I'm doing great, thank you for asking! I'm QuantaFONS AI, always ready to help with research, answer questions, or dive into interesting topics. How are you doing? And what brings you here today?",
+          'what\'s up': "Hey there! Not much, just ready to help with whatever you need. I'm QuantaFONS AI - I can research topics, answer questions, solve problems, or chat about ideas. What's up with you?",
+          'good morning': "Good morning! Hope you're having a great start to your day. I'm QuantaFONS AI, here to help with any questions or research you might need. What can I assist you with this morning?",
+          'good afternoon': "Good afternoon! I'm QuantaFONS AI, ready to help with research, problem-solving, or answering any questions you have. How's your day going?",
+          'good evening': "Good evening! I'm QuantaFONS AI, here to assist with whatever you need - research, analysis, or just a thoughtful conversation. What can I help you with tonight?",
+          'thanks': "You're very welcome! I'm happy to help. Is there anything else you'd like to know or explore?",
+          'thank you': "You're welcome! It's my pleasure to assist. Feel free to ask if you need anything else!",
+          'bye': "Goodbye! It was great chatting with you. Feel free to come back anytime you need help with research or have questions. Have a wonderful day!",
+          'goodbye': "Goodbye! Thanks for the conversation. I'm always here whenever you need assistance. Take care!",
+          'who are you': "I'm QuantaFONS AI, an advanced research assistant powered by the Q-Eli s1 engine. I can help you with in-depth research, analyze information from multiple sources, solve mathematical problems, apply logical reasoning, and provide insights in various styles - from academic research to simple explanations. How can I assist you today?",
+          'what is your name': "I'm QuantaFONS AI, powered by the Q-Eli s1 engine. I'm designed to be your intelligent research companion, capable of deep web analysis, logical reasoning, and providing comprehensive answers to your questions. What would you like to know?",
+          'yes': "Great! What would you like to know or discuss?",
+          'no': "No problem! Is there something else I can help you with?",
+          'ok': "Alright! What's next? How can I help you?",
+          'okay': "Got it! What would you like to explore or discuss?"
+        };
+        
+        // Find matching greeting
+        let response = "";
+        for (const [pattern, reply] of Object.entries(greetingResponses)) {
+          if (actualQuery.toLowerCase().includes(pattern)) {
+            response = reply;
+            break;
+          }
+        }
+        
+        // Default friendly response if no specific match
+        if (!response) {
+          response = "Hello! I'm QuantaFONS AI, your intelligent assistant. I can help with research, answer questions, solve problems, or just have a conversation. What would you like to know?";
+        }
+        
+        return {
+          content: response,
+          tokenUsage: 0
+        };
+      }
+      
       // Extract mode from system prompt
       let mode = 'normal';
       if (systemPrompt?.includes('Mode: ELI5')) mode = 'eli5';
