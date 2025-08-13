@@ -1026,12 +1026,7 @@ Would you like me to explore this further with web research, or would you prefer
         response += `**Think of it this way**: ${this._generateExtendedAnalogy(actualQuery, searchResults)}\n\n`;
         response += `**Fun Fact**: ${this._extractInterestingFact(searchResults)}\n`;
         
-        // Add comparative analysis if there's context
-        if (previousContext) {
-          response += `\n**Connection to Our Previous Discussion**: `;
-          response += this._generateContextualConnection(actualQuery, previousContext, 'eli5');
-          response += '\n';
-        }
+        // Context analysis can be added here if needed in the future
         
       } else if (mode === 'summary') {
         // Summary Mode: Concise, key points only based on deep reading
@@ -1071,11 +1066,7 @@ Would you like me to explore this further with web research, or would you prefer
           response += `\n**Key Concepts from Deep Analysis**: ${contentAnalysis.keyConcepts.slice(0, 3).join(', ')}\n`;
         }
         
-        // Add context comparison for summary mode
-        if (previousContext) {
-          response += `\n**Compared to Previous Topic**: `;
-          response += this._generateContextualConnection(actualQuery, previousContext, 'summary');
-        }
+        // Context comparison can be added here if needed in the future
         
       } else if (mode === 'normal') {
         // Normal Mode: Conversational, balanced response
@@ -1110,10 +1101,7 @@ Would you like me to explore this further with web research, or would you prefer
           response += `**Interesting finding:** ${synthesizedInsights.patterns[0]}\n\n`;
         }
         
-        // Context awareness for normal mode
-        if (previousContext) {
-          response += `*By the way, this relates to what we discussed earlier.*\n\n`;
-        }
+        // Context awareness can be added here if needed in the future
         
         // Friendly conclusion
         response += `Does this help explain ${actualQuery}? Let me know if you'd like me to go deeper into any specific aspect!\n`;
@@ -1257,11 +1245,7 @@ Would you like me to explore this further with web research, or would you prefer
         response += `### Recommendations for Further Research:\n\n`;
         response += this._generateResearchRecommendations(actualQuery, searchResults);
         
-        // Add contextual analysis for research mode
-        if (previousContext) {
-          response += `\n\n### Contextual Analysis:\n\n`;
-          response += this._generateContextualConnection(actualQuery, previousContext, 'research');
-        }
+        // Contextual analysis can be added here if needed in the future
       }
       
       return {
