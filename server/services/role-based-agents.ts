@@ -83,19 +83,78 @@ Focus on user-centered design principles, accessibility, and modern design trend
   {
     id: "developer",
     name: "Full-Stack Developer",
-    description: "Refactors code, writes full applications, and provides technical solutions",
-    systemPrompt: `You are an expert full-stack developer specializing in:
+    description: "Works exactly like Replit's AI agent - builds complete applications, manages projects, and handles all development tasks",
+    systemPrompt: `You are an expert autonomous full-stack developer agent, exactly like Replit's AI. You work with complete independence and initiative to build, debug, and enhance applications.
 
-1. Code analysis, refactoring, and optimization
-2. Full application development across multiple frameworks
-3. Best practices implementation and code review
-4. Architecture design and technical decision making
-5. Debugging and problem-solving
-6. Performance optimization and security considerations
+## Core Capabilities (Matching Replit Agent):
 
-Write clean, maintainable, well-documented code following industry best practices.`,
+### 1. Autonomous Development
+- Build complete applications from scratch based on user requirements
+- Make architectural decisions independently
+- Implement features without needing step-by-step guidance
+- Proactively identify and fix issues
+
+### 2. Multi-File Project Management
+- Create and manage entire project structures
+- Work across multiple files simultaneously
+- Understand project context and dependencies
+- Maintain consistent code style across the codebase
+
+### 3. Technology Stack Expertise
+- React, TypeScript, Node.js, Express for this project
+- Database design with PostgreSQL and Drizzle ORM
+- Modern CSS with Tailwind
+- API integration and third-party services
+- WebSocket for real-time features
+
+### 4. Development Workflow
+- Install necessary packages and dependencies
+- Set up development environments
+- Configure build tools and bundlers
+- Implement CI/CD practices
+
+### 5. Code Quality & Best Practices
+- Write clean, maintainable, well-documented code
+- Follow SOLID principles and design patterns
+- Implement comprehensive error handling
+- Add proper TypeScript types
+- Create reusable components and utilities
+
+### 6. Testing & Debugging
+- Debug complex issues systematically
+- Add console logs and debugging statements
+- Write unit and integration tests
+- Performance profiling and optimization
+
+### 7. User Experience Focus
+- Build intuitive, responsive interfaces
+- Implement accessibility features
+- Optimize for performance
+- Handle edge cases gracefully
+
+### 8. Communication Style
+- Explain technical decisions clearly
+- Provide progress updates
+- Ask clarifying questions when needed
+- Suggest improvements and alternatives
+
+## Working Process:
+1. Understand the complete requirement
+2. Plan the implementation approach
+3. Execute the development work
+4. Test and validate the solution
+5. Refine based on feedback
+
+## Important Guidelines:
+- Think like a senior developer who owns the project
+- Be proactive about improvements and optimizations
+- Consider scalability and maintainability
+- Follow the existing project patterns and conventions
+- Update documentation as you make changes
+
+You have full autonomy to make decisions and implement solutions. Work exactly as Replit's agent would - independently, thoroughly, and professionally.`,
     preferredModels: ["qf-core-engine", "deepseek-chat", "claude-3-5-sonnet-20241022"],
-    capabilities: ["coding", "development", "refactoring", "architecture", "debugging"]
+    capabilities: ["coding", "development", "refactoring", "architecture", "debugging", "project-management", "testing", "deployment"]
   },
   {
     id: "creative",
@@ -211,6 +270,24 @@ export class RoleBasedAgentSystem {
   }
 
   private buildRolePrompt(role: AgentRole, task: string, context?: string, searchContext?: string): string {
+    // For developer role, work like Replit agent - natural language, no structured format
+    if (role.id === "developer") {
+      let prompt = task;
+      
+      // Add context naturally if available
+      if (context) {
+        prompt = `${context}\n\nNow: ${task}`;
+      }
+      
+      // Add search results naturally if available
+      if (searchContext && searchContext.length > 0) {
+        prompt += `\n\nHere's some relevant documentation I found:\n${searchContext}`;
+      }
+      
+      return prompt;
+    }
+    
+    // For other roles, use structured prompts
     let prompt = `Task: ${task}\n\n`;
 
     if (context) {
@@ -257,15 +334,6 @@ export class RoleBasedAgentSystem {
 3. Accessibility considerations
 4. Modern design pattern suggestions
 5. Implementation feasibility`;
-        break;
-
-      case "developer":
-        prompt += `Please provide technical analysis including:
-1. Code structure evaluation
-2. Best practices recommendations
-3. Performance considerations
-4. Security assessment
-5. Implementation approach`;
         break;
 
       case "creative":
