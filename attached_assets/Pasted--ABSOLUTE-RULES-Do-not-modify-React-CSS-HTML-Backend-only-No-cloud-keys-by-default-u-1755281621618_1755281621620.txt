@@ -1,0 +1,247 @@
+
+**ABSOLUTE RULES**
+
+* Do **not** modify React/CSS/HTML. Backend only.
+* No cloud keys by default; use key-less retrieval.
+* Never reveal chain-of-thought. Provide a short `reasoning_summary` only.
+* Always return HTTP 200 with a structured JSON body; on failure set `"error"`.
+
+### Objective
+
+Implement a production-ready **Normal Mode** pipeline and agent engine for **Q-Eli S1** that:
+
+1. Searches the open web (key-less), fetches, cleans, ranks, summarizes
+2. Applies logic/math reasoning when applicable
+3. Orchestrates **six agents** (Researcher, Strategic Analyst, Critical Evaluator, UX/UI Designer, Full-Stack Developer, Creative Director) with clear contracts
+4. Adds advanced capabilities: **Replayable Reasoning (sanitized)**, **Adaptive Style**, **Self-Critique**, **Independent Agent Memory**, **Bias Disclosure**, **Worldview Simulation**, **Real-time Sliders** (ethics/emotion/aggression/logic-depth), **Agent Fusion**, **Scheduled Autonomy** (local timer jobs)
+5. Enforces **answer-first** for definitional/factual questions and **no self-intro** unless explicitly asked
+
+---
+
+## Deliverables (exact tree)
+
+```
+backend/
+  main.py                         # FastAPI app; mounts routes below
+  qf_core/
+    runner.py                     # Request orchestrator (Normal Mode)
+    plan.py                       # Intent detection, role routing, worldview & sliders
+    search.py                     # duckduckgo_search text
+    fetch.py                      # httpx async fetch with timeouts/headers
+    extract.py                    # trafilatura/bs4 clean, chunk, dedupe
+    rank.py                       # BM25 + MiniLM rerank, domain diversity
+    summarize.py                  # DistilBART/T5-small fact pack
+    reason.py                     # SymPy math + simple logic checks
+    compose.py                    # Answer composer templates per intent
+    redact.py                     # Strip self-intro; sanitize; reasoning_summary only
+    score.py                      # Confidence 0..1 from diversity/agreement/validation
+    startup.py                    # Warm-up, model load, health checks
+  agents/
+    researcher.py                 # plan/execute/validate/render
+    strategist.py                 # SWOT/PEST/Porter/comparison frameworks
+    evaluator.py                  # flaw, risk, contradiction maps
+    uiux.py                       # layout tree, a11y checks, Tailwind/React hints
+    dev.py                        # API spec, code scaffolds, tests
+    creative.py                   # concepts, narratives, brand guardrails
+    fusion.py                     # compose multi-agent pipelines
+  cognition/
+    reflection.py                 # self-critique loop (2 passes max)
+    replay.py                     # replayable reasoning timeline (sanitized stages)
+    persona.py                    # adaptive style from user fingerprint
+    worldview.py                  # constraints/rulesets for belief/worldview simulation
+    ethics.py                     # sliders: ethics/emotion/aggression/logic_depth
+    bias.py                       # bias detection + disclosure block
+    memory/
+      agent_mem.py                # per-agent vector/kv memories
+      user_style.py               # user writing/thinking style vectors
+  jobs/
+    scheduler.py                  # local in-process scheduler for saved queries
+  config/
+    normal_mode.json              # tunables (search_count, timeouts, sliders bounds)
+  tests/
+    test_health.py
+    test_definition_no_selfintro.py
+    test_agents_min.py
+    test_fusion_pipeline.py
+    test_scheduler.py
+requirements.txt
+README.md
+```
+
+---
+
+## Routes (keep existing ones; add as listed)
+
+* `POST /qf-core/ask`
+  Body: `{ "query": str, "roles"?: [str], "worldview"?: str, "sliders"?: {"ethics":0..1,"emotion":0..1,"aggression":0..1,"logic_depth":0..1} }`
+  Returns 200 JSON:
+
+  ```json
+  {
+    "answer": "string",
+    "bullets": ["..."],
+    "sources": [{"title":"","url":"","snippet":""}],
+    "reasoning_summary": "1–2 sentences",
+    "confidence": 0.0,
+    "replay_timeline": [{"stage":"search","note":"..."}],  // sanitized; no chain-of-thought
+    "bias_disclosure": "short statement if detected",
+    "used_roles": ["researcher","strategist"],
+    "error": null
+  }
+  ```
+
+* `GET /qf-core/health` → `{status:"ok", retriever:"ok", summarizer:"ok", reasoner:"ok", agents:["..."]}`
+
+* `POST /qf-core/save-job` (Scheduled Autonomy)
+  Body: `{ "query": str, "cron": "*/30 * * * *", "roles"?: [str] }`
+  → store locally; jobs/scheduler runs it and persists results to a local file/db.
+  **Note:** scheduler is in-process; no external services; keep safe and quiet.
+
+---
+
+## Key Behaviors
+
+### A) Intent + Policy (plan.py)
+
+* **Definition/Factual triggers**: `/^(what|who|when|where) is\b|^define\b|^(explain|describe)\b/i`
+  → `intent='definition'`, `retrieval_required=True`, `min_sources=3`, `writer.temperature=0.2`.
+* **Answer-first**: first sentence must directly define or answer the entity.
+* **No self-intro**: unless user asks about QuantaFONS/Q-Eli/about you.
+* **Worldview**: if provided, load a constraint set from `cognition/worldview.py` (style/assumption toggles), but never let it override factual accuracy.
+* **Sliders**: pass normalized params into `compose.py` and agents for tone and depth.
+
+### B) Retrieval Pipeline
+
+* `search.py`: `duckduckgo_search.DDGS().text(query, max_results=15..20)`
+* `fetch.py`: `httpx.AsyncClient`, desktop UA, 8s timeout per URL, 20s cap total
+* `extract.py`: `trafilatura.extract` → fallback `bs4`; chunk \~900 tokens with 150 overlap; dedupe by cosine > 0.90
+* `rank.py`: embeddings `sentence-transformers all-MiniLM-L6-v2` + BM25 hybrid; keep top 6 chunks from ≥3 domains
+* `summarize.py`: distilbart/t5-small to 2–4 sentences per chunk → fact pack
+
+### C) Reasoning (reason.py)
+
+* **Math**: SymPy; parse, solve, verify; format steps compactly (not chain-of-thought).
+* **Logic**: simple premise→inference→conclusion structure; flag common fallacies.
+
+### D) Agents (each: `plan() → execute() → validate() → render()`)
+
+* **researcher.py**: uses retrieval stack; outputs fact pack + citation list
+* **strategist.py**: `framework=SWOT|PEST|Porter|Compare`; fills with evidence tags
+* **evaluator.py**: builds claim graph; flags contradictions/risks; proposes fixes
+* **uiux.py**: layout tree, accessibility checks, Tailwind/React hints (code is optional)
+* **dev.py**: API schema, FastAPI/Node scaffolds, minimal tests
+* **creative.py**: concepts, message maps, copy variants with tone options
+
+### E) Advanced Capabilities
+
+* **reflection.py**: self-critique loop; max 2 passes; can request a second retrieval round; target confidence ≥ 0.75
+* **replay.py**: record sanitized stages with timestamps (`search`, `rank`, `compose`, `critique`, `revise`); never record token-by-token thoughts
+* **persona.py**: build a user style vector from previous accepted outputs; adapt phrasing and structure
+* **worldview\.py**: lightweight rules—lexicon emphasis, assumptions framing; always subordinate to factual checks
+* **ethics.py**: slider guardrails—aggression caps phrasing; ethics toggles caution level; logic\_depth boosts structure/definitions
+* **bias.py**: detect source monoculture; emit short disclosure if imbalance detected
+* **agent\_mem.py / user\_style.py**: simple local KV + vector memory (faiss/sqlite); per-agent incremental memory shards
+* **fusion.py**: orchestrate multi-agent pipelines, e.g., Researcher → Strategist → Evaluator, with typed handoffs
+
+### F) Composer + Redaction
+
+* `compose.py`:
+
+  * **definition** template: direct definition (≤80 words) → context (≤90) → limitations/variants (≤90) → bullets (3–6) → citations
+  * **analysis/strategy**: argument map → recommendation → evidence bullets → citations
+  * **dev/design**: spec → outline → snippet → next steps
+* `redact.py`:
+
+  * `strip_self_intro()` removes openings like “I am…/We are…/As an AI…”
+  * `enforce_answer_first()` prepends a direct answer if the first sentence meanders
+  * Never emit raw chain-of-thought; keep `reasoning_summary` only
+
+### G) Scoring (score.py)
+
+* `confidence = 0.35*domain_diversity + 0.35*agreement + 0.30*validation_flag`
+* Domain diversity = unique domains / 4 capped to 1
+* Agreement = avg cosine similarity among top chunks (normalized)
+* Validation flag = 1 if math/logic checks passed or sources ≥ 3, else 0
+
+---
+
+## Tests (must pass)
+
+`tests/test_health.py`
+
+* GET /qf-core/health → `status=="ok"`
+
+`tests/test_definition_no_selfintro.py`
+
+* POST "what is chatgpt?" →
+
+  * answer starts with “ChatGPT is…”
+  * sources ≥ 3; unique domains ≥ 3
+  * no “I am/We are/Our platform/QuantaFONS” in body
+  * confidence ≥ 0.6
+
+`tests/test_agents_min.py`
+
+* POST "Do a SWOT of Tesla" with roles=\["strategist","researcher"] → bullets present; citations present
+* POST "Refactor this function …" with roles=\["dev"] → returns code block + explanation
+
+`tests/test_fusion_pipeline.py`
+
+* roles=\["researcher","strategist","evaluator"] on a market prompt → pipeline outputs recommendation + risk list + citations
+
+`tests/test_scheduler.py`
+
+* save-job with cron `"*/30 * * * *"` → scheduler persists a result file after a tick (mocked time)
+
+---
+
+## requirements.txt
+
+```
+fastapi
+uvicorn
+httpx
+duckduckgo_search
+trafilatura
+beautifulsoup4
+sentence-transformers
+faiss-cpu
+scikit-learn
+sympy
+transformers
+accelerate
+torch
+pydantic
+python-crontab
+```
+
+---
+
+## README quick start
+
+```
+pip install -r requirements.txt
+uvicorn backend.main:app --port 8000
+
+# health
+curl http://127.0.0.1:8000/qf-core/health
+
+# ask (normal mode; roles optional)
+curl -X POST http://127.0.0.1:8000/qf-core/ask \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"what is swot analysis?", "roles":["researcher","strategist"]}'
+```
+
+---
+
+## Acceptance Criteria
+
+1. Definitional queries answer directly first, with ≥3 citations, **no self-intro**.
+2. Agents execute with clear `plan/execute/validate/render` outputs.
+3. Fusion pipelines work and return combined results.
+4. Replay timeline is present and sanitized.
+5. Sliders/worldview alter tone and framing without breaking factual accuracy.
+6. Scheduler stores results locally on cadence.
+7. All tests pass; no HTTP 500 anywhere.
+
+**Implement this exactly. Keep UI untouched.**

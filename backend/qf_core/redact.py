@@ -1,125 +1,157 @@
-"""Redaction to remove internal thoughts and chain-of-thought"""
+"""
+Redactor - Strips self-introduction and enforces answer-first
+"""
+
 import re
+import logging
+from typing import Optional
 
-def redact_internal_thoughts(text: str) -> str:
-    """
-    Remove any internal thoughts or chain-of-thought from output
-    """
-    if not text:
-        return text
-    
-    # Patterns to remove
-    thought_patterns = [
-        r'Let me think.*?\.',
-        r'I need to.*?\.',
-        r'First,? I.*?\.',
-        r'Now I.*?\.',
-        r'Hmm,.*?\.',
-        r'Actually,.*?\.',
-        r'Wait,.*?\.',
-        r'Oh,.*?\.',
-        r'Internal thought:.*?\.',
-        r'Chain of thought:.*?\.',
-        r'Deliberating.*?\.',
-        r'Considering.*?\.'
-    ]
-    
-    cleaned = text
-    for pattern in thought_patterns:
-        cleaned = re.sub(pattern, '', cleaned, flags=re.IGNORECASE)
-    
-    # Remove multiple spaces and clean up
-    cleaned = re.sub(r'\s+', ' ', cleaned)
-    cleaned = re.sub(r'\s+([.,!?])', r'\1', cleaned)
-    
-    return cleaned.strip()
+logger = logging.getLogger(__name__)
 
-def create_reasoning_summary(intent: str, reasoning_data: dict = None) -> str:
-    """
-    Create a 1-2 sentence high-level reasoning summary
-    """
-    if intent == 'definition':
-        source_count = reasoning_data.get('source_count', 0) if reasoning_data else 0
-        return f"Extracted definition from {source_count} authoritative sources." if source_count else "Compiled definition from available knowledge."
-    elif intent == 'factual':
-        return "Retrieved factual information from verified sources."
-    elif intent == 'math':
-        return "Applied mathematical analysis to solve the equation systematically."
-    elif intent == 'logic':
-        return "Analyzed the logical structure to evaluate validity and identify potential fallacies."
-    elif intent == 'analysis':
-        return "Synthesized multiple perspectives to provide comprehensive analysis."
-    elif intent == 'research':
-        source_count = reasoning_data.get('source_count', 0) if reasoning_data else 0
-        if source_count > 0:
-            return f"Analyzed {source_count} sources to extract relevant information and identify key patterns."
-        return "Synthesized information from multiple sources to provide comprehensive insights."
-    else:
-        return "Processed the query to provide a relevant response."
-
-def strip_self_intro(text: str) -> str:
-    """
-    Remove or rewrite opening self-introductions
-    """
-    if not text:
+class Redactor:
+    """Redacts self-introduction and enforces answer-first policy"""
+    
+    def __init__(self):
+        # Patterns to remove
+        self.self_intro_patterns = [
+            r'^I am [^.]+\.',
+            r'^We are [^.]+\.',
+            r'^As an? AI[^.]+\.',
+            r'^QuantaFONS[^.]+\.',
+            r'^Q-Eli[^.]+\.',
+            r'^This platform[^.]+\.',
+            r'^Our system[^.]+\.',
+            r'^Hello[,!]\s*I[^.]+\.',
+            r'^Hi[,!]\s*I[^.]+\.',
+        ]
+        
+        # Patterns that indicate meandering starts
+        self.meandering_patterns = [
+            r'^(Well|So|Now|Actually|Basically|You see)[,\s]',
+            r'^Let me (explain|tell you|help you understand)',
+            r'^To answer your question',
+            r'^That\'s an? (good|great|interesting) question',
+        ]
+    
+    async def redact(self, text: str, intent: str) -> str:
+        """
+        Redact text and enforce policies
+        
+        Args:
+            text: Original text
+            intent: Intent type (definition, analysis, etc.)
+            
+        Returns:
+            Redacted text
+        """
+        # Strip self-introduction
+        text = self.strip_self_intro(text)
+        
+        # Enforce answer-first for definitions
+        if intent == "definition":
+            text = self.enforce_answer_first(text)
+        
+        # Clean up any remaining issues
+        text = self.clean_text(text)
+        
         return text
     
-    # Patterns to remove entirely
-    self_intro_patterns = [
-        r'^(I am|I\'m|We are|Our (AI|platform)|As an AI)[^.]*\.',
-        r'^(Hello|Hi),?\s+(I am|I\'m|this is)[^.]*\.',
-        r'^(QuantaFONS|Q-Eli)[^.]*\.',
-        r'^\s*(Let me introduce|Allow me to introduce)[^.]*\.',
-        r'^(My name is|I\'m called)[^.]*\.'
-    ]
+    def strip_self_intro(self, text: str) -> str:
+        """Remove self-introduction patterns"""
+        
+        lines = text.split('\n')
+        cleaned_lines = []
+        
+        for line in lines:
+            line_stripped = line.strip()
+            
+            # Check if line starts with self-intro pattern
+            is_self_intro = False
+            for pattern in self.self_intro_patterns:
+                if re.match(pattern, line_stripped, re.IGNORECASE):
+                    is_self_intro = True
+                    # Try to salvage the rest of the line
+                    match = re.match(pattern, line_stripped, re.IGNORECASE)
+                    if match:
+                        remainder = line_stripped[match.end():].strip()
+                        if remainder:
+                            line_stripped = remainder
+                        else:
+                            break
+                    break
+            
+            if not is_self_intro or line_stripped:
+                cleaned_lines.append(line_stripped)
+        
+        return '\n'.join(cleaned_lines)
     
-    cleaned = text
-    for pattern in self_intro_patterns:
-        cleaned = re.sub(pattern, '', cleaned, flags=re.IGNORECASE | re.MULTILINE)
+    def enforce_answer_first(self, text: str) -> str:
+        """Ensure answer comes first for definition queries"""
+        
+        # Check if text starts with meandering
+        first_sentence = text.split('.')[0] if '.' in text else text
+        
+        for pattern in self.meandering_patterns:
+            if re.match(pattern, first_sentence, re.IGNORECASE):
+                # Remove meandering start
+                text = re.sub(pattern, '', text, count=1, flags=re.IGNORECASE)
+                break
+        
+        # Ensure it starts with the actual answer
+        if not self._starts_with_definition(text):
+            # Try to find the definition in the text
+            definition = self._extract_definition(text)
+            if definition:
+                # Move definition to the front
+                text = definition + "\n\n" + text.replace(definition, "")
+        
+        return text.strip()
     
-    # Remove multiple spaces and clean up
-    cleaned = re.sub(r'\s+', ' ', cleaned)
-    cleaned = re.sub(r'^\s+', '', cleaned)
+    def clean_text(self, text: str) -> str:
+        """Final cleanup of text"""
+        
+        # Remove multiple spaces
+        text = re.sub(r'\s+', ' ', text)
+        
+        # Remove multiple newlines
+        text = re.sub(r'\n{3,}', '\n\n', text)
+        
+        # Ensure proper sentence ending
+        if text and not text[-1] in '.!?':
+            text += '.'
+        
+        return text.strip()
     
-    return cleaned.strip()
-
-def enforce_answer_first(text: str, query: str, intent: str) -> str:
-    """
-    Ensure the first sentence directly answers the query
-    """
-    if not text or intent not in ['definition', 'factual']:
-        return text
+    def _starts_with_definition(self, text: str) -> bool:
+        """Check if text starts with a definition"""
+        
+        # Patterns that indicate a definition start
+        definition_starts = [
+            r'^[A-Z][^.]+\s+is\s+',
+            r'^[A-Z][^.]+\s+are\s+',
+            r'^[A-Z][^.]+\s+refers to\s+',
+            r'^[A-Z][^.]+\s+means\s+',
+            r'^[A-Z][^.]+\s+describes\s+',
+        ]
+        
+        first_sentence = text.split('.')[0] if '.' in text else text
+        
+        for pattern in definition_starts:
+            if re.match(pattern, first_sentence):
+                return True
+        
+        return False
     
-    # Extract the subject of the query
-    query_lower = query.lower()
-    subject_match = re.search(r'what is\s+(.+?)(\?|$)', query_lower)
-    if not subject_match:
-        subject_match = re.search(r'who is\s+(.+?)(\?|$)', query_lower)
-    if not subject_match:
-        subject_match = re.search(r'define\s+(.+?)(\?|$)', query_lower)
-    
-    if not subject_match:
-        return text
-    
-    subject = subject_match.group(1).strip()
-    
-    # Check if the text starts with a direct answer
-    text_lower = text.lower()
-    if subject in text_lower[:100]:  # Check first ~100 chars
-        return text
-    
-    # If not, prepend a direct answer
-    article = 'an' if subject[0] in 'aeiou' else 'a'
-    if intent == 'definition':
-        if 'who' in query_lower:
-            prepend = f"{subject.title()} is "
-        else:
-            prepend = f"{subject.title()} is {article} "
-    else:
-        prepend = f"The answer is: "
-    
-    # Only prepend if text doesn't already start with subject
-    if not text_lower.startswith(subject):
-        text = prepend + text[0].lower() + text[1:] if text else prepend
-    
-    return text
+    def _extract_definition(self, text: str) -> Optional[str]:
+        """Try to extract a definition from the text"""
+        
+        # Look for sentences with "is" that might be definitions
+        sentences = text.split('.')
+        
+        for sentence in sentences:
+            if ' is ' in sentence or ' are ' in sentence:
+                # Check if it looks like a definition
+                if not any(word in sentence.lower() for word in ['i am', 'we are', 'this is', 'that is']):
+                    return sentence.strip() + '.'
+        
+        return None

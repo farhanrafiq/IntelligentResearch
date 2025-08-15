@@ -1,79 +1,117 @@
-"""Startup checks and model warming"""
-import json
-import os
-from pathlib import Path
-from sentence_transformers import SentenceTransformer
-from transformers import pipeline
-import torch
+"""
+Startup - Model initialization and health checks
+"""
 
-# Singleton instances
-_embeddings_model = None
-_summarizer_model = None
-_config = None
+import logging
+import asyncio
+from typing import Dict, Any
 
-def load_config():
-    """Load configuration from JSON file"""
-    global _config
-    if _config is None:
-        config_path = Path(__file__).parent.parent / "config" / "normal_mode.json"
-        with open(config_path, 'r') as f:
-            _config = json.load(f)
-    return _config
+logger = logging.getLogger(__name__)
 
-def get_embeddings_model():
-    """Get or initialize embeddings model"""
-    global _embeddings_model
-    if _embeddings_model is None:
-        config = load_config()
-        model_name = config["embeddings"]["model"]
-        print(f"Loading embeddings model: {model_name}")
-        _embeddings_model = SentenceTransformer(model_name)
-    return _embeddings_model
+# Global model cache
+models_loaded = False
 
-def get_summarizer():
-    """Get or initialize summarizer model"""
-    global _summarizer_model
-    if _summarizer_model is None:
-        config = load_config()
-        model_name = config["summarize"]["model"]
-        print(f"Loading summarizer model: {model_name}")
-        device = 0 if torch.cuda.is_available() else -1
-        _summarizer_model = pipeline(
-            "summarization",
-            model=model_name,
-            device=device,
-            max_length=config["summarize"]["max_tokens"],
-            min_length=config["summarize"]["min_length"]
-        )
-    return _summarizer_model
-
-def warmup():
-    """Warm up all models and check environment"""
-    print("Warming up Q-Eli S1 Normal Mode...")
+async def initialize_models():
+    """Initialize all required models and systems"""
+    global models_loaded
     
-    # Load config
-    config = load_config()
-    print("✓ Configuration loaded")
+    if models_loaded:
+        return
     
-    # Warm up embeddings
-    embeddings = get_embeddings_model()
-    test_embedding = embeddings.encode("test query")
-    print(f"✓ Embeddings model ready (dim={len(test_embedding)})")
+    logger.info("Initializing Q-Eli S1 models...")
     
-    # Warm up summarizer
-    summarizer = get_summarizer()
-    test_summary = summarizer("This is a test document for warming up the model.", max_length=50, min_length=10)
-    print("✓ Summarizer model ready")
-    
-    print("Q-Eli S1 Normal Mode ready!")
-    return True
+    try:
+        # Initialize components (in production, this would load actual models)
+        # For now, we're using lightweight alternatives
+        
+        # Verify imports
+        import duckduckgo_search
+        import httpx
+        import trafilatura
+        import bs4
+        import sklearn
+        import sympy
+        import numpy
+        
+        logger.info("Core dependencies verified")
+        
+        # Warm up search
+        from backend.qf_core.search import WebSearcher
+        searcher = WebSearcher()
+        
+        # Test search capability
+        test_results = await searcher.search("test", max_results=1)
+        logger.info(f"Search test: {'OK' if test_results else 'FAILED'}")
+        
+        models_loaded = True
+        logger.info("Q-Eli S1 models initialized successfully")
+        
+    except Exception as e:
+        logger.error(f"Failed to initialize models: {str(e)}")
+        raise
 
-def health():
-    """Check health status of all components"""
+async def health_check() -> Dict[str, Any]:
+    """Perform health check on all systems"""
+    
     status = {
         "status": "ok",
-        "retriever": "ok" if _embeddings_model is not None else "not_loaded",
-        "summarizer": "ok" if _summarizer_model is not None else "not_loaded",
-        "reasoner": "ok"  # SymPy doesn't need initialization
+        "retriever": "unknown",
+        "summarizer": "unknown",
+        "reasoner": "unknown",
+        "agents": []
     }
+    
+    try:
+        # Check retriever (search)
+        from backend.qf_core.search import WebSearcher
+        searcher = WebSearcher()
+        status["retriever"] = "ok"
+    except:
+        status["retriever"] = "error"
+    
+    try:
+        # Check summarizer
+        from backend.qf_core.summarize import Summarizer
+        summarizer = Summarizer()
+        status["summarizer"] = "ok"
+    except:
+        status["summarizer"] = "error"
+    
+    try:
+        # Check reasoner
+        from backend.qf_core.reason import Reasoner
+        reasoner = Reasoner()
+        status["reasoner"] = "ok"
+    except:
+        status["reasoner"] = "error"
+    
+    # Check agents
+    agent_list = ["researcher", "strategist", "evaluator", "uiux", "dev", "creative"]
+    for agent in agent_list:
+        try:
+            # Just check if agent can be imported
+            if agent == "researcher":
+                from backend.agents.researcher import ResearcherAgent
+            elif agent == "strategist":
+                from backend.agents.strategist import StrategistAgent
+            elif agent == "evaluator":
+                from backend.agents.evaluator import EvaluatorAgent
+            elif agent == "uiux":
+                from backend.agents.uiux import UIUXAgent
+            elif agent == "dev":
+                from backend.agents.dev import DeveloperAgent
+            elif agent == "creative":
+                from backend.agents.creative import CreativeAgent
+            
+            status["agents"].append(agent)
+        except:
+            pass
+    
+    # Overall status
+    if status["retriever"] == "error" or status["summarizer"] == "error" or status["reasoner"] == "error":
+        status["status"] = "degraded"
+    
+    if not status["agents"]:
+        status["status"] = "error"
+    
     return status

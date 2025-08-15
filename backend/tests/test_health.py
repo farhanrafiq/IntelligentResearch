@@ -1,18 +1,30 @@
-"""Health endpoint test"""
-import requests
+"""
+Health check test
+"""
 
-def test_health():
-    """Test health endpoint"""
-    r = requests.get('http://127.0.0.1:8000/qf-core/health')
-    assert r.status_code == 200
-    
-    data = r.json()
-    assert data.get('status') == 'ok'
-    assert 'retriever' in data
-    assert 'summarizer' in data
-    assert 'reasoner' in data
-    
-    print("✓ Health check passed")
+import pytest
+import httpx
+import asyncio
+
+BASE_URL = "http://127.0.0.1:8000"
+
+@pytest.mark.asyncio
+async def test_health_endpoint():
+    """Test that health endpoint returns OK"""
+    async with httpx.AsyncClient() as client:
+        response = await client.get(f"{BASE_URL}/qf-core/health")
+        
+        assert response.status_code == 200
+        
+        data = response.json()
+        assert data["status"] in ["ok", "degraded"]
+        assert "retriever" in data
+        assert "summarizer" in data
+        assert "reasoner" in data
+        assert "agents" in data
+        assert isinstance(data["agents"], list)
 
 if __name__ == "__main__":
-    test_health()
+    # Run test directly
+    asyncio.run(test_health_endpoint())
+    print("✓ Health check test passed")

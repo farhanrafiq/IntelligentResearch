@@ -1,93 +1,143 @@
-"""Confidence scoring based on source quality and agreement"""
+"""
+Confidence Scorer - Calculates confidence scores
+"""
+
+import logging
 from typing import List, Dict, Any
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 import numpy as np
 
-def calculate_confidence(
-    sources: List[Dict[str, Any]],
-    chunks: List[Dict[str, Any]],
-    reasoning_result: Dict[str, Any] = None
-) -> float:
-    """
-    Calculate confidence score (0-1) based on:
-    - Source diversity
-    - Content agreement
-    - Reasoning validation
-    """
-    
-    # Base confidence
-    confidence = 0.5
-    
-    # Source diversity score (0.3 weight)
-    if sources:
-        unique_domains = set()
-        for source in sources:
-            url = source.get('url', '')
-            if '/' in url:
-                domain = url.split('/')[2]
-                unique_domains.add(domain)
-        
-        diversity_score = min(len(unique_domains) / 3.0, 1.0)  # Max at 3+ domains
-        confidence += 0.3 * diversity_score
-    
-    # Content agreement score (0.4 weight)
-    if chunks and len(chunks) > 1:
-        # Check similarity of top chunks
-        scores = [c.get('score', 0) for c in chunks[:3]]
-        if scores:
-            # High agreement if top scores are similar
-            score_variance = np.var(scores) if len(scores) > 1 else 0
-            agreement_score = 1.0 - min(score_variance * 2, 1.0)  # Lower variance = higher agreement
-            confidence += 0.4 * agreement_score
-    
-    # Reasoning validation (0.3 weight)
-    if reasoning_result:
-        if reasoning_result.get('type') == 'math':
-            # Math problems have high confidence if solved
-            if reasoning_result.get('result') and reasoning_result['result'] != "Unable to solve":
-                confidence += 0.3
-        elif reasoning_result.get('type') == 'logic':
-            # Logic problems have confidence based on validity
-            if reasoning_result.get('validity') in ['valid', 'potentially valid']:
-                confidence += 0.3
-            elif reasoning_result.get('validity') == 'invalid':
-                confidence += 0.15  # Still some confidence in identifying invalidity
-    else:
-        # Default validation score for research queries
-        if sources and len(sources) >= 2:
-            confidence += 0.15
-    
-    # Ensure confidence is in [0, 1]
-    return min(max(confidence, 0.1), 0.95)  # Never 0 or 1
+logger = logging.getLogger(__name__)
 
-def assess_source_quality(source: Dict[str, Any]) -> float:
-    """
-    Assess quality of individual source
-    Returns score 0-1
-    """
-    score = 0.5  # Base score
+class ConfidenceScorer:
+    """Calculates confidence scores for responses"""
     
-    url = source.get('url', '')
+    def __init__(self):
+        self.tfidf = TfidfVectorizer(max_features=100, stop_words='english')
+        
+        # Weights for confidence calculation
+        self.weights = {
+            "domain_diversity": 0.35,
+            "agreement": 0.35,
+            "validation": 0.30
+        }
     
-    # Trusted domains get higher scores
-    trusted_domains = [
-        '.gov', '.edu', '.org',
-        'wikipedia.org', 'britannica.com',
-        'nature.com', 'science.org',
-        'arxiv.org', 'pubmed.gov'
-    ]
+    async def calculate(self, sources: List[Dict[str, Any]], answer: str) -> float:
+        """
+        Calculate confidence score
+        
+        Args:
+            sources: List of sources used
+            answer: Generated answer
+            
+        Returns:
+            Confidence score between 0 and 1
+        """
+        if not sources:
+            return 0.3  # Low confidence without sources
+        
+        # Calculate domain diversity
+        domain_diversity = self._calculate_domain_diversity(sources)
+        
+        # Calculate agreement between sources
+        agreement = self._calculate_agreement(sources)
+        
+        # Calculate validation flag
+        validation = self._calculate_validation(sources, answer)
+        
+        # Weighted average
+        confidence = (
+            self.weights["domain_diversity"] * domain_diversity +
+            self.weights["agreement"] * agreement +
+            self.weights["validation"] * validation
+        )
+        
+        # Ensure within bounds
+        confidence = max(0.0, min(1.0, confidence))
+        
+        logger.info(f"Confidence score: {confidence:.2f} (diversity:{domain_diversity:.2f}, agreement:{agreement:.2f}, validation:{validation:.2f})")
+        
+        return confidence
     
-    for domain in trusted_domains:
-        if domain in url:
-            score += 0.3
-            break
+    def _calculate_domain_diversity(self, sources: List[Dict[str, Any]]) -> float:
+        """Calculate domain diversity score"""
+        
+        domains = set()
+        for source in sources:
+            domain = source.get("domain", source.get("url", ""))
+            if domain:
+                domains.add(domain)
+        
+        # Normalize to 0-1 (cap at 4 unique domains for full score)
+        diversity_score = min(len(domains) / 4, 1.0)
+        
+        return diversity_score
     
-    # Check for HTTPS
-    if url.startswith('https://'):
-        score += 0.1
+    def _calculate_agreement(self, sources: List[Dict[str, Any]]) -> float:
+        """Calculate agreement between sources"""
+        
+        if len(sources) < 2:
+            return 0.5  # Neutral if only one source
+        
+        try:
+            # Extract text from sources
+            texts = []
+            for source in sources[:5]:  # Limit to top 5
+                text = source.get("snippet", source.get("text", ""))
+                if text:
+                    texts.append(text)
+            
+            if len(texts) < 2:
+                return 0.5
+            
+            # Calculate pairwise similarity
+            tfidf_matrix = self.tfidf.fit_transform(texts)
+            similarities = cosine_similarity(tfidf_matrix)
+            
+            # Get average similarity (excluding diagonal)
+            n = len(similarities)
+            total_similarity = 0
+            count = 0
+            
+            for i in range(n):
+                for j in range(i+1, n):
+                    total_similarity += similarities[i][j]
+                    count += 1
+            
+            avg_similarity = total_similarity / count if count > 0 else 0.5
+            
+            # High similarity means high agreement
+            return float(avg_similarity)
+            
+        except Exception as e:
+            logger.error(f"Error calculating agreement: {str(e)}")
+            return 0.5
     
-    # Check snippet quality
-    snippet = source.get('snippet', '')
-    if len(snippet) > 50:
-        score += 0.1
-    
-    return min(score, 1.0)
+    def _calculate_validation(self, sources: List[Dict[str, Any]], answer: str) -> float:
+        """Calculate validation score"""
+        
+        # Base validation on source count and answer length
+        validation_score = 0.0
+        
+        # More sources = higher validation
+        if len(sources) >= 3:
+            validation_score += 0.5
+        elif len(sources) >= 2:
+            validation_score += 0.3
+        elif len(sources) >= 1:
+            validation_score += 0.1
+        
+        # Substantial answer = higher validation
+        if len(answer) > 200:
+            validation_score += 0.3
+        elif len(answer) > 100:
+            validation_score += 0.2
+        elif len(answer) > 50:
+            validation_score += 0.1
+        
+        # Check if answer references sources
+        if any(domain in answer.lower() for source in sources for domain in [source.get("domain", "").lower()]):
+            validation_score += 0.2
+        
+        return min(validation_score, 1.0)

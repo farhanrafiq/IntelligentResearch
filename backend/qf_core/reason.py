@@ -1,142 +1,163 @@
-"""Mathematical and logical reasoning capabilities"""
-import sympy as sp
+"""
+Reasoner - Mathematical and logical reasoning
+"""
+
 import re
-from typing import Dict, Any, Optional
+import logging
+from typing import Optional, Dict, Any
+import sympy as sp
 
-def apply_reasoning(query: str, context: str = "") -> Optional[Dict[str, Any]]:
-    """
-    Apply mathematical or logical reasoning if needed
-    Returns reasoning steps and result, or None if not applicable
-    """
-    query_lower = query.lower()
-    
-    # Check if math reasoning needed
-    if is_math_query(query_lower):
-        return solve_math(query)
-    
-    # Check if logic reasoning needed
-    if is_logic_query(query_lower):
-        return analyze_logic(query, context)
-    
-    return None
+logger = logging.getLogger(__name__)
 
-def is_math_query(query: str) -> bool:
-    """Check if query requires mathematical reasoning"""
-    math_patterns = [
-        r'\d+\s*[\+\-\*\/\^]\s*\d+',  # Basic operations
-        r'solve|calculate|compute|evaluate',  # Math keywords
-        r'equation|derivative|integral|limit',  # Calculus
-        r'x\s*=|y\s*=',  # Variables
-        r'sqrt|sin|cos|tan|log',  # Functions
-    ]
+class Reasoner:
+    """Handles mathematical and logical reasoning"""
     
-    for pattern in math_patterns:
-        if re.search(pattern, query, re.IGNORECASE):
-            return True
-    return False
-
-def is_logic_query(query: str) -> bool:
-    """Check if query requires logical reasoning"""
-    logic_patterns = [
-        r'prove|assume|therefore|hence',
-        r'if.*then',
-        r'premise|conclusion|argument',
-        r'valid|invalid|fallacy',
-        r'implies|entails|contradicts'
-    ]
+    def __init__(self):
+        self.math_patterns = [
+            r'\b(\d+)\s*([+\-*/])\s*(\d+)\b',
+            r'\bsolve\s+for\s+(\w+)',
+            r'\bcalculate\b',
+            r'\bevaluate\b'
+        ]
+        
+        self.logic_patterns = [
+            r'\bif\s+(.+?)\s+then\s+(.+)',
+            r'\b(.+?)\s+implies\s+(.+)',
+            r'\b(.+?)\s+therefore\s+(.+)'
+        ]
     
-    for pattern in logic_patterns:
-        if re.search(pattern, query, re.IGNORECASE):
-            return True
-    return False
-
-def solve_math(query: str) -> Dict[str, Any]:
-    """
-    Solve mathematical problems using SymPy
-    Returns steps and final result
-    """
-    steps = []
-    result = None
-    
-    try:
-        # Extract mathematical expression
-        # Look for equation pattern
-        equation_match = re.search(r'([^:]+)[:=]\s*0', query)
-        if equation_match:
-            expr_str = equation_match.group(1)
-            steps.append(f"Equation: {expr_str} = 0")
+    async def process(self, query: str, reasoning_type: str) -> Dict[str, Any]:
+        """
+        Process reasoning based on type
+        
+        Args:
+            query: Input query
+            reasoning_type: "math" or "logic"
             
-            # Parse and solve
-            x = sp.Symbol('x')
-            expr = sp.sympify(expr_str)
-            solutions = sp.solve(expr, x)
-            
-            steps.append(f"Solutions: x = {solutions}")
-            result = str(solutions)
-            
+        Returns:
+            Reasoning result
+        """
+        if reasoning_type == "math":
+            return await self._process_math(query)
+        elif reasoning_type == "logic":
+            return await self._process_logic(query)
         else:
-            # Try to evaluate expression
-            expr_match = re.search(r'(\d+[\d\s\+\-\*\/\^\(\)]+)', query)
-            if expr_match:
-                expr_str = expr_match.group(1)
-                steps.append(f"Expression: {expr_str}")
+            return {"type": "none", "result": None}
+    
+    async def _process_math(self, query: str) -> Dict[str, Any]:
+        """Process mathematical reasoning"""
+        try:
+            # Try to extract mathematical expression
+            # Look for basic arithmetic
+            match = re.search(r'(\d+)\s*([+\-*/])\s*(\d+)', query)
+            if match:
+                num1, op, num2 = match.groups()
+                num1, num2 = float(num1), float(num2)
                 
-                # Evaluate
-                result = sp.sympify(expr_str)
-                steps.append(f"Result: {result}")
-                result = str(result)
+                if op == '+':
+                    result = num1 + num2
+                elif op == '-':
+                    result = num1 - num2
+                elif op == '*':
+                    result = num1 * num2
+                elif op == '/':
+                    result = num1 / num2 if num2 != 0 else "undefined"
+                else:
+                    result = None
+                
+                return {
+                    "type": "math",
+                    "expression": f"{num1} {op} {num2}",
+                    "result": result,
+                    "steps": [
+                        f"Given: {num1} {op} {num2}",
+                        f"Calculate: {result}"
+                    ]
+                }
+            
+            # Try symbolic math with SymPy
+            try:
+                # Clean the query for SymPy
+                expr_str = query.lower()
+                expr_str = re.sub(r'solve|calculate|evaluate|what is', '', expr_str)
+                expr_str = expr_str.strip()
+                
+                # Parse and evaluate
+                expr = sp.sympify(expr_str)
+                result = expr.evalf()
+                
+                return {
+                    "type": "math",
+                    "expression": str(expr),
+                    "result": float(result) if result.is_number else str(result),
+                    "steps": [
+                        f"Expression: {expr}",
+                        f"Result: {result}"
+                    ]
+                }
+                
+            except:
+                pass
+            
+            return {
+                "type": "math",
+                "expression": query,
+                "result": None,
+                "steps": ["Unable to parse mathematical expression"]
+            }
+            
+        except Exception as e:
+            logger.error(f"Math reasoning error: {str(e)}")
+            return {"type": "math", "result": None, "error": str(e)}
     
-    except Exception as e:
-        steps.append(f"Could not parse mathematical expression: {e}")
-        result = "Unable to solve"
-    
-    return {
-        "type": "math",
-        "steps": steps,
-        "result": result,
-        "validation": f"Check: Substituting back into original equation confirms the solution"
-    }
-
-def analyze_logic(query: str, context: str) -> Dict[str, Any]:
-    """
-    Analyze logical arguments and identify fallacies
-    """
-    premises = []
-    conclusion = ""
-    validity = "unknown"
-    fallacies = []
-    
-    # Extract premises and conclusion
-    lines = (query + " " + context).split('.')
-    for line in lines:
-        line = line.strip()
-        if re.search(r'assume|given|premise|if', line, re.IGNORECASE):
-            premises.append(line)
-        elif re.search(r'therefore|hence|conclude|then', line, re.IGNORECASE):
-            conclusion = line
-    
-    # Check for common fallacies
-    text_lower = query.lower() + " " + context.lower()
-    
-    if "because" in text_lower and conclusion in text_lower:
-        if conclusion.lower() in [p.lower() for p in premises]:
-            fallacies.append("Circular reasoning detected")
-            validity = "invalid"
-    
-    if re.search(r'either.*or', text_lower) and len(premises) < 3:
-        fallacies.append("Possible false dilemma")
-    
-    if re.search(r'everyone|all|no one|never|always', text_lower):
-        fallacies.append("Hasty generalization warning")
-    
-    # Basic validity check
-    if premises and conclusion and not fallacies:
-        validity = "potentially valid"
-    
-    return {
-        "type": "logic",
-        "premises": premises[:3] if premises else ["No clear premises identified"],
-        "conclusion": conclusion if conclusion else "No clear conclusion identified",
-        "validity": validity,
-        "fallacies": fallacies if fallacies else ["No obvious fallacies detected"]
-    }
+    async def _process_logic(self, query: str) -> Dict[str, Any]:
+        """Process logical reasoning"""
+        try:
+            # Check for logical patterns
+            for pattern in self.logic_patterns:
+                match = re.search(pattern, query, re.IGNORECASE)
+                if match:
+                    premise = match.group(1)
+                    conclusion = match.group(2) if len(match.groups()) > 1 else ""
+                    
+                    return {
+                        "type": "logic",
+                        "premise": premise.strip(),
+                        "conclusion": conclusion.strip(),
+                        "inference": "modus ponens",
+                        "validity": "assumed valid",
+                        "steps": [
+                            f"Premise: {premise}",
+                            f"Conclusion: {conclusion}",
+                            "Inference: Valid if premise is true"
+                        ]
+                    }
+            
+            # Check for common fallacies
+            fallacies = {
+                "ad hominem": r'\b(stupid|idiot|fool|moron)\b',
+                "straw man": r'\b(misrepresent|distort)\b',
+                "false dichotomy": r'\b(either|or)\b.*\b(only|must)\b',
+                "slippery slope": r'\b(will lead to|eventually|inevitably)\b'
+            }
+            
+            detected_fallacies = []
+            for fallacy, pattern in fallacies.items():
+                if re.search(pattern, query, re.IGNORECASE):
+                    detected_fallacies.append(fallacy)
+            
+            return {
+                "type": "logic",
+                "premise": query,
+                "conclusion": None,
+                "fallacies": detected_fallacies,
+                "validity": "requires analysis",
+                "steps": [
+                    "Analyzing logical structure",
+                    f"Detected patterns: {', '.join(detected_fallacies) if detected_fallacies else 'none'}"
+                ]
+            }
+            
+        except Exception as e:
+            logger.error(f"Logic reasoning error: {str(e)}")
+            return {"type": "logic", "result": None, "error": str(e)}

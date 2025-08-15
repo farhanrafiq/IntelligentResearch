@@ -1,123 +1,128 @@
-"""Extract and clean text from HTML pages"""
-import trafilatura
-from bs4 import BeautifulSoup
-from typing import List, Dict, Any
+"""
+Content Extractor - Extracts and cleans text from HTML
+"""
+
 import re
-import hashlib
-from .startup import load_config
+import logging
+from typing import List, Dict, Any
+from bs4 import BeautifulSoup
+import trafilatura
 
-def extract_text(html: str, url: str = "") -> str:
-    """
-    Extract clean text from HTML
-    Uses trafilatura with bs4 fallback
-    """
-    try:
-        # Try trafilatura first (best quality)
-        text = trafilatura.extract(
-            html,
-            include_comments=False,
-            include_tables=True,
-            deduplicate=True,
-            url=url
-        )
-        
-        if text and len(text) > 100:
-            return text
-    except:
-        pass
-    
-    # Fallback to BeautifulSoup
-    try:
-        soup = BeautifulSoup(html, 'html.parser')
-        
-        # Remove script and style elements
-        for script in soup(["script", "style", "nav", "header", "footer"]):
-            script.decompose()
-        
-        # Get text
-        text = soup.get_text()
-        
-        # Clean up whitespace
-        lines = (line.strip() for line in text.splitlines())
-        chunks = (phrase.strip() for line in lines for phrase in line.split("  "))
-        text = ' '.join(chunk for chunk in chunks if chunk)
-        
-        return text
-    except:
-        return ""
+logger = logging.getLogger(__name__)
 
-def chunk_text(text: str, chunk_size: int = 1000, overlap: int = 150) -> List[str]:
-    """
-    Split text into overlapping chunks
-    """
-    if not text:
-        return []
+class ContentExtractor:
+    """Extracts and cleans content from HTML"""
     
-    words = text.split()
-    chunks = []
+    def __init__(self):
+        self.chunk_size = 900  # tokens
+        self.chunk_overlap = 150
     
-    for i in range(0, len(words), chunk_size - overlap):
-        chunk = ' '.join(words[i:i + chunk_size])
-        if len(chunk) > 50:  # Minimum chunk size
-            chunks.append(chunk)
-    
-    return chunks
-
-def deduplicate_chunks(chunks: List[Dict[str, Any]], threshold: float = 0.9) -> List[Dict[str, Any]]:
-    """
-    Remove near-duplicate chunks using simple hash comparison
-    """
-    seen_hashes = set()
-    unique_chunks = []
-    
-    for chunk_data in chunks:
-        # Create a simple hash of normalized text
-        text = chunk_data.get('text', '').lower()
-        text = re.sub(r'\s+', ' ', text)  # Normalize whitespace
-        text_hash = hashlib.md5(text[:500].encode()).hexdigest()  # Hash first 500 chars
+    async def extract_all(self, fetched_content: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        Extract text from all fetched content
         
-        if text_hash not in seen_hashes:
-            seen_hashes.add(text_hash)
-            unique_chunks.append(chunk_data)
+        Args:
+            fetched_content: List of fetched HTML content
+            
+        Returns:
+            List of text chunks
+        """
+        all_chunks = []
+        
+        for content in fetched_content:
+            chunks = await self._extract_single(content)
+            all_chunks.extend(chunks)
+        
+        # Deduplicate by similarity
+        deduped = self._deduplicate_chunks(all_chunks)
+        
+        logger.info(f"Extracted {len(deduped)} chunks from {len(fetched_content)} pages")
+        return deduped
     
-    return unique_chunks
-
-def process_pages(pages: Dict[str, str]) -> List[Dict[str, Any]]:
-    """
-    Process multiple pages into chunks
-    Returns list of {text, url, source_title}
-    """
-    config = load_config()
-    extract_config = config["extract"]
-    
-    all_chunks = []
-    
-    for url, html in pages.items():
-        # Extract text
-        text = extract_text(html, url)
+    async def _extract_single(self, content: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """Extract text from a single page"""
+        html = content.get("content", "")
+        url = content.get("url", "")
+        title = content.get("title", "")
+        domain = content.get("domain", "")
+        
+        # Try trafilatura first
+        text = None
+        try:
+            text = trafilatura.extract(html)
+        except:
+            pass
+        
+        # Fallback to BeautifulSoup
+        if not text:
+            try:
+                soup = BeautifulSoup(html, "html.parser")
+                
+                # Remove script and style elements
+                for script in soup(["script", "style"]):
+                    script.decompose()
+                
+                text = soup.get_text()
+                
+                # Clean up text
+                lines = (line.strip() for line in text.splitlines())
+                chunks = (phrase.strip() for line in lines for phrase in line.split("  "))
+                text = ' '.join(chunk for chunk in chunks if chunk)
+                
+            except Exception as e:
+                logger.error(f"Error extracting text: {str(e)}")
+                return []
         
         if not text:
-            continue
+            return []
         
         # Chunk the text
-        text_chunks = chunk_text(
-            text,
-            extract_config["chunk_size"],
-            extract_config["chunk_overlap"]
-        )
+        chunks = self._chunk_text(text)
         
-        # Limit chunks per page
-        text_chunks = text_chunks[:extract_config["max_chunks_per_page"]]
-        
-        # Add metadata
-        for chunk in text_chunks:
-            all_chunks.append({
-                'text': chunk,
-                'url': url,
-                'source_title': url.split('/')[2] if '/' in url else url  # Domain as title
+        # Add metadata to each chunk
+        result_chunks = []
+        for i, chunk in enumerate(chunks):
+            result_chunks.append({
+                "text": chunk,
+                "url": url,
+                "title": title,
+                "domain": domain,
+                "chunk_index": i
             })
+        
+        return result_chunks
     
-    # Deduplicate
-    all_chunks = deduplicate_chunks(all_chunks)
+    def _chunk_text(self, text: str) -> List[str]:
+        """Chunk text into overlapping segments"""
+        words = text.split()
+        chunks = []
+        
+        # Estimate tokens (roughly 1.3 words per token)
+        words_per_chunk = int(self.chunk_size / 1.3)
+        overlap_words = int(self.chunk_overlap / 1.3)
+        
+        i = 0
+        while i < len(words):
+            chunk_words = words[i:i + words_per_chunk]
+            chunks.append(' '.join(chunk_words))
+            i += words_per_chunk - overlap_words
+        
+        return chunks
     
-    return all_chunks
+    def _deduplicate_chunks(self, chunks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Remove duplicate chunks based on similarity"""
+        # Simple deduplication based on exact text match
+        seen_texts = set()
+        unique_chunks = []
+        
+        for chunk in chunks:
+            text = chunk.get("text", "")
+            
+            # Normalize text for comparison
+            normalized = re.sub(r'\s+', ' ', text.lower().strip())
+            
+            if normalized not in seen_texts and len(normalized) > 50:
+                seen_texts.add(normalized)
+                unique_chunks.append(chunk)
+        
+        return unique_chunks

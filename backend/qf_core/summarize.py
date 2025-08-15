@@ -1,69 +1,60 @@
-"""Abstractive summarization using small models"""
+"""
+Summarizer - Generates fact packs from chunks
+"""
+
+import logging
 from typing import List, Dict, Any
-from .startup import get_summarizer
 
-def summarize_chunks(chunks: List[Dict[str, Any]]) -> List[str]:
-    """
-    Summarize each chunk to 2-4 sentences
-    Returns list of summaries
-    """
-    if not chunks:
-        return []
-    
-    summarizer = get_summarizer()
-    summaries = []
-    
-    for chunk in chunks:
-        text = chunk.get('text', '')
-        if len(text) < 50:
-            summaries.append(text)
-            continue
-        
-        try:
-            # Summarize the chunk
-            summary_result = summarizer(
-                text[:1024],  # Limit input length
-                max_length=150,
-                min_length=30,
-                do_sample=False
-            )
-            
-            summary = summary_result[0]['summary_text'] if summary_result else text[:200]
-            summaries.append(summary)
-            
-        except Exception as e:
-            print(f"Summarization error: {e}")
-            # Fallback to truncation
-            summaries.append(text[:200] + "...")
-    
-    return summaries
+logger = logging.getLogger(__name__)
 
-def create_fact_pack(summaries: List[str], chunks: List[Dict[str, Any]]) -> List[str]:
-    """
-    Create a fact pack (6-10 bullet points) from summaries
-    """
-    facts = []
+class Summarizer:
+    """Summarizes chunks into fact packs"""
     
-    # Extract key sentences from summaries
-    for i, summary in enumerate(summaries[:6]):  # Limit to top 6
-        # Split into sentences
-        sentences = summary.replace('!', '.').replace('?', '.').split('.')
+    def __init__(self):
+        self.max_summary_length = 150  # words
+    
+    async def summarize_chunks(self, chunks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        Summarize chunks into fact packs
         
-        # Take the most informative sentence
-        for sentence in sentences:
-            sentence = sentence.strip()
-            if len(sentence) > 20 and len(sentence) < 200:
-                # Add source attribution
-                source = chunks[i]['source_title'] if i < len(chunks) else ""
-                if source:
-                    facts.append(f"{sentence} [{source}]")
-                else:
-                    facts.append(sentence)
+        Args:
+            chunks: List of text chunks
+            
+        Returns:
+            List of summaries
+        """
+        summaries = []
+        
+        for chunk in chunks:
+            summary = await self._summarize_single(chunk)
+            chunk["summary"] = summary
+            summaries.append(chunk)
+        
+        logger.info(f"Generated {len(summaries)} summaries")
+        return summaries
+    
+    async def _summarize_single(self, chunk: Dict[str, Any]) -> str:
+        """Summarize a single chunk"""
+        text = chunk.get("text", "")
+        
+        # Simple extractive summarization
+        # In production, this would use a model like DistilBART or T5
+        sentences = text.split('. ')
+        
+        # Take first 2-4 sentences as summary
+        summary_sentences = []
+        word_count = 0
+        
+        for sentence in sentences[:6]:
+            words = sentence.split()
+            if word_count + len(words) <= self.max_summary_length:
+                summary_sentences.append(sentence)
+                word_count += len(words)
+            else:
                 break
-    
-    # Ensure we have at least 3 facts
-    while len(facts) < 3 and len(summaries) > 0:
-        facts.append(summaries[len(facts)][:150])
-    
-    # Limit to 10 facts
-    return facts[:10]
+        
+        summary = '. '.join(summary_sentences)
+        if summary and not summary.endswith('.'):
+            summary += '.'
+        
+        return summary
